@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="index">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+
+<header class="hero">
+  <span class="eyebrow">Curso visual e interactivo · Telco</span>
+  <h1>Cien mil clientes entran a Internet por la misma puerta, y la puerta sabe quién es cada uno</h1>
+  <p class="lede">La fibra lleva la luz hasta la casa, pero quien decide si ese cliente navega, con qué dirección y a qué velocidad es un equipo dentro de la red del operador: el BNG. Ahí se abre la sesión, se pregunta a RADIUS si el cliente está al día, se aplica el plan de 200 o de 500 Mbps y se comparten las direcciones públicas. Este curso abre esa puerta y muestra cómo se hace para cien mil clientes a la vez.</p>
+</header>
+
+<section>
+  <h2>Cómo usar este curso</h2>
+  <div class="prose">
+    <p><b>Estado.</b> El curso está en preparación. La <a href="temario.html">tabla de contenido</a> ya tiene los 11 capítulos con sus secciones y sus laboratorios, y está en revisión.</p>
+    <p><b>Para quién es.</b> Cualquier persona de un operador de telecomunicaciones: ventas, finanzas, cobranza, atención, NOC, red o sistemas. No hace falta formación técnica: cada idea entra por una analogía y la sigla llega después. Conviene haber leído «De la casa al core» y «AAA y RADIUS» de «Cómo funciona un telco», que dan el mapa; aquí se recorre a fondo. La parte óptica está en «GPON», «OLT» y «ONT».</p>
+    <p><b>Cómo está hecho.</b> El mismo operador FTTH ficticio de la región de los cursos de GPON, OLT y ONT conecta a Internet a los clientes del barrio nuevo: abre sus sesiones, les asigna direcciones, aplica sus planes, suspende al que no pagó y reconecta al que pagó, y aguanta la noche en que vuelve la luz y todos se conectan a la vez. Los laboratorios corren en la página: abres una sesión PPPoE mensaje por mensaje, respondes como RADIUS, cambias un plan en caliente o repartes puertos de CGNAT y ves el resultado. Los fabricantes del mercado y los servidores RADIUS de código abierto (como FreeRADIUS) aparecen solo como ejemplos públicos.</p>
+  </div>
+</section>
+
+<details class="stage" id="temario" open><summary><h2><span class="pn">Empieza aquí</span> Tabla de contenido</h2></summary>
+  <div class="mods">
+    <a class="mod" href="temario.html"><span class="n">≡</span><b>Tabla de contenido</b><p>Cada capítulo con sus secciones y sus laboratorios.</p></a>
+  </div>
+</details>
+
+<details class="stage" id="parte-1" open><summary><h2><span class="pn">Parte 1</span> La puerta</h2><span class="cuenta" data-etapa-cuenta="1"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="que-es-un-bng"><span class="n">01</span><b>Qué es un BNG: la puerta entre el cliente e Internet</b><p>El equipo que convierte el tráfico de la OLT en clientes con nombre, dirección y plan, y dónde se ubica en la red.</p></div>
+    <div class="mod soon" data-id="el-bng-por-dentro"><span class="n">02</span><b>El BNG por dentro: control, datos y BNG virtual</b><p>La parte que piensa y la parte que despacha, el BNG en hardware y en software, y la separación que permite crecer por partes.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-2" open><summary><h2><span class="pn">Parte 2</span> Las sesiones</h2><span class="cuenta" data-etapa-cuenta="2"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="pppoe"><span class="n">03</span><b>PPPoE: la sesión con usuario y clave, paso a paso</b><p>Descubrir el BNG, negociar el enlace, autenticarse y recibir la dirección: cada mensaje de la sesión PPPoE y dónde puede fallar.</p></div>
+    <div class="mod soon" data-id="ipoe"><span class="n">04</span><b>IPoE: la sesión sin usuario ni clave</b><p>El cliente pide dirección por DHCP y el BNG lo reconoce por la línea de donde viene: más simple para el cliente, distinto para el operador.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-3" open><summary><h2><span class="pn">Parte 3</span> AAA: quién es, qué puede y cuánto usó</h2><span class="cuenta" data-etapa-cuenta="3"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="radius"><span class="n">05</span><b>RADIUS a fondo: pedidos, respuestas, atributos y contabilidad</b><p>La conversación entre el BNG y el servidor RADIUS, los atributos que llevan el plan del cliente y los registros que dicen cuánto usó.</p></div>
+    <div class="mod soon" data-id="cambiar-en-caliente"><span class="n">06</span><b>Cambiar en caliente: CoA, corte, portal de pago y reconexión</b><p>Cómo se cambia el plan, se suspende por mora y se reconecta al pagar sin que el cliente tenga que reiniciar nada.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-4" open><summary><h2><span class="pn">Parte 4</span> Direcciones y velocidades</h2><span class="cuenta" data-etapa-cuenta="4"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="asignacion-de-ip"><span class="n">07</span><b>Asignación de direcciones: pools, IP fija e IPv6</b><p>De dónde sale la dirección de cada cliente, cómo se reparten los bloques, qué es una IP fija y cómo entra IPv6.</p></div>
+    <div class="mod soon" data-id="politicas-de-velocidad"><span class="n">08</span><b>Políticas de velocidad: el plan que pagó cada cliente</b><p>Cómo el BNG hace que un plan de 200 Mbps sea de 200 y uno de 500 sea de 500, y cómo prioriza lo que no puede esperar.</p></div>
+    <div class="mod soon" data-id="cgnat"><span class="n">09</span><b>CGNAT: compartir direcciones públicas entre clientes</b><p>Cómo cientos de clientes salen a Internet por la misma dirección pública, qué servicios se rompen y qué registros exige la ley.</p></div>
+  </div>
+</details>
+
+<details class="stage" id="parte-5" open><summary><h2><span class="pn">Parte 5</span> Escala y continuidad</h2><span class="cuenta" data-etapa-cuenta="5"></span></summary>
+  <div class="mods">
+    <div class="mod soon" data-id="escala-y-alta-disponibilidad"><span class="n">10</span><b>Escala y alta disponibilidad: la noche en que vuelve la luz</b><p>Cuántas sesiones aguanta un BNG, qué pasa cuando todos se conectan a la vez y cómo se duplica para que una falla no tumbe a una ciudad.</p></div>
+    <div class="mod soon" data-id="operar-el-bng"><span class="n">11</span><b>Operar el BNG: sesiones, diagnóstico y «conecta pero no navega»</b><p>Lo que el BNG sabe de cada sesión, cómo se diagnostica a un cliente que no navega y qué indicadores se vigilan todos los días.</p></div>
+  </div>
+</details>
+
+
+
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+</body>
+</html>
