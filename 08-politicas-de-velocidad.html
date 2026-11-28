@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Políticas de velocidad · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="politicas-de-velocidad">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 08 DE 11</span><h1>Políticas de velocidad: el plan que pagó cada cliente</h1><p class="lede">Ventas vende 200 o 500 Mbps; el BNG es quien lo hace cierto, paquete por paquete. Este capítulo muestra cómo un plan se convierte en una cola por cliente, por qué limitar con cola es más amable que recortar y cómo se reparte el enlace cuando a la noche todos quieren a la vez.</p></header>
+<section><div class="prose"><p>Lucía Paredes subió su plan de 200 a 500 Mbps el viernes a las 20:30. Como contó el capítulo 6, el equipo que abre su sesión rechazó la orden de cambio, la sesión se cerró y volvió en cerca de un minuto, ya con el plan nuevo. El domingo a la noche llama a atención con dos quejas. La primera: «la prueba de velocidad me marca 478, no 500». La segunda, más rara: «cuando mi hijo descarga un juego, mi videollamada se congela, y eso que pagamos el plan más rápido».</p><p>Las dos quejas tienen la misma raíz, y no es la fibra. Es la forma en que el <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo que abre la sesión de cada cliente, convierte el número del contrato en una regla que se aplica a cada paquete de la casa. Este capítulo abre esa regla: cómo se limita la velocidad, las dos maneras de hacerlo y por qué una es mucho más amable que la otra, cómo se reparte el enlace cuando todo el barrio quiere a la vez, por qué una descarga empieza más rápido de lo que dice el plan y cómo se mide que el cliente recibe lo que paga.</p></div></section>
+<section><h2>La analogía del peaje</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en una autopista de diez carriles, casi vacía de madrugada y llena a la noche. En la entrada de cada barrio hay una caseta de peaje que deja pasar, como mucho, cierta cantidad de autos por minuto: la que ese barrio pagó. La caseta no cierra la autopista ni frena a los demás barrios; solo controla cuántos autos de <b>ese</b> barrio entran por minuto. Si llegan más, el guardia tiene dos opciones: mandar de vuelta a los que sobran o hacerlos esperar en una fila al costado y soltarlos de a uno, al ritmo permitido.</p></div><div class="prose"><p>En la red de Fibra Ejemplo, la autopista es cada uno de los puertos de 100 Gbps que salen de <code>BNG-NORTE-1</code> hacia las <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), los equipos de la central que atienden las fibras de los barrios. Cada casa tiene su caseta: una <b>política</b> (<i>policy</i>) dentro del BNG, con el ritmo de su plan. Mandar de vuelta a los autos que sobran es <b>recortar</b>; hacerlos esperar en una fila es <b>encolar</b>. Las dos cosas limitan la velocidad al mismo número, pero el cliente las siente muy distinto, como se verá en la sección siguiente.</p><p>¿De dónde saca el BNG el ritmo de cada caseta? De RADIUS. Cuando se abre la sesión de Lucía, la respuesta de <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios) no trae «500 Mbps» escrito en números, sino un nombre: <code>PLAN-500</code>. El BNG tiene definidas de antemano tres plantillas, <code>PLAN-200</code>, <code>PLAN-500</code> y <code>SUSPENDIDO</code>, y al recibir el nombre crea para esa sesión sus límites de bajada y de subida. Así, cambiar un plan para todos los clientes es cambiar una plantilla, y cambiar el plan de un cliente es mandarle otro nombre. Qué atributo lleva ese nombre es tema del capítulo 5, y cómo se cambia con la sesión abierta, del capítulo 6.</p></div><figure class="fig fig-flujo" id="08-diagrama-1"><div class="lienzo"><svg viewBox="0 0 980 600" style="min-width:780px" role="img" aria-label="Flujo del plan comercial a la cola de la casa 14. El router abre la sesión; el BNG pregunta a RADIUS con un Access-Request; RADIUS ya tiene el plan del cliente, que copió de los sistemas del negocio; responde Access-Accept con el nombre PLAN-500; el BNG crea una cola de bajada de 500 Mbps y un recorte de subida de 500 Mbps; avisa a RADIUS con un Accounting-Start; y desde ahí cada paquete de la casa pasa por esas reglas. Si el plan cambia, una orden CoA manda otro nombre con la sesión abierta.">
+  <defs>
+    <marker id="b81-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b81-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b81-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  <rect x="20" y="14" width="150" height="54" rx="10" class="d-casa"/>
+  <text x="95" y="37" text-anchor="middle" class="t t-b">Router (HGU)</text><text x="95" y="55" text-anchor="middle" class="t t-s">casa 14</text>
+  <rect x="230" y="14" width="150" height="54" rx="10" class="c-red"/>
+  <text x="305" y="37" text-anchor="middle" class="t t-b">BNG</text><text x="305" y="55" text-anchor="middle" class="t t-s">BNG-NORTE-1</text>
+  <rect x="440" y="14" width="150" height="54" rx="10" class="c-apl"/>
+  <text x="515" y="37" text-anchor="middle" class="t t-b">RADIUS</text><text x="515" y="55" text-anchor="middle" class="t t-s">radius-1</text>
+  <rect x="640" y="14" width="150" height="54" rx="10" class="d-sis"/>
+  <text x="715" y="37" text-anchor="middle" class="t t-b">Negocio</text><text x="715" y="55" text-anchor="middle" class="t t-s">el plan vendido</text>
+  <line x1="95" y1="68" x2="95" y2="560" class="vida"/>
+  <line x1="305" y1="68" x2="305" y2="560" class="vida"/>
+  <line x1="515" y1="68" x2="515" y2="560" class="vida"/>
+  <line x1="715" y1="68" x2="715" y2="560" class="vida"/>
+
+  
+  <line x1="715" y1="100" x2="517" y2="100" class="ln ln-d" style="stroke-width:1.6" marker-end="url(#b81-fl)"/>
+  <text x="525" y="92" class="t t-s t-m">antes: plan de la casa 14: Hogar 500</text>
+  <text x="525" y="116" class="t t-s t-m">(copiado antes, no en cada sesión)</text>
+  
+  <line x1="95" y1="160" x2="303" y2="160" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b81-fl-red)"/>
+  <text x="103" y="152" class="t t-s">① abro la sesión</text>
+  
+  <line x1="305" y1="204" x2="513" y2="204" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b81-fl-apl)"/>
+  <text x="313" y="196" class="t t-s">② <tspan class="t-mono t-b">Access-Request</tspan></text>
+  
+  <line x1="515" y1="250" x2="307" y2="250" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b81-fl-apl)"/>
+  <text x="313" y="242" class="t t-s">③ <tspan class="t-mono t-b">Access-Accept</tspan></text>
+  <text x="313" y="268" class="t t-s t-mono t-b">PLAN-500</text>
+  
+  <rect x="289" y="290" width="32" height="74" rx="4" class="c-red"/>
+  <rect x="331" y="290" width="236" height="74" rx="8" class="caja"/>
+  <text x="343" y="310" class="t t-s t-b">④ busca la plantilla PLAN-500</text>
+  <text x="343" y="330" class="t t-s">bajada: cola de 500 Mbps</text>
+  <text x="343" y="350" class="t t-s">subida: recorte de 500 Mbps</text>
+  
+  <line x1="305" y1="400" x2="513" y2="400" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b81-fl-apl)"/>
+  <text x="313" y="392" class="t t-s">⑤ <tspan class="t-mono t-b">Accounting-Start</tspan></text>
+  
+  <line x1="97" y1="448" x2="303" y2="448" class="ln s-red" style="stroke-width:4" marker-end="url(#b81-fl-red)" marker-start="url(#b81-fl-red)"/>
+  <text x="118" y="428" class="t t-s k-red t-b">⑥ cada paquete pasa por sus reglas</text>
+  
+  <line x1="515" y1="512" x2="307" y2="512" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b81-fl-apl)"/>
+  <text x="313" y="504" class="t t-s">si cambia el plan: <tspan class="t-mono t-b">CoA</tspan> con otro nombre</text>
+  <text x="313" y="530" class="t t-s t-m">sin cortar la sesión (capítulo 6)</text>
+
+  <g class="t t-xs t-b">
+    <path d="M830 84v40" class="ln" style="stroke-width:3"/><text x="842" y="100" class="t-m">ANTES</text><text x="842" y="114" class="t-m">el negocio publica</text>
+    <path d="M830 146v130" class="ln s-apl" style="stroke-width:3"/><text x="842" y="204" class="k-apl">AUTORIZAR</text><text x="842" y="218" class="t-m">llega un nombre,</text><text x="842" y="232" class="t-m">no un número</text>
+    <path d="M830 290v74" class="ln s-red" style="stroke-width:3"/><text x="842" y="322" class="k-red">CREAR</text><text x="842" y="336" class="t-m">trabajo interno</text>
+    <path d="M830 384v80" class="ln s-red" style="stroke-width:3"/><text x="842" y="420" class="k-red">APLICAR</text><text x="842" y="434" class="t-m">toda la sesión</text>
+    <path d="M830 490v44" class="ln s-apl" style="stroke-width:3"/><text x="842" y="508" class="k-apl">CAMBIAR</text><text x="842" y="522" class="t-m">en caliente</text>
+  </g>
+  <text x="490" y="588" text-anchor="middle" class="t t-s t-m">Rosado: RADIUS. Azul: el tráfico y la sesión de la casa. Gris: la copia del plan desde los sistemas del negocio.</text>
+</svg></div><figcaption><b>Del plan comercial a la cola de la casa 14.</b> Cuatro participantes: el router de la casa 14, el BNG, RADIUS y, a la derecha, los sistemas del negocio que guardan el plan vendido; el tiempo corre hacia abajo. Antes de todo, en gris, RADIUS ya tiene copiado el plan del cliente: no lo pregunta en cada sesión. ① El router abre la sesión. ② El BNG pregunta a RADIUS. ③ RADIUS responde con el nombre <code>PLAN-500</code>, no con un número. ④ El BNG busca esa plantilla y crea, sin mandar mensajes, dos reglas para la sesión: una cola de 500 Mbps de bajada y un recorte de 500 Mbps de subida. ⑤ Avisa a RADIUS que la sesión empezó. ⑥ Desde ahí, cada paquete de la casa pasa por esas reglas. Abajo, si el plan cambia, una orden de cambio, el <b>CoA</b> (<i>Change of Authorization</i>, cambio de autorización), manda otro nombre con la sesión abierta. Rosado: RADIUS; azul: la sesión y el tráfico de la casa.</figcaption></figure></section>
+<section><h2>Recortar o encolar: policing y shaping</h2><div class="prose"><h3>Recortar</h3><p>La primera manera se llama <b>policing</b> (vigilancia o recorte): el BNG mide el tráfico de la sesión y, si en un momento pasa del plan, <b>descarta</b> los paquetes que sobran. No los guarda: desaparecen. Es simple, no necesita memoria y no agrega demora.</p><p>El problema es cómo reacciona el tráfico. Casi todo lo que baja de Internet viaja sobre <b>TCP</b> (<i>Transmission Control Protocol</i>, protocolo de control de transmisión), el protocolo que garantiza que los datos lleguen completos. TCP interpreta un paquete perdido como señal de que la red está saturada, y responde frenando fuerte, a la mitad de su ritmo o algo más arriba según la variante, para después volver a acelerar de a poco. Con un recortador, la descarga del hijo de Lucía acelera hasta pasar los 500, pierde paquetes, frena de golpe, vuelve a subir, pierde otra vez. La velocidad dibuja un serrucho, y el promedio queda por debajo del plan. Peor: el recortador no distingue, y en cada pico también descarta paquetes de la videollamada, que no tenía la culpa.</p><h3>Encolar</h3><p>La segunda manera se llama <b>shaping</b> (moldeado): cuando el tráfico pasa del plan, el BNG no descarta, sino que <b>guarda</b> los paquetes que sobran en una <b>cola</b> (<i>queue</i>) y los suelta al ritmo del plan. TCP casi no pierde paquetes, no frena de golpe y la descarga corre pareja, pegada al techo del plan. Por eso el patrón de este capítulo dice que limitar con cola es más amable que recortar.</p><p>Encolar tiene su propio costo: la espera. Si la cola es muy larga, los paquetes pasan horas, en términos de red, haciendo fila. Una cola de 50 milisegundos agrega 50 milisegundos a todo lo que pasa por ella, también a la videollamada. Ese exceso de espera por colas demasiado grandes tiene nombre propio: <b>bufferbloat</b> («hinchazón de memoria»). La salida es doble: colas de tamaño razonable, y que la videollamada no haga la misma fila que la descarga, que es el tema de las prioridades.</p><h3>Cuál se usa dónde</h3><p>Hay una regla física que decide mucho: <b>solo se puede encolar lo que sale</b>. Un equipo puede guardar un paquete antes de mandarlo, pero no puede hacer esperar a uno que ya le llegó por un cable. Por eso, en el BNG:</p><ul><li><b>La bajada de Lucía</b> (de Internet hacia la casa) sale del BNG, y ahí el BNG <b>encola</b>: shaping de 500 Mbps.</li><li><b>La subida de Lucía</b> (de la casa hacia Internet) entra al BNG, y ahí solo puede <b>recortar</b>: policing de 500 Mbps. Quien puede encolar la subida es el router de la casa, antes de mandarla, y en la fibra, el reparto de turnos de la OLT.</li></ul></div><figure class="fig fig-esquema" id="08-diagrama-2"><div class="lienzo"><svg viewBox="0 0 980 600" style="min-width:780px" role="img" aria-label="Tres gráficos de velocidad contra tiempo con el plan de 500 Mbps marcado. Arriba, una descarga que quiere ir a unos 800 Mbps. En el medio, con recorte: lo que pasa de 500 se descarta y la velocidad dibuja un serrucho que promedia unos 400 Mbps. Abajo, con cola: lo que pasa de 500 se guarda y sale después, y la velocidad queda pareja en 500 a cambio de unos milisegundos de espera.">
+<defs><pattern id="b82-rayas" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--warm);stroke-width:2"/></pattern></defs>
+<line x1="90" y1="160" x2="880" y2="160" class="ln"/>
+<line x1="90" y1="160" x2="90" y2="35" class="ln"/>
+<text x="82" y="164" text-anchor="end" class="t t-s t-m">0</text>
+<text x="82" y="106" text-anchor="end" class="t t-s t-m">500</text>
+<text x="82" y="49" text-anchor="end" class="t t-s t-m">1000</text>
+<line x1="90" y1="102.5" x2="880" y2="102.5" class="ln ln-d" style="stroke-width:1.6"/>
+<text x="888" y="106" class="t t-s t-m">plan</text>
+<text x="90" y="28" class="t t-b ">Lo que llega</text>
+<text x="390" y="28" class="t t-s t-m">una descarga que quiere ir a unos 800 Mbps</text>
+<polyline points="90.0,160.0 99.9,124.0 109.8,94.3 119.6,58.1 129.5,72.6 139.4,87.5 149.2,72.2 159.1,70.4 169.0,60.0 178.9,48.0 188.8,68.2 198.6,73.2 208.5,77.2 218.4,85.4 228.2,62.7 238.1,56.5 248.0,60.1 257.9,55.7 267.8,78.2 277.6,83.5 287.5,72.1 297.4,73.7 307.2,54.5 317.1,51.4 327.0,69.5 336.9,69.1 346.8,82.4 356.6,82.8 366.5,60.2 376.4,61.2 386.2,55.6 396.1,57.3 406.0,81.6 415.9,78.3 425.8,75.8 435.6,73.2 445.5,50.3 455.4,56.8 465.2,66.9 475.1,68.3 485.0,87.1 494.9,77.5 504.8,61.7 514.6,63.3 524.5,50.7 534.4,62.2 544.2,81.2 554.1,75.1 564.0,80.7 573.9,69.0 583.8,49.7 593.6,61.0 603.5,62.1 613.4,71.5 623.2,88.6 633.1,72.4 643.0,66.1 652.9,61.3 662.8,48.3 672.6,67.8 682.5,77.3 692.4,75.7 702.2,83.9 712.1,63.3 722.0,53.0 731.9,61.8 741.8,58.2 751.6,77.0 761.5,86.1 771.4,70.3 781.2,70.5 791.1,56.3 801.0,49.9 810.9,71.1 820.8,72.5 830.6,79.8 840.5,83.3 850.4,59.1 860.2,58.0 870.1,58.7 880.0,57.8" style="fill:none;stroke:var(--ink);stroke-width:2"/>
+<line x1="90" y1="345" x2="880" y2="345" class="ln"/>
+<line x1="90" y1="345" x2="90" y2="220" class="ln"/>
+<text x="82" y="349" text-anchor="end" class="t t-s t-m">0</text>
+<text x="82" y="292" text-anchor="end" class="t t-s t-m">500</text>
+<text x="82" y="234" text-anchor="end" class="t t-s t-m">1000</text>
+<line x1="90" y1="287.5" x2="880" y2="287.5" class="ln ln-d" style="stroke-width:1.6"/>
+<text x="888" y="292" class="t t-s t-m">plan</text>
+<text x="90" y="213" class="t t-b k-apl">Con recorte (policing)</text>
+<text x="390" y="213" class="t t-s t-m">lo que pasa de 500 se descarta; TCP frena fuerte</text>
+<polyline points="90.0,316.2 99.9,312.6 109.8,308.9 119.6,305.2 129.5,301.5 139.4,297.9 149.2,294.2 159.1,290.5 169.0,286.8 178.9,283.1 188.8,313.9 198.6,310.3 208.5,306.6 218.4,302.9 228.2,299.2 238.1,295.6 248.0,291.9 257.9,288.2 267.8,284.5 277.6,280.8 287.5,313.9 297.4,310.3 307.2,306.6 317.1,302.9 327.0,299.2 336.9,295.6 346.8,291.9 356.6,288.2 366.5,284.5 376.4,280.8 386.2,313.9 396.1,310.3 406.0,306.6 415.9,302.9 425.8,299.2 435.6,295.6 445.5,291.9 455.4,288.2 465.2,284.5 475.1,280.8 485.0,313.9 494.9,310.3 504.8,306.6 514.6,302.9 524.5,299.2 534.4,295.6 544.2,291.9 554.1,288.2 564.0,284.5 573.9,280.8 583.8,313.9 593.6,310.3 603.5,306.6 613.4,302.9 623.2,299.2 633.1,295.6 643.0,291.9 652.9,288.2 662.8,284.5 672.6,280.8 682.5,313.9 692.4,310.3 702.2,306.6 712.1,302.9 722.0,299.2 731.9,295.6 741.8,291.9 751.6,288.2 761.5,284.5 771.4,280.8 781.2,313.9 791.1,310.3 801.0,306.6 810.9,302.9 820.8,299.2 830.6,295.6 840.5,291.9 850.4,288.2 860.2,284.5 870.1,280.8 880.0,313.9" style="fill:none;stroke:var(--c-apl);stroke-width:2.2"/>
+<rect x="172.9" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="178.9" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="271.6" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="277.6" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="370.4" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="376.4" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="469.1" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="475.1" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="567.9" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="573.9" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="666.6" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="672.6" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="765.4" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="771.4" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<rect x="864.1" y="278.3" width="12" height="9.2" style="fill:url(#b82-rayas)"/>
+<text x="870.1" y="276.0" text-anchor="middle" class="t t-s" style="fill:var(--warm)">×</text>
+<line x1="90" y1="299.0" x2="880" y2="299.0" style="stroke:var(--c-apl);stroke-width:1;stroke-dasharray:2 3"/>
+<text x="888" y="313" class="t t-s k-apl">promedio</text><text x="888" y="328" class="t t-s k-apl">~400</text>
+<line x1="90" y1="530" x2="880" y2="530" class="ln"/>
+<line x1="90" y1="530" x2="90" y2="405" class="ln"/>
+<text x="82" y="534" text-anchor="end" class="t t-s t-m">0</text>
+<text x="82" y="476" text-anchor="end" class="t t-s t-m">500</text>
+<text x="82" y="419" text-anchor="end" class="t t-s t-m">1000</text>
+<line x1="90" y1="472.5" x2="880" y2="472.5" class="ln ln-d" style="stroke-width:1.6"/>
+<text x="888" y="476" class="t t-s t-m">plan</text>
+<text x="90" y="398" class="t t-b k-red">Con cola (shaping)</text>
+<text x="390" y="398" class="t t-s t-m">lo que pasa de 500 espera en la cola y sale después</text>
+<polygon points="90.0,530.0 99.9,494.0 109.8,464.3 119.6,428.1 129.5,442.6 139.4,457.5 149.2,442.2 159.1,440.4 169.0,430.0 178.9,418.0 188.8,438.2 198.6,443.2 208.5,447.2 218.4,455.4 228.2,432.7 238.1,426.5 248.0,430.1 257.9,425.7 267.8,448.2 277.6,453.5 287.5,442.1 297.4,443.7 307.2,424.5 317.1,421.4 327.0,439.5 336.9,439.1 346.8,452.4 356.6,452.8 366.5,430.2 376.4,431.2 386.2,425.6 396.1,427.3 406.0,451.6 415.9,448.3 425.8,445.8 435.6,443.2 445.5,420.3 455.4,426.8 465.2,436.9 475.1,438.3 485.0,457.1 494.9,447.5 504.8,431.7 514.6,433.3 524.5,420.7 534.4,432.2 544.2,451.2 554.1,445.1 564.0,450.7 573.9,439.0 583.8,419.7 593.6,431.0 603.5,432.1 613.4,441.5 623.2,458.6 633.1,442.4 643.0,436.1 652.9,431.3 662.8,418.3 672.6,437.8 682.5,447.3 692.4,445.7 702.2,453.9 712.1,433.3 722.0,423.0 731.9,431.8 741.8,428.2 751.6,447.0 761.5,456.1 771.4,440.3 781.2,440.5 791.1,426.3 801.0,419.9 810.9,441.1 820.8,442.5 830.6,449.8 840.5,453.3 850.4,429.1 860.2,428.0 870.1,428.7 880.0,427.8 880.0,472.5 870.1,472.5 860.2,472.5 850.4,472.5 840.5,472.5 830.6,472.5 820.8,472.5 810.9,472.5 801.0,472.5 791.1,472.5 781.2,472.5 771.4,472.5 761.5,472.5 751.6,472.5 741.8,472.5 731.9,472.5 722.0,472.5 712.1,472.5 702.2,472.5 692.4,472.5 682.5,472.5 672.6,472.5 662.8,472.5 652.9,472.5 643.0,472.5 633.1,472.5 623.2,472.5 613.4,472.5 603.5,472.5 593.6,472.5 583.8,472.5 573.9,472.5 564.0,472.5 554.1,472.5 544.2,472.5 534.4,472.5 524.5,472.5 514.6,472.5 504.8,472.5 494.9,472.5 485.0,472.5 475.1,472.5 465.2,472.5 455.4,472.5 445.5,472.5 435.6,472.5 425.8,472.5 415.9,472.5 406.0,472.5 396.1,472.5 386.2,472.5 376.4,472.5 366.5,472.5 356.6,472.5 346.8,472.5 336.9,472.5 327.0,472.5 317.1,472.5 307.2,472.5 297.4,472.5 287.5,472.5 277.6,472.5 267.8,472.5 257.9,472.5 248.0,472.5 238.1,472.5 228.2,472.5 218.4,472.5 208.5,472.5 198.6,472.5 188.8,472.5 178.9,472.5 169.0,472.5 159.1,472.5 149.2,472.5 139.4,472.5 129.5,472.5 119.6,472.5 109.8,472.5 99.9,499.3 90.0,530.0" style="fill:var(--c-red-s);stroke:none"/>
+<polyline points="90.0,530.0 99.9,499.3 109.8,472.5 119.6,472.5 129.5,472.5 139.4,472.5 149.2,472.5 159.1,472.5 169.0,472.5 178.9,472.5 188.8,472.5 198.6,472.5 208.5,472.5 218.4,472.5 228.2,472.5 238.1,472.5 248.0,472.5 257.9,472.5 267.8,472.5 277.6,472.5 287.5,472.5 297.4,472.5 307.2,472.5 317.1,472.5 327.0,472.5 336.9,472.5 346.8,472.5 356.6,472.5 366.5,472.5 376.4,472.5 386.2,472.5 396.1,472.5 406.0,472.5 415.9,472.5 425.8,472.5 435.6,472.5 445.5,472.5 455.4,472.5 465.2,472.5 475.1,472.5 485.0,472.5 494.9,472.5 504.8,472.5 514.6,472.5 524.5,472.5 534.4,472.5 544.2,472.5 554.1,472.5 564.0,472.5 573.9,472.5 583.8,472.5 593.6,472.5 603.5,472.5 613.4,472.5 623.2,472.5 633.1,472.5 643.0,472.5 652.9,472.5 662.8,472.5 672.6,472.5 682.5,472.5 692.4,472.5 702.2,472.5 712.1,472.5 722.0,472.5 731.9,472.5 741.8,472.5 751.6,472.5 761.5,472.5 771.4,472.5 781.2,472.5 791.1,472.5 801.0,472.5 810.9,472.5 820.8,472.5 830.6,472.5 840.5,472.5 850.4,472.5 860.2,472.5 870.1,472.5 880.0,472.5" style="fill:none;stroke:var(--c-red);stroke-width:2.6"/>
+<text x="485" y="443" text-anchor="middle" class="t t-s k-red">lo que espera en la cola: sale más tarde, no se pierde</text>
+<text x="880" y="550" text-anchor="end" class="t t-s t-m">tiempo →</text>
+<text x="20" y="578" class="t t-s t-m">Mbps en el eje vertical. Las × marcan los paquetes descartados por el recorte; cada uno hace que TCP frene fuerte.</text>
+</svg></div><figcaption><b>Recortar o encolar, en el tiempo.</b> Tres gráficos de velocidad contra tiempo, uno debajo del otro, con una línea punteada en 500 Mbps, el plan. Arriba, lo que llega: una descarga que quiere ir a 800 Mbps, con picos. En el medio, con recorte: todo lo que pasa de 500 se descarta (zona tachada) y la velocidad que queda dibuja un serrucho, porque TCP frena fuerte con cada pérdida; el promedio queda cerca de 400. Abajo, con cola: lo que pasa de 500 se guarda (zona sombreada) y sale después; la velocidad queda pareja en 500, a cambio de unos milisegundos de espera.</figcaption></figure><div class="prose"><p>Ponlo a prueba con Lucía, su hijo y la videollamada.</p></div><div class="lab" id="08-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El peaje del plan</h3></div><p class="hint">Lucía tiene un plan de 500 Mbps y está en una videollamada. Enciende la descarga del juego de su hijo, elige si el BNG limita recortando o encolando y mueve el tamaño de la ráfaga o de la cola. Mira la velocidad de la descarga, cuántos paquetes se pierden y cuánto se demora la videollamada. Después dale a la videollamada su propia cola y compara.</p><style>
+[id="08-lab-1"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="08-lab-1"] svg .b8a-eje{stroke:var(--line);stroke-width:1}
+[id="08-lab-1"] svg .b8a-plan{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:6 4}
+[id="08-lab-1"] svg .b8a-tx{fill:var(--muted);font-size:12px}
+[id="08-lab-1"] svg .b8a-tb{fill:var(--ink);font-size:12px;font-weight:700}
+[id="08-lab-1"] svg .b8a-serie{fill:none;stroke:var(--c-red);stroke-width:2.4}
+[id="08-lab-1"] svg .b8a-serie.rec{stroke:var(--c-apl)}
+[id="08-lab-1"] svg .b8a-area{fill:var(--c-red-s)}
+[id="08-lab-1"] svg .b8a-area.rec{fill:var(--c-apl-s)}
+[id="08-lab-1"] svg .b8a-x{fill:var(--warm);font-size:13px;font-weight:700}
+[id="08-lab-1"] svg .b8a-fondo{fill:var(--grid)}
+[id="08-lab-1"] svg .b8a-ok{fill:var(--good)}
+[id="08-lab-1"] svg .b8a-mal{fill:var(--warm)}
+</style>
+<div class="btns" role="group" aria-label="Cómo limita el BNG la bajada">
+  <button type="button" id="b8a-rec" aria-pressed="true">Recortar (policing)</button>
+  <button type="button" id="b8a-col" aria-pressed="false">Encolar (shaping)</button>
+</div>
+<div class="btns">
+  <button type="button" id="b8a-desc" aria-pressed="true">Descarga del juego: encendida</button>
+  <button type="button" id="b8a-prio" aria-pressed="false">Cola aparte para la videollamada: no</button>
+</div>
+<div class="ctls">
+  <label class="ctl"><span id="b8a-tl">Tamaño de la cubeta</span> <output id="b8a-tv">5 ms</output><input type="range" id="b8a-t" min="1" max="200" step="1" value="5" aria-label="Tamaño de la cubeta o de la cola, en milisegundos de tráfico al ritmo del plan"></label>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b8a-svg" viewBox="0 0 600 300" role="img" aria-label="Velocidad de la descarga durante diez segundos con el plan de 500 Mbps marcado, y el estado de la videollamada: pérdida y demora"></svg></div>
+<div class="readout texto" id="b8a-out" aria-live="polite"></div>
+<p class="hint">Un modelo para enseñar: la forma de las curvas es la real, los números son aproximados. La videollamada usa unos 4 Mbps; la descarga quiere ir a 800 Mbps.</p></div></section>
+<section><h2>Colas por cliente y colas jerárquicas (H-QoS)</h2><div class="prose"><p>Cada sesión tiene su propia cola de bajada. Eso ya es mucho: <code>BNG-NORTE-1</code>, con unos cincuenta mil suscriptores, administra cincuenta mil colas, y más si cada cliente tiene varias clases. No lo hace un procesador común, sino un chip especializado, el <b>administrador de tráfico</b> (<i>traffic manager</i>), que existe justamente para eso. Es una de las razones por las que un BNG cuesta lo que cuesta.</p><p>Pero una cola por cliente no alcanza. Supón que a las nueve de la noche cien casas de Las Acacias quieren bajar a la vez a todo lo que da su plan. Cada una respeta su límite, pero la suma puede ser más grande que lo que entra por el camino hacia el barrio. Los puertos <b>GPON</b> (<i>Gigabit-capable Passive Optical Network</i>, red óptica pasiva con capacidad de gigabits) de la OLT bajan 2,5 Gbps cada uno, compartidos por 64 casas, y la OLT sube con dos enlaces de 10 Gbps para todos sus barrios. Si el BNG manda más de lo que cabe, los paquetes se pierden más adelante, en la OLT o en la agregación, en colas que no saben quién es quién ni qué plan pagó.</p><p>La solución es que el BNG <b>modele</b> el camino hacia el cliente con colas encadenadas en forma de árbol. Eso se llama <b>H-QoS</b> (<i>Hierarchical Quality of Service</i>, calidad de servicio jerárquica), y la norma <b>TR-101</b> (<i>Technical Report 101</i>, informe técnico 101) del <b>Broadband Forum</b>, el consorcio que escribe las normas de banda ancha, la de la agregación Ethernet, le dedica una sección entera, la de la programación jerárquica (<i>hierarchical scheduling</i>). En Fibra Ejemplo el árbol tiene cuatro niveles:</p><ol class="steps"><li><span><b>El puerto</b> del BNG hacia la agregación: cada uno de 100 Gbps.</span></li><li><span><b>El grupo</b>: una cola por zona, que no deja pasar más de lo que cabe hacia ella. Para Las Acacias, la <b>S-VLAN</b> (<i>Service VLAN</i>, VLAN de servicio) 2010, la etiqueta que la OLT pone a todo el tráfico del barrio; una <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual) es una etiqueta que separa el tráfico en la red. Si se quiere, un nivel más fino por puerto GPON, a 2,5 Gbps.</span></li><li><span><b>El cliente</b>: la cola de su plan, 200 o 500 Mbps.</span></li><li><span><b>La clase</b>: dentro de cada cliente, una cola para lo urgente y otra para el resto.</span></li></ol><p>Cuando el grupo se llena, su programador reparte lo que hay entre los clientes, de forma pareja o con más peso a los planes más caros, según lo que defina el operador. Lo importante es que el reparto lo hace un equipo que <b>sabe quién es cada cliente</b>. Sin jerarquía, el reparto lo hace una cola ciega más adelante, y ahí gana quien abre más conexiones a la vez: la consola que descarga con cuarenta flujos le saca su parte al vecino que mira una serie.</p></div><figure class="fig fig-arquitectura" id="08-diagrama-3"><div class="lienzo"><svg viewBox="0 0 980 500" style="min-width:780px" role="img" aria-label="El árbol de colas de BNG-NORTE-1 en cuatro niveles. El puerto de 100 Gbps hacia la agregación; de él salen las colas de grupo por zona: Las Acacias, S-VLAN 2010, y otras dos zonas en gris; de Las Acacias salen las colas de cliente: la casa 14 de Lucía con PLAN-500 y dos vecinas con PLAN-200; cada cliente tiene dos colas de clase, una pequeña para lo urgente y una grande para el resto. Debajo de cada nivel, quién decide su tamaño.">
+  <text x="20" y="26" class="t t-xs t-b t-m">1 · PUERTO</text>
+  <text x="230" y="26" class="t t-xs t-b t-m">2 · GRUPO (ZONA)</text>
+  <text x="470" y="26" class="t t-xs t-b t-m">3 · CLIENTE</text>
+  <text x="730" y="26" class="t t-xs t-b t-m">4 · CLASE</text>
+
+  
+  <rect x="20" y="190" width="160" height="70" rx="10" class="c-red"/>
+  <text x="100" y="218" text-anchor="middle" class="t t-b">Puerto</text>
+  <text x="100" y="240" text-anchor="middle" class="t t-s">100 Gbps</text>
+
+  
+  <rect x="230" y="60" width="190" height="56" rx="10" class="caja apagado"/>
+  <text x="325" y="84" text-anchor="middle" class="t t-s t-b apagado">otra zona</text><text x="325" y="102" text-anchor="middle" class="t t-s apagado">S-VLAN 2011</text>
+  <rect x="230" y="190" width="190" height="70" rx="10" class="c-red" style="stroke-width:2.4"/>
+  <text x="325" y="214" text-anchor="middle" class="t t-b">Las Acacias</text>
+  <text x="325" y="232" text-anchor="middle" class="t t-s">S-VLAN 2010</text>
+  <text x="325" y="250" text-anchor="middle" class="t t-s t-m">lo que cabe hacia la zona</text>
+  <rect x="230" y="340" width="190" height="56" rx="10" class="caja apagado"/>
+  <text x="325" y="364" text-anchor="middle" class="t t-s t-b apagado">otra zona</text><text x="325" y="382" text-anchor="middle" class="t t-s apagado">S-VLAN 2012</text>
+  <path d="M180 225 C205 225 205 88 230 88" class="ln apagado"/>
+  <path d="M180 225 H230" class="ln" style="stroke-width:2.4"/>
+  <path d="M180 225 C205 225 205 368 230 368" class="ln apagado"/>
+
+  
+  <rect x="470" y="80" width="200" height="64" rx="10" class="c-apl" style="stroke-width:2.4"/>
+  <text x="482" y="104" class="t t-b">casa 14 · Lucía</text><text x="482" y="126" class="t t-s t-mono t-b">PLAN-500</text>
+  <rect x="470" y="194" width="200" height="64" rx="10" class="caja"/>
+  <text x="482" y="218" class="t t-b">casa 12</text><text x="482" y="240" class="t t-s t-mono">PLAN-200</text>
+  <rect x="470" y="308" width="200" height="64" rx="10" class="caja"/>
+  <text x="482" y="332" class="t t-b">casa 16</text><text x="482" y="354" class="t t-s t-mono">PLAN-200</text>
+  <path d="M420 225 C445 225 445 112 470 112" class="ln" style="stroke-width:2"/>
+  <path d="M420 225 H470" class="ln" style="stroke-width:2"/>
+  <path d="M420 225 C445 225 445 340 470 340" class="ln" style="stroke-width:2"/>
+  <text x="570" y="402" text-anchor="middle" class="t t-s t-m">… una por cada sesión de la zona</text>
+
+  
+  <g>
+    <rect x="730" y="78" width="90" height="26" rx="6" class="c-enl"/><text x="742" y="96" class="t t-s t-b">urgente</text>
+    <rect x="730" y="110" width="220" height="36" rx="6" class="caja"/><text x="742" y="133" class="t t-s">el resto (mejor esfuerzo)</text>
+    <path d="M670 112 C700 112 700 91 730 91" class="ln"/><path d="M670 112 C700 112 700 128 730 128" class="ln"/>
+    <rect x="730" y="192" width="90" height="26" rx="6" class="c-enl"/><text x="742" y="210" class="t t-s t-b">urgente</text>
+    <rect x="730" y="224" width="220" height="36" rx="6" class="caja"/><text x="742" y="247" class="t t-s">el resto</text>
+    <path d="M670 226 C700 226 700 205 730 205" class="ln"/><path d="M670 226 C700 226 700 242 730 242" class="ln"/>
+    <rect x="730" y="306" width="90" height="26" rx="6" class="c-enl"/><text x="742" y="324" class="t t-s t-b">urgente</text>
+    <rect x="730" y="338" width="220" height="36" rx="6" class="caja"/><text x="742" y="361" class="t t-s">el resto</text>
+    <path d="M670 340 C700 340 700 319 730 319" class="ln"/><path d="M670 340 C700 340 700 356 730 356" class="ln"/>
+  </g>
+
+  
+  <line x1="20" y1="424" x2="960" y2="424" class="ln"/>
+  <text x="20" y="446" class="t t-s t-b">la capacidad</text><text x="20" y="464" class="t t-s t-m">del enlace</text>
+  <text x="230" y="446" class="t t-s t-b">la capacidad hacia la zona</text><text x="230" y="464" class="t t-s t-m">OLT, agregación o puerto GPON</text>
+  <text x="470" y="446" class="t t-s t-b">el plan que manda RADIUS</text><text x="470" y="464" class="t t-s t-m">200 o 500 Mbps</text>
+  <text x="730" y="446" class="t t-s t-b">la regla del operador</text><text x="730" y="464" class="t t-s t-m">qué es urgente y qué no</text>
+  <text x="490" y="492" text-anchor="middle" class="t t-s t-m">Los paquetes bajan de izquierda a derecha: cada nivel reparte lo que le deja pasar el anterior.</text>
+</svg></div><figcaption><b>El árbol de colas de BNG-NORTE-1.</b> De izquierda a derecha, cuatro niveles. A la izquierda, uno de sus puertos de 100 Gbps hacia la agregación. De él salen las colas de grupo, una por zona: la de Las Acacias (S-VLAN 2010) y otras dos zonas en gris. De la de Las Acacias salen las colas de cliente: la casa 14, de Lucía, con <code>PLAN-500</code>, y dos vecinas con <code>PLAN-200</code>. Cada cola de cliente tiene, a la derecha, dos colas de clase: una pequeña para lo urgente y una grande para el resto. Debajo de cada nivel, quién decide su tamaño: la capacidad del enlace, la capacidad hacia la zona, el plan que mandó RADIUS y la regla del operador para las clases.</figcaption></figure><div class="lab" id="08-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La hora pico</h3></div><p class="hint">Llena el enlace hacia Las Acacias con clientes de 200 y de 500 Mbps. Agrega a un cliente que descarga con cuarenta conexiones a la vez. Compara qué recibe cada uno con una sola cola compartida y con colas jerárquicas, y mira qué le pasa a la videollamada de Lucía en cada caso.</p><style>
+[id="08-lab-2"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="08-lab-2"] svg .b8b-tx{fill:var(--muted);font-size:12px}
+[id="08-lab-2"] svg .b8b-tb{fill:var(--ink);font-size:12px;font-weight:700}
+[id="08-lab-2"] svg .b8b-tm{fill:var(--ink);font:700 12px var(--f-mono)}
+[id="08-lab-2"] svg .b8b-fondo{fill:var(--grid)}
+[id="08-lab-2"] svg .b8b-cap{fill:none;stroke:var(--ink);stroke-width:2}
+[id="08-lab-2"] svg .b8b-dem{fill:var(--c-red-s);stroke:var(--c-red)}
+[id="08-lab-2"] svg .b8b-dem.mucho{fill:var(--warm-soft);stroke:var(--warm)}
+[id="08-lab-2"] svg .b8b-b200{fill:var(--c-red)}
+[id="08-lab-2"] svg .b8b-b500{fill:var(--c-apl)}
+[id="08-lab-2"] svg .b8b-bh{fill:var(--warm)}
+[id="08-lab-2"] svg .b8b-plan{stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+</style>
+<div class="btns" role="group" aria-label="Cómo reparte el enlace">
+  <button type="button" id="b8b-fifo" aria-pressed="false">Una sola cola compartida</button>
+  <button type="button" id="b8b-hqos" aria-pressed="true">Colas jerárquicas (H-QoS)</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Clientes de 200 Mbps descargando <output id="b8b-av">60</output><input type="range" id="b8b-a" min="0" max="200" step="1" value="60" aria-label="Clientes de 200 Mbps descargando a la vez"></label>
+  <label class="ctl">Clientes de 500 Mbps descargando <output id="b8b-bv">20</output><input type="range" id="b8b-b" min="1" max="80" step="1" value="20" aria-label="Clientes de 500 Mbps descargando a la vez, Lucía incluida"></label>
+  <label class="ctl">Capacidad hacia Las Acacias <output id="b8b-cv">20 Gbps</output><input type="range" id="b8b-c" min="5" max="40" step="1" value="20" aria-label="Capacidad del camino hacia Las Acacias en Gbps"></label>
+</div>
+<div class="btns">
+  <button type="button" id="b8b-h" aria-pressed="false">Un vecino de 200 descarga con 40 conexiones: no</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b8b-svg" viewBox="0 0 600 300" role="img" aria-label="Lo que se pide frente a lo que cabe hacia Las Acacias, y lo que recibe cada tipo de cliente comparado con su plan"></svg></div>
+<div class="readout texto" id="b8b-out" aria-live="polite"></div>
+<p class="hint">Cada cliente común abre unas 4 conexiones a la vez. En la cola compartida, el reparto sigue a las conexiones; en las jerárquicas, el BNG reparte por cliente, con peso según su plan. Nadie pasa de su plan en ningún caso.</p></div></section>
+<section><h2>Ráfagas: por qué una descarga empieza más rápido</h2><div class="prose"><p>Si alguna vez miraste de cerca una prueba de velocidad, quizás notaste que el primer instante marca más que el plan, y luego baja. No es un error: es la <b>ráfaga</b> (<i>burst</i>), y es parte del diseño.</p><p>El BNG mide la velocidad con un mecanismo que se llama <b>cubeta de fichas</b> (<i>token bucket</i>). Imagina una cubeta que se llena de fichas a un ritmo fijo, el del plan: 500 millones de bits por segundo. Para dejar pasar un paquete, el BNG saca de la cubeta tantas fichas como bits tiene. Si hay fichas, el paquete pasa; si no hay, se recorta o se encola. La cubeta tiene un tamaño máximo, y cuando el cliente no usa su conexión, se llena hasta el borde y deja de juntar.</p><p>La consecuencia está en el borde. Cuando la descarga empieza, la cubeta está llena, y todo ese ahorro puede salir de golpe, a la velocidad del enlace, hasta vaciarla. Después, el tráfico ya no puede ir más rápido que el ritmo al que caen las fichas: el plan. Una cubeta de 2 MB, por ejemplo, deja salir 2 MB extra al principio de cada descarga. Para una página web, que pesa eso o menos, la diferencia se nota: carga casi al instante.</p><p>El tamaño de la cubeta es una decisión de ingeniería con dos lados. <b>Muy chica</b>, y el recortador descarta paquetes en cuanto TCP acelera un poco, y aparece el serrucho de la sección anterior. <b>Muy grande</b>, y un cliente puede pasar del plan durante demasiado tiempo, o llenar las colas de más adelante. Una regla práctica es que la cubeta guarde varios milisegundos de tráfico al ritmo del plan, más en los planes rápidos. Algunos operadores, además, venden la ráfaga como producto: una cubeta enorme que da, por ejemplo, el doble de velocidad durante los primeros segundos de cada descarga.</p><p>Las normas que describen estas cubetas son públicas: la <a href="https://www.rfc-editor.org/rfc/rfc2697" target="_blank" rel="noopener">RFC 2697</a> define un medidor con una sola tasa y la <a href="https://www.rfc-editor.org/rfc/rfc2698" target="_blank" rel="noopener">RFC 2698</a>, uno con dos, la tasa asegurada y la máxima. Los BNG del mercado usan variantes de las dos.</p></div><figure class="fig fig-esquema" id="08-diagrama-4"><div class="lienzo"><svg viewBox="0 0 980 440" style="min-width:780px" role="img" aria-label="La cubeta de fichas. Un grifo deja caer fichas al ritmo del plan, 500 Mbps, en una cubeta de 2 MB; las que caen con la cubeta llena se derraman. Los paquetes que llegan toman fichas para pasar: si hay, pasan; si no, se recortan o esperan en la cola. A la derecha, la velocidad de una descarga: un pico al principio mientras se vacía la cubeta y luego plana en 500 Mbps.">
+  
+  <path d="M60 40 H170 V60 H150 V80 H130 V60 H60 Z" class="caja"/>
+  <text x="180" y="48" class="t t-s t-b">el plan: 500 Mbps</text>
+  <text x="180" y="66" class="t t-s t-m">caen fichas a ritmo fijo</text>
+  <circle cx="140" cy="98" r="6" class="c-enl"/><circle cx="140" cy="120" r="6" class="c-enl"/>
+  
+  <path d="M80 140 L100 300 H180 L200 140" class="ln" style="stroke-width:3;stroke:var(--ink)"/>
+  <line x1="74" y1="140" x2="206" y2="140" class="ln ln-d"/>
+  <g class="c-enl">
+    <circle cx="118" cy="286" r="7"/><circle cx="140" cy="286" r="7"/><circle cx="162" cy="286" r="7"/>
+    <circle cx="112" cy="268" r="7"/><circle cx="134" cy="268" r="7"/><circle cx="156" cy="268" r="7"/><circle cx="174" cy="268" r="7"/>
+    <circle cx="108" cy="250" r="7"/><circle cx="130" cy="250" r="7"/><circle cx="152" cy="250" r="7"/><circle cx="174" cy="250" r="7"/>
+    <circle cx="106" cy="232" r="7"/><circle cx="128" cy="232" r="7"/><circle cx="150" cy="232" r="7"/><circle cx="172" cy="232" r="7"/>
+  </g>
+  <text x="214" y="146" class="t t-s t-b">borde: 2 MB</text>
+  <text x="214" y="164" class="t t-s t-m">la ráfaga que se puede ahorrar</text>
+  <circle cx="214" cy="196" r="6" class="c-enl" style="opacity:.5"/>
+  <text x="226" y="200" class="t t-s t-m">con la cubeta llena, se derraman</text>
+
+  
+  <text x="20" y="342" class="t t-s t-b">llegan paquetes</text>
+  <rect x="20" y="352" width="26" height="20" rx="3" class="c-red"/><rect x="52" y="352" width="26" height="20" rx="3" class="c-red"/><rect x="84" y="352" width="26" height="20" rx="3" class="c-red"/>
+  <line x1="114" y1="362" x2="134" y2="362" class="ln" style="stroke-width:2"/>
+  <rect x="134" y="342" width="16" height="40" class="c-enl"/>
+  <line x1="140" y1="300" x2="140" y2="340" class="ln ln-d"/>
+  <text x="160" y="320" class="t t-s t-m">cada paquete toma tantas fichas como bits tiene</text>
+  <path d="M150 356 H250" class="ln s-enl" style="stroke-width:3"/>
+  <text x="258" y="360" class="t t-s t-b k-enl">hay fichas: pasa</text>
+  <path d="M150 372 C180 372 190 402 250 402" class="ln" style="stroke-width:3;stroke:var(--warm)"/>
+  <text x="258" y="406" class="t t-s t-b" style="fill:var(--warm)">no hay: se recorta o espera en la cola</text>
+
+  
+  <line x1="560" y1="330" x2="950" y2="330" class="ln"/>
+  <line x1="560" y1="330" x2="560" y2="90" class="ln"/>
+  <text x="552" y="334" text-anchor="end" class="t t-s t-m">0</text>
+  <text x="552" y="214" text-anchor="end" class="t t-s t-m">500</text>
+  <text x="552" y="104" text-anchor="end" class="t t-s t-m">1000</text>
+  <line x1="560" y1="210" x2="950" y2="210" class="ln ln-d"/>
+  <path d="M560 330 L566 100 H640 L646 210 H945" style="fill:none;stroke:var(--c-red);stroke-width:3"/>
+  <rect x="566" y="100" width="76" height="110" style="fill:var(--c-enl-s)"/>
+  <path d="M560 330 L566 100 H640 L646 210 H945" style="fill:none;stroke:var(--c-red);stroke-width:3"/>
+  <text x="604" y="160" text-anchor="middle" class="t t-s t-b k-enl">ráfaga</text>
+  <text x="660" y="196" class="t t-s">luego, el plan: 500 Mbps</text>
+  <text x="560" y="74" class="t t-s t-b">Velocidad de una descarga (Mbps)</text>
+  <text x="950" y="352" text-anchor="end" class="t t-s t-m">tiempo → (la ráfaga de 2 MB dura unos 32 ms a 1 Gbps)</text>
+</svg></div><figcaption><b>La cubeta de fichas.</b> A la izquierda, un grifo que deja caer fichas a ritmo fijo, el del plan (500 Mbps), en una cubeta con un borde: su tamaño (2 MB). Las fichas que caen con la cubeta llena se derraman y se pierden. Abajo, una fila de paquetes que llega; cada uno toma fichas de la cubeta para pasar. Si hay fichas, pasa (flecha verde); si no, se recorta o espera en la cola (flecha naranja). A la derecha, la velocidad de una descarga contra el tiempo: un pico al principio, mientras se vacía la cubeta, y luego plana, en 500.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Simula una cubeta de fichas</h3></div><p>Este programa de Python simula, milisegundo a milisegundo, una descarga que quiere ir a 1 Gbps y pasa por la cubeta de un plan de 500 Mbps. Guárdalo como <code>cubeta.py</code> y ejecútalo con <code>python cubeta.py</code> en Windows o <code>python3 cubeta.py</code> en macOS y Linux. Solo calcula: no toca la red.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># cubeta.py: una descarga de 1 Gbps pasa por la cubeta de un plan de 500 Mbps</span>
+<span class="ln">plan = 500e6 / 8 / 1000        # bytes por milisegundo que permite el plan</span>
+<span class="ln">llega = 1000e6 / 8 / 1000      # bytes por milisegundo que quiere la descarga</span>
+<span class="ln">for cubeta in (2_000_000, 200_000):</span>
+<span class="ln">    fichas = cubeta            # la cubeta empieza llena: el cliente no usaba nada</span>
+<span class="ln">    print(f"Cubeta de {cubeta / 1e6:.1f} MB")</span>
+<span class="ln">    for ms in range(1, 61):</span>
+<span class="ln">        fichas = min(cubeta, fichas + plan)</span>
+<span class="ln">        pasa = min(llega, fichas)</span>
+<span class="ln">        fichas -= pasa</span>
+<span class="ln">        if ms in (1, 2, 3, 4, 10, 20, 30, 31, 32, 33, 40, 60):</span>
+<span class="ln">            print(f"  ms {ms:&gt;2}: pasan {pasa * 8 * 1000 / 1e6:6.0f} Mbps")</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps"><li><span>Mira los primeros milisegundos de la cubeta de 2 MB: pasa todo lo que llega.</span></li><li><span>Busca el milisegundo en que la velocidad cae al plan y deja de cambiar.</span></li><li><span>Compara con la cubeta de 0,2 MB: ¿cuánto dura la ráfaga?</span></li></ol><p><b>Qué observar:</b> con la cubeta de 2 MB, la descarga pasa a 1.000 Mbps durante 31 milisegundos, el tiempo que tarda en vaciarse lo ahorrado, y desde el 32 queda fija en 500: el plan. Con la cubeta de 0,2 MB, la ráfaga dura apenas 2 milisegundos, más un tercero a 600 Mbps. En la vida real, TCP no manda a 1 Gbps parejo, y lo que no pasa se recorta o se encola, pero la forma es la misma: un pico corto al principio y luego el plan. Esa es la ráfaga que ves en el primer segundo de una prueba de velocidad.</p></div></section>
+<section><h2>Prioridades: voz y gestión antes que el resto</h2><div class="prose"><p>La idea general de la <b>QoS</b> (<i>Quality of Service</i>, calidad de servicio), clasificar, marcar, encolar y despachar para que lo urgente pase primero, está en el capítulo 26 de <a href="https://aaramirez.github.io/telco/26-calidad-de-servicio.html" target="_blank" rel="noopener">Cómo funciona un telco</a>. Aquí importa lo que hace el BNG, y empieza por una sorpresa: en Fibra Ejemplo, <b>la voz y la gestión de las casas no pasan por el BNG.</b> Viajan en sus propias VLAN, la 30 y la 50, desde la OLT directo a la plataforma de voz y al servidor de gestión remota. La prioridad de la voz en la fibra la da la OLT, con un turno de subida asegurado.</p><p>Entonces, ¿qué prioriza el BNG? Tres cosas.</p><p><b>Su propio control.</b> Por el mismo enlace que lleva el tráfico de los clientes viajan los mensajes que mantienen viva la red: las renovaciones de <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos), los mensajes de eco que confirman que una sesión <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet) sigue arriba, las consultas a RADIUS y los protocolos con los que el BNG intercambia rutas con el <b>core</b> (núcleo de la red). Si una hora pico los descarta, las sesiones empiezan a caerse por «falta de respuesta» y los clientes se reconectan todos juntos, lo que empeora la congestión. Por eso viajan en la clase más alta, en una cola chica que nunca espera.</p><p><b>Lo urgente dentro de cada cliente.</b> Dentro de la cola de Lucía hay dos clases: una pequeña para lo que no puede esperar y una grande para el resto. El operador decide qué entra en la pequeña. No confía en las marcas que pone la casa: si confiara, cualquiera marcaría su descarga como urgente. En el borde, el BNG <b>borra o reescribe</b> las marcas <b>DSCP</b> (<i>Differentiated Services Code Point</i>, punto de código de servicios diferenciados), la etiqueta de prioridad de cada paquete IP, según sus propias reglas. Para un cliente residencial, casi todo queda como «mejor esfuerzo»; un cliente de empresa puede tener en su contrato que su telefonía por Internet, marcada como <b>EF</b> (<i>Expedited Forwarding</i>, reenvío acelerado), vaya en la clase urgente.</p><p><b>La voz donde sí pasa por el BNG.</b> Hay operadores que llevan Internet y voz por la misma VLAN y la misma sesión. En ese caso el BNG es quien separa la voz del resto y le da la cola urgente, y la regla de este capítulo se aplica igual: la voz primero, con una cola chica; el resto después.</p></div></section>
+<section><h2>Lo que se configura en la PON está en «OLT»; aquí, el límite por cliente</h2><div class="prose"><p>El curso de <a href="https://aaramirez.github.io/olt/temario.html" target="_blank" rel="noopener">OLT</a> cuenta, en su capítulo sobre perfiles, por qué el límite comercial de Fibra Ejemplo vive en el BNG y no en la OLT, y qué se configura en la PON. En una frase: la OLT reparte los turnos de subida en la <b>PON</b> (<i>Passive Optical Network</i>, red óptica pasiva), la fibra compartida del barrio, con el <b>DBA</b> (<i>Dynamic Bandwidth Allocation</i>, asignación dinámica de ancho de banda) y les pone un techo un 10 % por encima del plan, 220 Mbps para el de 200 y 550 para el de 500, para que la PON nunca sea la que frena al cliente; el que corta exacto es el BNG. Por eso, cuando Lucía subió de plan, el servicio de órdenes cambió dos cosas: el plan en RADIUS, que aplica el BNG, y el perfil de su línea en la OLT, de <code>LINEA-200</code> a <code>LINEA-500</code>, que subió el techo de 220 a 550.</p><p>Desde el lado del BNG, eso deja un reparto claro:</p><div class="tbl"><table><thead><tr><th>Dónde</th><th>Qué limita</th><th>Para el plan de 500</th></tr></thead><tbody><tr><td><b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica) y router de la casa</td><td>nada comercial; el Wi-Fi limita por su cuenta</td><td>sin límite del plan</td></tr><tr><td>OLT, subida</td><td>el techo del turno de Internet en la fibra (baranda de seguridad)</td><td>550 Mbps</td></tr><tr><td>BNG, subida</td><td>recorte por cliente (<i>policing</i>)</td><td>500 Mbps</td></tr><tr><td>BNG, bajada</td><td>cola por cliente (<i>shaping</i>), dentro del árbol de H-QoS</td><td>500 Mbps</td></tr></tbody></table></div><p>La regla sana es que el número del contrato aparezca <b>en un solo lugar</b>, <code>PLAN-500</code> en el BNG, y que todos los demás límites queden por encima. Si un día alguien pone 450 en la OLT por error, el cliente mide 450, el <b>NOC</b> (<i>Network Operations Center</i>, centro de operaciones de la red) mira el BNG, ve 500 y no encuentra nada.</p><p>Hay un punto de contacto entre los dos cursos que vale la pena notar: el nivel de grupo del árbol de colas puede ser, justamente, el puerto GPON. Si el BNG sabe que hacia ese puerto caben 2,5 Gbps y no manda más, las pérdidas por congestión ocurren en el BNG, que sabe quién es cada cliente, y no en la OLT, que no lo sabe.</p></div></section>
+<section><h2>Medir que el cliente recibe lo que paga</h2><div class="prose"><p>Volvamos a las dos quejas de Lucía. La segunda ya tiene respuesta: si la videollamada se congela cuando el hijo descarga, la cola de la casa está mezclando las dos cosas, y la solución es una clase urgente o una cola más corta. La primera, «me marca 478 y no 500», tiene una respuesta que conviene que atención sepa de memoria.</p><h3>Por qué 500 no se ve como 500</h3><p>El plan se mide en el BNG contando <b>todos</b> los bytes de cada trama: las cabeceras de Ethernet, de IP y de TCP, además de los datos. Una prueba de velocidad cuenta solo los datos. En un paquete grande, de cada 1.518 bytes que viajan, unos 1.448 a 1.460 son datos: entre el 95 % y el 96 %. Un plan de 500 Mbps exactos se ve, entonces, como unos 475 a 480 Mbps en la prueba. Con PPPoE, que agrega su propia cabecera, un poco menos.</p><p>Por eso muchos operadores configuran la plantilla un poco por encima del número comercial, un 5 % o un 10 %, para que la prueba muestre lo que dice el contrato. Es una decisión del operador, y cuando se toma conviene que sea la misma para todos los planes.</p><h3>Qué más se mete en el medio</h3><p>Antes de culpar al BNG, hay que descartar lo que está del lado de la casa: el <b>Wi-Fi</b>, que casi nunca entrega 500 Mbps a un celular en otra habitación; la <b>computadora</b>, con una tarjeta de red de 100 Mbps o un procesador lento; el <b>servidor</b> de la prueba, que puede estar lejos o saturado; y las otras personas de la casa que usan la conexión al mismo tiempo. La prueba que vale es por cable, con el resto de la casa en silencio, contra un servidor cercano.</p><h3>Cómo mide el operador</h3><p>El operador no depende solo de lo que dice el cliente. Tiene tres fuentes propias:</p><ul><li><b>Los contadores del BNG.</b> Cada sesión lleva la cuenta de lo que pasó, lo que se encoló y lo que se recortó. Si Lucía usa 500 sostenidos y los recortes suben, está en su techo: el plan funciona. Si nunca pasa de 300, el límite no es el BNG.</li><li><b>Pruebas desde el equipo de la casa.</b> Con la norma <b>TR-143</b> (<i>Technical Report 143</i>, informe técnico 143) del Broadband Forum, el router de la casa puede hacer una prueba de velocidad contra un servidor del operador, ordenada a distancia, sin que intervenga el Wi-Fi ni la computadora del cliente. Cómo se ordena está en el curso de <a href="https://aaramirez.github.io/gestion-remota-de-equipos/temario.html" target="_blank" rel="noopener">Gestión remota de equipos</a>.</li><li><b>Servidores de prueba dentro de la red.</b> Muchos operadores instalan servidores de las plataformas públicas de medición dentro de su red, para que las pruebas de sus clientes no dependan del tránsito internacional.</li></ul><p>Algunos reguladores de la región, además, fijan cómo se mide la velocidad y qué porcentaje del plan hay que entregar, y publican mediciones por operador. Las alarmas y los tableros que vigilan todo esto, día a día, están en el curso de <a href="https://aaramirez.github.io/nms/temario.html" target="_blank" rel="noopener">NMS</a> y en el capítulo 11 de este curso.</p></div><figure class="fig fig-comparacion" id="08-diagrama-5"><div class="lienzo"><svg viewBox="0 0 980 430" style="min-width:780px" role="img" aria-label="De 500 Mbps en el contrato a lo que marca la prueba: 500 en la plantilla del BNG, que cuenta tramas completas; unos 478 de datos TCP por cable; unos 470 con PPPoE; unos 300 por Wi-Fi desde otra habitación; unos 90 con una tarjeta de red de 100 Mbps. Si la plantilla se configura en 525, la prueba por cable llega a 500.">
+<text x="30" y="20" class="t t-b">De 500 en el contrato a lo que marca la prueba</text>
+<text x="30" y="54" class="t t-s t-b">Plantilla PLAN-500 en el BNG</text>
+<rect x="30" y="62" width="550" height="26" rx="5" class="c-red"/>
+<text x="600" y="80" class="t t-mono t-b">500 Mbps</text>
+<text x="700" y="80" class="t t-s t-m">cuenta tramas completas</text>
+<text x="30" y="120" class="t t-s t-b">Datos de TCP en una prueba por cable</text>
+<rect x="30" y="128" width="526" height="26" rx="5" class="c-red"/>
+<text x="600" y="146" class="t t-mono t-b">478 Mbps</text>
+<text x="700" y="146" class="t t-s t-m">las cabeceras Ethernet, IP y TCP: ~5 %</text>
+<text x="30" y="186" class="t t-s t-b">La misma prueba con PPPoE</text>
+<rect x="30" y="194" width="517" height="26" rx="5" class="c-red"/>
+<text x="600" y="212" class="t t-mono t-b">470 Mbps</text>
+<text x="700" y="212" class="t t-s t-m">su cabecera suma 8 bytes por trama</text>
+<text x="30" y="252" class="t t-s t-b">Prueba por Wi-Fi desde otra habitación</text>
+<rect x="30" y="260" width="330" height="26" rx="5" class="c-apl"/>
+<text x="600" y="278" class="t t-mono t-b">300 Mbps</text>
+<text x="700" y="278" class="t t-s t-m">la radio de la casa</text>
+<text x="30" y="318" class="t t-s t-b">Computadora con tarjeta de 100 Mbps</text>
+<rect x="30" y="326" width="99" height="26" rx="5" class="c-apl"/>
+<text x="600" y="344" class="t t-mono t-b">90 Mbps</text>
+<text x="700" y="344" class="t t-s t-m">el equipo del cliente</text>
+<line x1="580" y1="40" x2="580" y2="370" class="ln ln-d"/>
+<text x="30" y="392" class="t t-s">Arriba, lo que depende del operador y de las normas; abajo, lo que depende de la casa.</text>
+<text x="30" y="414" class="t t-s t-m">Si el operador configura la plantilla en 525 Mbps (5 % de margen), la segunda barra llega a unos 500.</text>
+</svg></div><figcaption><b>De 500 en el contrato a lo que marca la prueba.</b> Cinco barras horizontales, de arriba abajo, cada una más corta. La primera, 500 Mbps: la plantilla del plan en el BNG, que cuenta tramas completas. La segunda, unos 478: los datos de TCP que caben en esas tramas, después de las cabeceras. La tercera, unos 470: con PPPoE, que agrega su cabecera. La cuarta, unos 300: la misma prueba por Wi-Fi desde otra habitación. La quinta, unos 90: una computadora con tarjeta de red de 100 Mbps. A la derecha de cada barra, qué se comió la diferencia. Abajo, una nota: si el operador configura la plantilla en 525, la segunda barra llega a 500.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mide la velocidad y la espera con carga</h3></div><p>Las pruebas de velocidad comunes muestran un solo número. La de Cloudflare muestra también cuánto se demoran los paquetes <b>mientras</b> la conexión está llena, que es lo que siente una videollamada. Necesitas solo el navegador; si puedes, conecta la computadora al router con un cable.</p><ol class="steps"><li><span>Abre <a href="https://speed.cloudflare.com/" target="_blank" rel="noopener">speed.cloudflare.com</a> y espera a que termine la prueba (dura menos de un minuto).</span></li><li><span>Anota la velocidad de bajada y de subida y compáralas con tu plan.</span></li><li><span>Busca la latencia sin carga (<i>Latency</i> o <i>Unloaded latency</i>) y la latencia durante la bajada y durante la subida (<i>loaded latency</i>).</span></li><li><span>Si puedes, repite la prueba por Wi-Fi desde otra habitación.</span></li></ol><p><b>Qué observar:</b> por cable, la bajada suele quedar cerca del plan, un poco por debajo, por las cabeceras que cuenta el BNG y no la prueba; si queda justo en el plan o encima, tu operador configuró su plantilla con margen. Compara las latencias: si la latencia con carga es decenas o cientos de milisegundos más alta que sin carga, hay una cola demasiado grande en algún punto, en tu router o en el operador, y eso es lo que congela una videollamada cuando alguien descarga. Por Wi-Fi verás menos velocidad y más espera, y ahí el límite es la radio de tu casa. Con una <b>VPN</b> (<i>Virtual Private Network</i>, red privada virtual, un túnel cifrado hacia otra red) encendida, mides la VPN.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región limitaba sus planes residenciales con recorte, sin colas, porque era la configuración más simple de su BNG. Las pruebas de velocidad daban bien, pero los reclamos por videollamadas que se cortaban y juegos con saltos crecían cada noche. Al mirar los contadores, los recortes eran constantes en los clientes que descargaban: cada pérdida hacía frenar a TCP y, de paso, se llevaba paquetes de la videollamada. El cambio fue pasar la bajada a colas por cliente, con una clase pequeña para el tráfico interactivo y colas de tamaño moderado, y agrandar la cubeta del recorte de subida. Los reclamos de «se congela cuando alguien descarga» bajaron en pocas semanas, sin cambiar ni un plan ni un metro de fibra.</p></div><div class="ml"><b>En la práctica</b><p>Cuando un cliente dice «no me llega la velocidad», el orden de preguntas ahorra visitas. Primero: ¿la prueba fue por cable y con la casa en silencio? Si no, el Wi-Fi o la computadora explican casi todo. Segundo: ¿qué plantilla tiene su sesión en el BNG? Si dice <code>PLAN-200</code> y el cliente pagó 500, el cambio de plan no llegó. Tercero: ¿qué dicen los contadores de su sesión? Si hay recortes y usa el plan completo, el plan funciona y la diferencia son las cabeceras. Si nunca llega al plan y no hay recortes, el freno está antes del BNG: la OLT, la agregación o la casa. Y si la queja es «se congela cuando alguien descarga», no es velocidad: es la cola.</p></div><div class="prose"><p>La regla con la que Fibra Ejemplo arma sus políticas, y con la que cierra este capítulo, es esta: <b>el plan comercial se vuelve una cola por cliente en el BNG: limitar con cola es más amable que recortar.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Cuál es la diferencia entre recortar (<i>policing</i>) y encolar (<i>shaping</i>)?</summary><p>Recortar descarta los paquetes que pasan del plan; encolar los guarda en una cola y los suelta al ritmo del plan. Los dos limitan al mismo número, pero recortar hace que TCP frene en serrucho, mientras que encolar deja la velocidad pareja a cambio de algo de espera.</p></details><details><summary>¿Por qué el BNG encola la bajada del cliente pero solo puede recortar la subida?</summary><p>Porque solo se puede encolar lo que sale de un equipo. La bajada sale del BNG hacia la casa; la subida le llega por un cable y ya no se puede hacer esperar. La subida la puede encolar el router de la casa.</p></details><details><summary>¿Para qué sirve el nivel de grupo en las colas jerárquicas?</summary><p>Para que el BNG no mande hacia una zona más de lo que cabe en el camino (la OLT, la agregación, el puerto GPON). Así, si hay congestión, el reparto lo hace el BNG, que sabe quién es cada cliente y qué plan pagó, y no una cola ciega más adelante.</p></details><details><summary>¿Por qué una descarga puede empezar más rápido que el plan?</summary><p>Porque la cubeta de fichas se llena mientras el cliente no usa la conexión, y al empezar la descarga ese ahorro sale de golpe. Cuando la cubeta se vacía, la velocidad queda en el plan.</p></details><details><summary>Un cliente con plan de 500 Mbps mide 478 por cable. ¿Hay un problema?</summary><p>No necesariamente: el BNG cuenta las tramas completas, con sus cabeceras, y la prueba cuenta solo los datos, que son un 95 % o 96 % de cada trama. 478 es lo esperable para 500 exactos.</p></details><details><summary>¿Por qué el BNG no respeta las marcas de prioridad que vienen de la casa?</summary><p>Porque cualquiera podría marcar su descarga como urgente y colarse. El operador borra o reescribe las marcas en el borde según sus propias reglas.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el algoritmo de control de congestión de TCP, y en qué se diferencian Reno, CUBIC y BBR al enfrentar un recortador?<small>Pista: busca «TCP CUBIC vs BBR policer».</small></li><li>¿Qué son los algoritmos de gestión activa de colas como CoDel y FQ-CoDel, y cómo atacan el bufferbloat?<small>Pista: busca «FQ-CoDel <a href="https://www.rfc-editor.org/rfc/rfc8290" target="_blank" rel="noopener">RFC 8290</a>».</small></li><li>¿Qué es un programador de colas con pesos, como WFQ o DRR, y cómo decide de qué cola sale el próximo paquete?<small>Pista: busca «weighted fair queuing deficit round robin».</small></li><li>¿Qué mide exactamente una prueba de velocidad como la de M-Lab (NDT) y por qué dos pruebas distintas dan números distintos en la misma conexión?<small>Pista: busca «M-Lab NDT metodología».</small></li><li>¿Qué dice el regulador de telecomunicaciones de tu país sobre la velocidad mínima que un operador debe entregar?<small>Pista: busca el sitio del regulador y «velocidad contratada medición».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/telco/26-calidad-de-servicio.html" target="_blank" rel="noopener">Calidad de servicio: latencia, jitter y pérdida, capítulo 26 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc2698" target="_blank" rel="noopener">RFC 2698: A Two Rate Three Color Marker (inglés) <small>norma</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Token_bucket" target="_blank" rel="noopener">Token bucket (Wikipedia, inglés) <small>lectura</small></a><a class="vid" href="https://www.bufferbloat.net/projects/" target="_blank" rel="noopener">Bufferbloat.net: el proyecto que estudia las colas demasiado grandes (inglés) <small>lectura</small></a><a class="vid" href="https://www.broadband-forum.org/pdfs/tr-101-2-0-0.pdf" target="_blank" rel="noopener">TR-101: Migration to Ethernet-Based Broadband Aggregation (Broadband Forum, inglés) <small>norma</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const PLAN=500, BASE=20;
+  let modo='rec', desc=true, prio=false;
+  const tam={rec:5,col:50};
+  const f=(x,d)=>x.toLocaleString('es',{maximumFractionDigits:d||0,minimumFractionDigits:d||0});
+  function botones(){
+    $('#b8a-rec').setAttribute('aria-pressed',String(modo==='rec'));
+    $('#b8a-col').setAttribute('aria-pressed',String(modo==='col'));
+    $('#b8a-desc').setAttribute('aria-pressed',String(desc));
+    $('#b8a-desc').textContent='Descarga del juego: '+(desc?'encendida':'apagada');
+    $('#b8a-prio').setAttribute('aria-pressed',String(prio));
+    $('#b8a-prio').textContent='Cola aparte para la videollamada: '+(prio?'sí':'no');
+    const t=$('#b8a-t');
+    if(modo==='rec'){$('#b8a-tl').textContent='Tamaño de la cubeta';t.min='1';t.max='50';}
+    else{$('#b8a-tl').textContent='Tamaño de la cola';t.min='5';t.max='200';}
+    t.value=String(tam[modo]);
+  }
+  function calc(){
+    const b=tam[modo];
+    $('#b8a-tv').textContent=b+' ms';
+    // eficiencia de TCP frente al recorte
+    const e=modo==='rec'?0.62+0.33*(1-Math.exp(-b/12)):0.975;
+    const lo=Math.max(0.2,2*e-1);
+    const T=modo==='rec'?0.6+b*0.03:1;
+    const X=t=>50+t*53, Y=v=>190-v*0.27;
+    let pts=[], drops=[];
+    for(let i=0;i<=200;i++){
+      const t=i/20; let v=0;
+      if(desc){
+        if(modo==='rec'){const ph=(t/T)%1; v=PLAN*(lo+(1-lo)*ph);}
+        else v=PLAN*(0.975+0.01*Math.sin(t*7));
+        if(t<0.4)v=v*t/0.4;
+      }
+      pts.push(X(t).toFixed(1)+','+Y(v).toFixed(1));
+    }
+    let h='<text x="10" y="18" class="b8a-tb">Velocidad de la descarga (Mbps)</text>';
+    [0,250,500].forEach(v=>{h+='<line x1="50" y1="'+Y(v)+'" x2="580" y2="'+Y(v)+'" class="b8a-eje"/><text x="44" y="'+(Y(v)+4)+'" text-anchor="end" class="b8a-tx">'+v+'</text>';});
+    h+='<polygon points="50,190 '+pts.join(' ')+' 580,190" class="b8a-area'+(modo==='rec'?' rec':'')+'"/>';
+    h+='<polyline points="'+pts.join(' ')+'" class="b8a-serie'+(modo==='rec'?' rec':'')+'"/>';
+    h+='<line x1="50" y1="'+Y(PLAN)+'" x2="580" y2="'+Y(PLAN)+'" class="b8a-plan"/><text x="578" y="'+(Y(PLAN)-20)+'" text-anchor="end" class="b8a-tb">plan: 500</text>';
+    if(desc&&modo==='rec'){for(let t=T;t<10;t+=T)h+='<text x="'+X(t).toFixed(1)+'" y="'+(Y(PLAN)-6)+'" text-anchor="middle" class="b8a-x">×</text>';}
+    h+='<text x="50" y="208" class="b8a-tx">0 s</text><text x="580" y="208" text-anchor="end" class="b8a-tx">10 s</text>';
+    // videollamada
+    let perd, dem;
+    if(!desc){perd=0;dem=BASE;}
+    else if(modo==='rec'){perd=0.4+6*(1-e);dem=BASE+2;}
+    else if(prio){perd=0;dem=BASE+1;}
+    else{perd=0.1;dem=BASE+b;}
+    const cal=(perd<0.5&&dem<100)?'buena':(perd<2&&dem<180)?'regular':'mala';
+    h+='<text x="10" y="236" class="b8a-tb">Videollamada de Lucía</text>';
+    h+='<text x="10" y="258" class="b8a-tx">pérdida</text><rect x="80" y="248" width="200" height="12" rx="3" class="b8a-fondo"/><rect x="80" y="248" width="'+Math.min(200,perd/5*200).toFixed(1)+'" height="12" rx="3" class="'+(perd<0.5?'b8a-ok':'b8a-mal')+'"/><text x="288" y="258" class="b8a-tb">'+f(perd,1)+' %</text>';
+    h+='<text x="10" y="284" class="b8a-tx">demora</text><rect x="80" y="274" width="200" height="12" rx="3" class="b8a-fondo"/><rect x="80" y="274" width="'+Math.min(200,dem/250*200).toFixed(1)+'" height="12" rx="3" class="'+(dem<100?'b8a-ok':'b8a-mal')+'"/><text x="288" y="284" class="b8a-tb">'+f(dem)+' ms</text>';
+    h+='<text x="380" y="270" class="b8a-tb">imagen y voz: '+cal+'</text>';
+    $('#b8a-svg').innerHTML=h;
+    const prom=desc?PLAN*(modo==='rec'?(1+lo)/2:0.975):0;
+    let o='<span class="big">Descarga: unos '+f(prom)+' Mbps de promedio'+(desc?' (el plan es 500)':'')+'</span>';
+    if(!desc)o+='<span>Sin la descarga, la videollamada anda bien con cualquier método: el límite solo importa cuando alguien quiere más que el plan.</span>';
+    else if(modo==='rec'){
+      o+='<span>Con recorte, cada vez que TCP pasa de 500 pierde paquetes y frena a la mitad: la velocidad dibuja un serrucho. Las × marcan los recortes.</span>';
+      o+='<span class="warn">La videollamada pierde un '+f(perd,1)+' % de sus paquetes: el recortador no distingue y en cada pico también se lleva los suyos.</span>';
+      if(prio)o+='<span>La cola aparte para la videollamada no cambia nada aquí: el recorte no tiene cola, solo descarta.</span>';
+      o+='<span>'+(b<15?'Agranda la cubeta: el serrucho se suaviza y el promedio sube. Después prueba encolar.':'Con una cubeta grande el serrucho se suaviza, pero la videollamada sigue perdiendo paquetes en cada pico. Prueba encolar.')+'</span>';
+    }else{
+      o+='<span>Con cola, lo que pasa de 500 espera y sale después: TCP casi no pierde nada y la descarga corre pareja, pegada al plan.</span>';
+      if(prio)o+='<span class="ok">La videollamada va en su propia cola, chica y prioritaria: no hace fila detrás del juego. Demora de unos '+f(dem)+' ms.</span>';
+      else if(dem>=100)o+='<span class="warn">Pero la videollamada hace la misma fila que el juego: con una cola de '+b+' ms, cada paquete espera '+b+' ms de más. Es el bufferbloat: la imagen se congela aunque no se pierda nada. Achica la cola o dale a la videollamada una cola aparte.</span>';
+      else o+='<span>La videollamada hace la misma fila que el juego y suma '+b+' ms de espera: tolerable con una cola corta. Prueba con 150 ms y mira qué pasa.</span>';
+    }
+    $('#b8a-out').innerHTML=o;
+  }
+  $('#b8a-rec').addEventListener('click',()=>{modo='rec';botones();calc();});
+  $('#b8a-col').addEventListener('click',()=>{modo='col';botones();calc();});
+  $('#b8a-desc').addEventListener('click',()=>{desc=!desc;botones();calc();});
+  $('#b8a-prio').addEventListener('click',()=>{prio=!prio;botones();calc();});
+  $('#b8a-t').addEventListener('input',e=>{tam[modo]=+e.target.value;calc();});
+  botones();calc();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  let modo='hqos', heavy=false;
+  const f=(x,d)=>x.toLocaleString('es',{maximumFractionDigits:d||0,minimumFractionDigits:d||0});
+  function repartir(gr,C){
+    // gr: [{n,w,cap}] -> asignación por cliente de cada grupo (llenado por niveles)
+    const res=gr.map(()=>0); let act=gr.map((g,i)=>i).filter(i=>gr[i].n>0), rest=C;
+    while(act.length){
+      const W=act.reduce((s,i)=>s+gr[i].n*gr[i].w,0), por=rest/W;
+      const top=act.filter(i=>gr[i].cap<=por*gr[i].w);
+      if(!top.length){act.forEach(i=>res[i]=por*gr[i].w);break;}
+      top.forEach(i=>{res[i]=gr[i].cap;rest-=gr[i].n*gr[i].cap;});
+      act=act.filter(i=>!top.includes(i));
+    }
+    return res;
+  }
+  function calc(){
+    const a=+$('#b8b-a').value, b=+$('#b8b-b').value, C=+$('#b8b-c').value*1000;
+    $('#b8b-av').textContent=a;$('#b8b-bv').textContent=b;$('#b8b-cv').textContent=(C/1000)+' Gbps';
+    const H=heavy?1:0, dem=a*200+b*500+H*200;
+    const hq=modo==='hqos';
+    const gr=[{n:a,w:hq?200:4,cap:200},{n:b,w:hq?500:4,cap:500},{n:H,w:hq?200:40,cap:200}];
+    const r=repartir(gr,C);
+    const cong=dem>C, sobre=dem/C;
+    const X0=170, S=0.7; // 500 Mbps -> 350 px
+    let h='<text x="10" y="18" class="b8b-tb">Lo que se pide y lo que cabe hacia Las Acacias</text>';
+    const W=320, mx=Math.max(dem,C)*1.05, px=v=>v/mx*W;
+    h+='<text x="10" y="44" class="b8b-tx">se pide</text><rect x="'+X0+'" y="32" width="'+px(dem).toFixed(1)+'" height="16" rx="3" class="b8b-dem'+(cong?' mucho':'')+'"/><text x="'+(X0+px(dem)+6).toFixed(1)+'" y="45" class="b8b-tm">'+f(dem/1000,1)+' Gbps</text>';
+    h+='<text x="10" y="70" class="b8b-tx">cabe</text><rect x="'+X0+'" y="58" width="'+px(C).toFixed(1)+'" height="16" rx="3" class="b8b-cap"/><text x="'+(X0+px(C)+6).toFixed(1)+'" y="71" class="b8b-tm">'+f(C/1000)+' Gbps</text>';
+    h+='<text x="10" y="108" class="b8b-tb">Lo que recibe cada uno (Mbps)</text>';
+    const filas=[['un cliente de 200',r[0],200,'b8b-b200',a>0],['Lucía (plan de 500)',r[1],500,'b8b-b500',true],['el vecino de 40 conexiones',r[2],200,'b8b-bh',heavy]];
+    let y=122;
+    filas.forEach(fl=>{
+      if(!fl[4])return;
+      h+='<text x="10" y="'+(y+13)+'" class="b8b-tx">'+fl[0]+'</text>';
+      h+='<rect x="'+X0+'" y="'+y+'" width="'+(500*S)+'" height="18" rx="3" class="b8b-fondo"/>';
+      h+='<rect x="'+X0+'" y="'+y+'" width="'+(fl[1]*S).toFixed(1)+'" height="18" rx="3" class="'+fl[3]+'"/>';
+      h+='<line x1="'+(X0+fl[2]*S)+'" y1="'+(y-4)+'" x2="'+(X0+fl[2]*S)+'" y2="'+(y+22)+'" class="b8b-plan"/>';
+      h+='<text x="'+(X0+500*S+8)+'" y="'+(y+14)+'" class="b8b-tm">'+f(fl[1])+' de '+fl[2]+'</text>';
+      y+=34;
+    });
+    // videollamada
+    let dem_v, perd;
+    if(!cong){dem_v=20;perd=0;}
+    else if(hq){dem_v=21;perd=0;}
+    else{dem_v=Math.min(250,20+(sobre-1)*400);perd=Math.min(5,(sobre-1)*8);}
+    const cal=(perd<0.5&&dem_v<100)?'buena':(perd<2&&dem_v<180)?'regular':'mala';
+    h+='<text x="10" y="'+(y+16)+'" class="b8b-tb">Videollamada de Lucía: '+cal+' · demora '+f(dem_v)+' ms · pérdida '+f(perd,1)+' %</text>';
+    y+=28;
+    $('#b8b-svg').setAttribute('viewBox','0 0 600 '+y);
+    $('#b8b-svg').innerHTML=h;
+    let o='<span class="big">'+(cong?'Hora pico: se pide '+f(sobre*100-100)+' % más de lo que cabe':'Hay lugar: se pide el '+f(dem/C*100)+' % de lo que cabe')+'</span>';
+    if(!cong)o+='<span class="ok">Sin congestión, cada cliente recibe su plan completo con cualquier método. Las colas jerárquicas solo trabajan cuando falta lugar: sube los clientes o baja la capacidad.</span>';
+    else if(hq){
+      o+='<span>El BNG reparte por cliente: cada uno recibe la misma fracción de su plan, un '+f(r[1]/500*100)+' %. Un cliente de 200 recibe '+f(r[0])+' y Lucía '+f(r[1])+'.</span>';
+      if(heavy)o+='<span class="ok">El vecino de las 40 conexiones recibe lo mismo que cualquier cliente de 200: abrir más conexiones no le sirve, porque el reparto es por cliente, no por conexión.</span>';
+      o+='<span class="ok">La videollamada de Lucía va en la clase urgente de su cola: no espera detrás de las descargas.</span>';
+    }else{
+      o+='<span>Con una sola cola ciega, el reparto sigue a las conexiones: un cliente de 200 recibe '+f(r[0])+' y Lucía, que paga 500, '+f(r[1])+'. Pagar más no garantiza nada.</span>';
+      if(heavy){if(r[2]>r[0]+1)o+='<span class="warn">El vecino de las 40 conexiones se lleva '+f(r[2])+' Mbps, contra '+f(r[0])+' de sus vecinos de igual plan: gana quien abre más conexiones.</span>';else o+='<span>Con esta poca congestión, el vecino de las 40 conexiones y sus vecinos llegan los dos a 200. Baja la capacidad o sube los clientes: con más congestión, él se lleva más que ellos.</span>';}
+      o+='<span class="warn">La videollamada hace la misma fila que todo el barrio: '+f(dem_v)+' ms de demora y '+f(perd,1)+' % de pérdida. Pasa a colas jerárquicas y compara.</span>';
+    }
+    $('#b8b-out').innerHTML=o;
+  }
+  function modoSet(m){modo=m;$('#b8b-fifo').setAttribute('aria-pressed',String(m==='fifo'));$('#b8b-hqos').setAttribute('aria-pressed',String(m==='hqos'));calc();}
+  $('#b8b-fifo').addEventListener('click',()=>modoSet('fifo'));
+  $('#b8b-hqos').addEventListener('click',()=>modoSet('hqos'));
+  ['#b8b-a','#b8b-b','#b8b-c'].forEach(s=>$(s).addEventListener('input',calc));
+  $('#b8b-h').addEventListener('click',()=>{heavy=!heavy;const bt=$('#b8b-h');bt.setAttribute('aria-pressed',String(heavy));bt.textContent='Un vecino de 200 descarga con 40 conexiones: '+(heavy?'sí':'no');calc();});
+  calc();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asignación de IP · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="asignacion-de-ip">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 11</span><h1>Asignación de direcciones: pools, IP fija e IPv6</h1><p class="lede">Un cliente sin dirección no puede hablar con nadie. Este capítulo abre la bolsa de la que el BNG saca la dirección de cada sesión, muestra qué pasa cuando se vacía, qué se vende como IP fija y cómo IPv6 le da a cada casa no una dirección, sino una calle entera.</p></header>
+<section><div class="prose"><p>Es lunes en el centro de atención de Fibra Ejemplo. Entre las nueve y las once entran once reclamos de Las Acacias, todos parecidos: «el técnico instaló el viernes, la luz está verde y no tengo Internet». El <b>NOC</b> (<i>Network Operations Center</i>, centro de operaciones de la red) revisa el primero. La <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio, ve en línea la <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica), la caja de fibra de la casa. El <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo que abre la sesión de cada cliente, ve llegar los pedidos de la casa, y el servidor <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios) dice que el cliente existe y está al día. Pero la sesión no termina de abrirse.</p><p>La respuesta está en una línea del tablero del BNG que nadie miraba: el pool de direcciones de Las Acacias estaba al 100 %. Era un bloque de 256 direcciones, pensado para las unas 205 casas del primer año. Las ventas siguieron, el fin de semana se instalaron cuarenta casas más, y el bloque que alcanzaba de sobra el mes pasado ya no tenía números libres. Los clientes nuevos pedían una dirección y el BNG no tenía qué darles.</p><p>Este capítulo trata de esa bolsa de números: de dónde sale la dirección que recibe cada sesión, quién decide cuál le toca a quién, qué se vende como IP fija, qué pasa cuando la bolsa se vacía y cómo <b>IPv6</b> (<i>Internet Protocol version 6</i>, protocolo de Internet versión 6) cambia las reglas, porque con IPv6 a la casa de Lucía Paredes no le llega una dirección, sino un bloque entero.</p></div><figure class="fig fig-arquitectura" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 980 470" style="min-width:780px" role="img" aria-label="Del bloque del operador a la casa de Lucía. Fibra Ejemplo tiene cuatro bloques: el espacio compartido 100.64.0.0/10 para CGNAT, el público 203.0.113.0/24 para la salida del CGNAT, 198.51.100.0/25 para IP fijas y 2001:db8::/32 para IPv6. BNG-NORTE-1 recibe 100.64.0.0/16 y 2001:db8:1200::/40; BNG-NORTE-2 recibe los bloques siguientes. Dentro de BNG-NORTE-1 hay un pool por zona; el de Las Acacias es 100.64.12.0/22. La casa 14 recibe 100.64.12.37 y el prefijo 2001:db8:1200:3100::/56, que su router reparte entre sus equipos.">
+  <defs>
+    <marker id="b71-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+    <marker id="b71-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+  </defs>
+  
+  <rect x="10" y="10" width="760" height="420" rx="12" class="d-oper" style="opacity:.55"/>
+  <rect x="784" y="10" width="186" height="420" rx="12" class="d-casa" style="opacity:.55"/>
+  <text x="24" y="32" class="t t-xs t-b k-oper">RED DEL OPERADOR · FIBRA EJEMPLO</text>
+  <text x="798" y="32" class="t t-xs t-b k-casa">CASA 14 · LUCÍA</text>
+
+  
+  <text x="30" y="62" class="t t-b">Bloques del operador</text>
+  <rect x="24" y="76" width="220" height="56" rx="8" class="c-red"/>
+  <text x="36" y="98" class="t t-mono t-b">100.64.0.0/10</text><text x="36" y="118" class="t t-s">compartidas, detrás de CGNAT</text>
+  <rect x="24" y="146" width="220" height="56" rx="8" class="caja"/>
+  <text x="36" y="168" class="t t-mono t-b">203.0.113.0/24</text><text x="36" y="188" class="t t-s t-m">públicas del CGNAT (cap. 9)</text>
+  <rect x="24" y="216" width="220" height="56" rx="8" class="caja"/>
+  <text x="36" y="238" class="t t-mono t-b">198.51.100.0/25</text><text x="36" y="258" class="t t-s t-m">IP fijas, fuera de todo pool</text>
+  <rect x="24" y="300" width="220" height="56" rx="8" class="c-apl"/>
+  <text x="36" y="322" class="t t-mono t-b">2001:db8::/32</text><text x="36" y="342" class="t t-s">IPv6 del operador</text>
+
+  
+  <text x="282" y="62" class="t t-b">Lo que recibe cada BNG</text>
+  <rect x="276" y="76" width="220" height="70" rx="8" class="c-red"/>
+  <text x="288" y="98" class="t t-b">BNG-NORTE-1</text>
+  <text x="288" y="118" class="t t-s t-mono">100.64.0.0/16</text><text x="288" y="136" class="t t-s">65.536 direcciones</text>
+  <rect x="276" y="300" width="220" height="70" rx="8" class="c-apl"/>
+  <text x="288" y="322" class="t t-b">BNG-NORTE-1</text>
+  <text x="288" y="342" class="t t-s t-mono">2001:db8:1200::/40</text><text x="288" y="360" class="t t-s">65.536 bloques /56</text>
+  <rect x="276" y="168" width="220" height="104" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+  <text x="288" y="190" class="t t-b t-m">BNG-NORTE-2</text>
+  <text x="288" y="212" class="t t-s t-mono t-m">100.65.0.0/16</text>
+  <text x="288" y="232" class="t t-s t-mono t-m">2001:db8:1300::/40</text>
+  <text x="288" y="256" class="t t-s t-m">el par de respaldo (cap. 10)</text>
+
+  
+  <text x="534" y="62" class="t t-b">Pools de BNG-NORTE-1</text>
+  <rect x="528" y="76" width="226" height="70" rx="8" class="c-red" style="stroke-width:2.4"/>
+  <text x="540" y="98" class="t t-b">ACACIAS-CGN</text>
+  <text x="540" y="118" class="t t-s t-mono">100.64.12.0/22</text><text x="540" y="136" class="t t-s">1.024 direcciones · Las Acacias</text>
+  <rect x="528" y="160" width="226" height="44" rx="8" class="caja"/>
+  <text x="540" y="187" class="t t-s t-m">… un pool por zona o barrio</text>
+  <rect x="528" y="300" width="226" height="56" rx="8" class="c-apl"/>
+  <text x="540" y="322" class="t t-b">NORTE1-PD</text><text x="540" y="342" class="t t-s">un /56 para cada casa</text>
+  <rect x="528" y="366" width="226" height="50" rx="8" class="caja"/>
+  <text x="540" y="386" class="t t-b">NORTE1-WAN6</text><text x="540" y="404" class="t t-s t-m">un /64 por enlace WAN</text>
+
+  
+  <rect x="798" y="76" width="160" height="70" rx="8" class="c-red"/>
+  <text x="810" y="98" class="t t-b">HGU · IPv4</text>
+  <text x="810" y="118" class="t t-s t-mono t-b">100.64.12.37</text><text x="810" y="136" class="t t-s">la WAN de la casa</text>
+  <rect x="798" y="160" width="160" height="112" rx="8" class="caja"/>
+  <text x="810" y="182" class="t t-s t-b">Adentro, con NAT</text>
+  <text x="810" y="202" class="t t-s t-mono">192.168.1.0/24</text>
+  <text x="810" y="222" class="t t-s t-m">los equipos salen</text>
+  <text x="810" y="238" class="t t-s t-m">por la dirección</text>
+  <text x="810" y="254" class="t t-s t-m">de la WAN</text>
+  <rect x="798" y="300" width="160" height="116" rx="8" class="c-apl"/>
+  <text x="810" y="322" class="t t-b">HGU · IPv6</text>
+  <text x="810" y="342" class="t t-s t-mono t-b">2001:db8:1200:</text>
+  <text x="810" y="358" class="t t-s t-mono t-b">3100::/56</text>
+  <text x="810" y="380" class="t t-s">256 redes /64,</text>
+  <text x="810" y="398" class="t t-s">sin NAT</text>
+
+  
+  <line x1="244" y1="104" x2="272" y2="104" class="ln" style="stroke-width:2" marker-end="url(#b71-fl)"/>
+  <line x1="496" y1="110" x2="524" y2="110" class="ln" style="stroke-width:2" marker-end="url(#b71-fl)"/>
+  <line x1="754" y1="110" x2="794" y2="110" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b71-fl-red)"/>
+  <line x1="244" y1="328" x2="272" y2="328" class="ln" style="stroke-width:2" marker-end="url(#b71-fl)"/>
+  <line x1="496" y1="330" x2="524" y2="330" class="ln" style="stroke-width:2" marker-end="url(#b71-fl)"/>
+  <line x1="754" y1="330" x2="794" y2="340" class="ln" style="stroke-width:2" marker-end="url(#b71-fl)"/>
+  <line x1="244" y1="120" x2="272" y2="200" class="ln ln-d" marker-end="url(#b71-fl)"/>
+  <text x="490" y="458" text-anchor="middle" class="t t-s t-m">Cada nivel parte el bloque del anterior: así cada BNG anuncia al core una sola ruta por bloque.</text>
+</svg></div><figcaption><b>Del bloque del operador a la casa de Lucía.</b> Cuatro columnas de izquierda a derecha. En la primera, los bloques que tiene Fibra Ejemplo: el espacio compartido <code>100.64.0.0/10</code> para los clientes detrás de CGNAT, el bloque público <code>203.0.113.0/24</code> que usa el CGNAT para salir, el bloque <code>198.51.100.0/25</code> para las IP fijas y el bloque IPv6 <code>2001:db8::/32</code>. En la segunda, lo que recibe cada BNG: <code>BNG-NORTE-1</code> tiene <code>100.64.0.0/16</code> y el IPv6 <code>2001:db8:1200::/40</code>. En la tercera, los pools de ese BNG, uno por zona: el de Las Acacias es <code>100.64.12.0/22</code>. En la cuarta, la casa 14: su router (la HGU, la ONT con router incluido) recibe <code>100.64.12.37</code> y el prefijo <code>2001:db8:1200:3100::/56</code>, y adentro reparte direcciones a sus equipos. Las flechas muestran que cada nivel parte el bloque del anterior.</figcaption></figure></section>
+<section><h2>Los pools de direcciones: el BNG reparte de un bloque</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en el estacionamiento de un centro comercial con lugares numerados. Al entrar, el guardia te da un ticket con un número libre, y ese lugar es tuyo mientras estés adentro. Cuando te vas, el número vuelve a la lista y se lo dan al siguiente auto. El guardia no inventa números: reparte los de su sección, y si su sección se llena, el auto que llega se queda en la entrada aunque haya lugar en otro piso.</p></div><div class="prose"><p>El BNG trabaja igual. Un <b>pool</b> (conjunto o bolsa de direcciones) es un rango de direcciones IP que el operador le carga al BNG para que las preste. Cuando se abre una sesión, el BNG toma una libre, se la entrega al router de la casa y anota en su tabla «esta dirección es de esta sesión». Cuando la sesión se cierra, la dirección vuelve al pool.</p><p>Cuánto tiempo «presta» la dirección depende de cómo se abrió la sesión. Con <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet), la dirección dura lo que dura la sesión: si el router se reinicia, la sesión se cierra y la dirección se libera al instante. Con <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet), la dirección se entrega con <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos) y viene con una <b>concesión</b> (<i>lease</i>), un plazo de uso: en Fibra Ejemplo, una hora. El router la renueva a la mitad, a los 30 minutos. Si el cliente se va sin avisar, la dirección queda ocupada hasta que la concesión vence. El capítulo 4 cuenta cómo se renueva y cómo detecta el BNG que el cliente se fue; lo básico de DHCP está en el capítulo 8 de <a href="https://aaramirez.github.io/telco/08-los-servicios-invisibles.html" target="_blank" rel="noopener">Cómo funciona un telco</a>.</p><h3>Por qué el BNG tiene sus propios pools</h3><p>¿Por qué no tener una sola bolsa grande para todo el operador, de la que saquen todos los BNG? Por las rutas. Para que el tráfico de Internet vuelva a Lucía, el <b>core</b> (núcleo de la red) tiene que saber qué BNG tiene la dirección <code>100.64.12.37</code>. Si cada BNG tiene su bloque, le basta con anunciar al core una sola <b>ruta</b> (<i>route</i>) por bloque: «todo <code>100.64.0.0/16</code> está detrás de mí». El core aprende una línea en lugar de cincuenta mil. Esa idea de anunciar un bloque grande en lugar de muchas direcciones sueltas se llama <b>sumarización</b> (<i>route summarization</i>), y es la razón por la que las direcciones se planifican de arriba hacia abajo.</p><p>Fibra Ejemplo lo hizo así. Para los clientes detrás de <b>CGNAT</b> (<i>Carrier-Grade NAT</i>, traducción de direcciones de nivel de operador, el mecanismo que comparte una dirección pública entre muchos clientes y que es el tema del capítulo 9) usa el espacio <code>100.64.0.0/10</code>, que la norma de Internet <a href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598</a> reservó para los operadores. Le dio a <code>BNG-NORTE-1</code> el bloque <code>100.64.0.0/16</code>, con 65.536 direcciones, para sus unos cincuenta mil suscriptores, y a <code>BNG-NORTE-2</code> el siguiente, <code>100.65.0.0/16</code>. Dentro de cada BNG, un pool por zona: el de Las Acacias es hoy <code>100.64.12.0/22</code>, con 1.024 direcciones, y de ahí salió la <code>100.64.12.37</code> de Lucía. Nació como un <code>/24</code>, de 256, y creció después del lunes de los once reclamos.</p><p>Un detalle de cómo se usa ese bloque. En la red de una casa, una subred pierde dos direcciones, la de red y la de <b>difusión</b> (<i>broadcast</i>), y una tercera para la puerta de enlace. En el BNG eso cambia según el tipo de sesión. Con PPPoE, cada sesión es un enlace punto a punto y el BNG puede entregar todas las direcciones del pool. Con IPoE y una <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual: una etiqueta que separa el tráfico) por cliente, como en Las Acacias, el BNG usa una sola dirección propia como puerta de enlace de todos, con una <b>interfaz sin numerar</b> (<i>unnumbered interface</i>), que toma prestada la dirección de otra interfaz del equipo, y a cada cliente le da una dirección suelta. Así se pierde muy poco.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mide los bloques con Python</h3></div><p>Python trae un módulo, <code>ipaddress</code>, que sabe partir bloques y contar direcciones. Con tres líneas vas a medir el pool de Las Acacias y el espacio compartido de los operadores. Solo calcula: no toca la red.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python -c "import ipaddress as i; n=i.ip_network('100.64.12.0/22'); print(n.num_addresses, n[0], n[-1])"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "import ipaddress as i; print(i.ip_address('100.64.12.37') in i.ip_network('100.64.12.0/22'))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "import ipaddress as i; print(i.ip_network('100.64.0.0/10').num_addresses // 1024)"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "import ipaddress as i; n=i.ip_network('100.64.12.0/22'); print(n.num_addresses, n[0], n[-1])"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import ipaddress as i; print(i.ip_address('100.64.12.37') in i.ip_network('100.64.12.0/22'))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import ipaddress as i; print(i.ip_network('100.64.0.0/10').num_addresses // 1024)"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primer comando dice cuántas direcciones tiene el pool de Las Acacias, la primera y la última.</span></li><li><span>El segundo pregunta si la dirección de Lucía está dentro de ese pool.</span></li><li><span>El tercero cuenta cuántos pools del tamaño del de Las Acacias caben en todo <code>100.64.0.0/10</code>.</span></li><li><span>Cambia <code>/22</code> por <code>/23</code> o <code>/24</code> en el primer comando y mira cómo se achica el bloque.</span></li></ol><p><b>Qué observar:</b> el pool va de <code>100.64.12.0</code> a <code>100.64.15.255</code>: 1.024 direcciones. La dirección de Lucía da <code>True</code>. En el espacio compartido caben 4.096 pools como ese, unos cuatro millones de direcciones: por eso a un operador le alcanza para todos sus clientes de CGNAT. Cada bit menos de prefijo duplica el bloque; cada bit más lo parte por la mitad.</p></div></section>
+<section><h2>Pool local o dirección que manda RADIUS</h2><div class="prose"><p>Cuando se abre la sesión de Lucía, alguien tiene que decidir qué dirección le toca. Hay cuatro maneras, y un mismo BNG suele usar varias a la vez, según el cliente.</p><p><b>1. El BNG elige solo, de un pool local.</b> La configuración del BNG dice «lo que llegue por la S-VLAN 2010 sale del pool de Las Acacias». La <b>S-VLAN</b> (<i>Service VLAN</i>, VLAN de servicio) es la etiqueta de afuera que la OLT pone a todo el barrio. RADIUS autoriza al cliente y no dice nada de direcciones. Es lo más simple y lo más común para los clientes residenciales.</p><p><b>2. RADIUS dice de qué pool.</b> En su respuesta, el servidor RADIUS incluye el atributo <code>Framed-Pool</code> con un nombre, por ejemplo <code>ACACIAS-CGN</code>. El BNG toma una dirección libre de ese pool. Sirve para separar clientes por tipo sin cambiar la configuración del BNG: los residenciales a un pool, los de empresa a otro, los suspendidos a un tercero cuyas direcciones solo llegan al portal de pago.</p><p><b>3. RADIUS dice la dirección exacta.</b> El atributo <code>Framed-IP-Address</code> lleva una dirección concreta, por ejemplo <code>198.51.100.25</code>. El BNG no elige: entrega esa. Es la forma de dar una IP fija, que se ve en la sección siguiente.</p><p><b>4. Un servidor DHCP aparte.</b> En algunas redes IPoE el BNG no reparte: hace de <b>agente de retransmisión</b> (<i>relay agent</i>) y pasa el pedido a un servidor DHCP central del operador, que tiene todos los pools en un solo lugar. Servidores de código abierto como <b>Kea</b>, de la fundación sin fines de lucro ISC, son un ejemplo público de esa pieza. A cambio de centralizar, se agrega un equipo más del que depende cada conexión.</p></div><figure class="fig fig-flujo" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 980 640" style="min-width:780px" role="img" aria-label="Flujo de asignación de la dirección de Lucía por IPoE. El router de la casa 14 manda un DHCP Discover; la OLT le agrega la opción 82 con el circuito OLT-NORTE-1 xpon 0/5/3:1; el BNG manda un Access-Request a RADIUS; RADIUS responde Access-Accept con el perfil y Framed-Pool ACACIAS-CGN; el BNG toma la dirección 100.64.12.37 de ese pool; siguen DHCP Offer, Request y Ack; y el BNG manda a RADIUS un Accounting-Start con la dirección entregada.">
+  <defs>
+    <marker id="b72-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b72-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+  </defs>
+  <rect x="20" y="14" width="160" height="54" rx="10" class="d-casa"/>
+  <text x="100" y="37" text-anchor="middle" class="t t-b">Router (HGU)</text><text x="100" y="55" text-anchor="middle" class="t t-s">casa 14</text>
+  <rect x="210" y="14" width="160" height="54" rx="10" class="caja"/>
+  <text x="290" y="37" text-anchor="middle" class="t t-b">OLT</text><text x="290" y="55" text-anchor="middle" class="t t-s t-m">OLT-NORTE-1</text>
+  <rect x="420" y="14" width="160" height="54" rx="10" class="c-red"/>
+  <text x="500" y="37" text-anchor="middle" class="t t-b">BNG</text><text x="500" y="55" text-anchor="middle" class="t t-s">BNG-NORTE-1</text>
+  <rect x="620" y="14" width="160" height="54" rx="10" class="c-apl"/>
+  <text x="700" y="37" text-anchor="middle" class="t t-b">RADIUS</text><text x="700" y="55" text-anchor="middle" class="t t-s">radius-1</text>
+  <line x1="100" y1="68" x2="100" y2="600" class="vida"/>
+  <line x1="290" y1="68" x2="290" y2="600" class="vida"/>
+  <line x1="500" y1="68" x2="500" y2="600" class="vida"/>
+  <line x1="700" y1="68" x2="700" y2="600" class="vida"/>
+
+  
+  <line x1="100" y1="112" x2="288" y2="112" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b72-fl-red)"/>
+  <text x="108" y="104" class="t t-s">① <tspan class="t-mono t-b">Discover</tspan></text>
+  
+  <line x1="290" y1="150" x2="498" y2="150" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b72-fl-red)"/>
+  <text x="298" y="142" class="t t-s">② <tspan class="t-mono t-b">Discover</tspan> + opción 82</text>
+  <text x="298" y="168" class="t t-s t-mono t-m">xpon 0/5/3:1</text>
+  
+  <line x1="500" y1="200" x2="698" y2="200" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b72-fl-apl)"/>
+  <text x="508" y="192" class="t t-s">③ <tspan class="t-mono t-b">Access-Request</tspan></text>
+  
+  <line x1="700" y1="248" x2="502" y2="248" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b72-fl-apl)"/>
+  <text x="510" y="240" class="t t-s">④ <tspan class="t-mono t-b">Access-Accept</tspan></text>
+  <text x="510" y="266" class="t t-s t-mono">PLAN-500</text>
+  <text x="510" y="282" class="t t-s t-mono">Framed-Pool = ACACIAS-CGN</text>
+  
+  <rect x="484" y="300" width="32" height="44" rx="4" class="c-red"/>
+  <text x="300" y="318" class="t t-s" text-anchor="start">⑤ toma una libre del pool:</text>
+  <text x="300" y="336" class="t t-s t-mono t-b">100.64.12.37</text>
+  
+  <line x1="500" y1="384" x2="102" y2="384" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b72-fl-red)"/>
+  <text x="110" y="376" class="t t-s">⑥ <tspan class="t-mono t-b">Offer</tspan> · te ofrezco 100.64.12.37</text>
+  <line x1="100" y1="428" x2="498" y2="428" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b72-fl-red)"/>
+  <text x="108" y="420" class="t t-s">⑦ <tspan class="t-mono t-b">Request</tspan> · la quiero</text>
+  <line x1="500" y1="472" x2="102" y2="472" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b72-fl-red)"/>
+  <text x="110" y="464" class="t t-s">⑧ <tspan class="t-mono t-b">Ack</tspan> · es tuya por 1 hora</text>
+  
+  <line x1="500" y1="530" x2="698" y2="530" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b72-fl-apl)"/>
+  <text x="508" y="522" class="t t-s">⑨ <tspan class="t-mono t-b">Accounting-Start</tspan></text>
+  <text x="508" y="548" class="t t-s t-mono">Framed-IP-Address = 100.64.12.37</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M820 96v76" class="ln s-red" style="stroke-width:3"/><text x="832" y="126" class="k-red">PEDIDO</text><text x="832" y="140" class="t-m">con la línea</text>
+    <path d="M820 186v100" class="ln s-apl" style="stroke-width:3"/><text x="832" y="226" class="k-apl">AUTORIZACIÓN</text><text x="832" y="240" class="t-m">RADIUS dice</text><text x="832" y="254" class="t-m">de qué pool</text>
+    <path d="M820 300v44" class="ln s-red" style="stroke-width:3"/><text x="832" y="318" class="k-red">ELECCIÓN</text><text x="832" y="332" class="t-m">trabajo interno</text>
+    <path d="M820 368v110" class="ln s-red" style="stroke-width:3"/><text x="832" y="414" class="k-red">ENTREGA</text><text x="832" y="428" class="t-m">2 idas y vueltas</text>
+    <path d="M820 510v44" class="ln s-apl" style="stroke-width:3"/><text x="832" y="528" class="k-apl">REGISTRO</text><text x="832" y="542" class="t-m">quién tiene qué</text>
+  </g>
+  <text x="490" y="628" text-anchor="middle" class="t t-s t-m">Azul: DHCP. Rosado: RADIUS. Con una IP fija, en ④ llegaría Framed-IP-Address y el paso ⑤ no elige nada.</text>
+</svg></div><figcaption><b>Quién decide la dirección de Lucía.</b> Cuatro participantes: el router de la casa 14 (la HGU), la OLT, el BNG y RADIUS; el tiempo corre hacia abajo. ① El router pide una dirección con un DHCP Discover. ② La OLT le agrega la opción 82 con el circuito <code>OLT-NORTE-1 xpon 0/5/3:1</code> y lo sube. ③ El BNG pregunta a RADIUS con un Access-Request por esa línea. ④ RADIUS acepta y en el Access-Accept manda el perfil y el atributo <code>Framed-Pool = ACACIAS-CGN</code> (si fuera una IP fija, mandaría <code>Framed-IP-Address</code>). ⑤ El BNG toma la <code>100.64.12.37</code> de ese pool, sin mandar ningún mensaje. ⑥ y ⑦ El BNG la ofrece y el router la pide (Offer y Request). ⑧ El BNG confirma con un Ack. ⑨ El BNG avisa a RADIUS con un Accounting-Start que lleva la dirección entregada. Azul: DHCP; rosado: RADIUS.</figcaption></figure><div class="prose"><p>El paso ⑨ es el que más importa después. Aunque la dirección haya salido de un pool local y RADIUS no la haya elegido, el BNG la informa en la <b>contabilidad</b> (<i>accounting</i>): el registro de inicio de la sesión dice «la sesión de la línea <code>0/5/3:1</code> recibió <code>100.64.12.37</code> a las 9:14». Con esos registros se responde, meses después, quién tenía una dirección a una hora dada, y por eso deben guardarse con la hora exacta.</p><p>Estos son los atributos de RADIUS que tienen que ver con direcciones. Cada uno viaja como un número; los nombres son para las personas.</p><div class="tbl"><table><thead><tr><th>Atributo</th><th>Número</th><th>Qué le dice al BNG</th><th>Ejemplo</th></tr></thead><tbody><tr><td><code>Framed-IP-Address</code></td><td>8</td><td>La dirección IPv4 exacta</td><td><code>198.51.100.25</code></td></tr><tr><td><code>Framed-Pool</code></td><td>88</td><td>De qué pool IPv4 sacarla</td><td><code>ACACIAS-CGN</code></td></tr><tr><td><code>Framed-IPv6-Prefix</code></td><td>97</td><td>El prefijo del enlace con la casa</td><td><code>2001:db8:12ff:14::/64</code></td></tr><tr><td><code>Framed-IPv6-Pool</code></td><td>100</td><td>De qué pool sacar ese prefijo</td><td><code>NORTE1-WAN6</code></td></tr><tr><td><code>Delegated-IPv6-Prefix</code></td><td>123</td><td>El bloque para la red de la casa</td><td><code>2001:db8:1200:3100::/56</code></td></tr><tr><td><code>Delegated-IPv6-Prefix-Pool</code></td><td>171</td><td>De qué pool sacar ese bloque</td><td><code>NORTE1-PD</code></td></tr></tbody></table></div><p>Cómo viaja cada atributo por dentro del paquete de RADIUS es materia del curso <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>; el capítulo 5 de este curso cuenta qué pide el BNG y qué hace con la respuesta.</p></div></section>
+<section><h2>La IP fija como producto</h2><div class="prose"><p>La dirección que recibe Lucía puede cambiar cada vez que su router se reconecta, y para navegar da igual. Pero hay clientes que necesitan <b>ser encontrados</b>: una empresa con un servidor de correo, un consultorio que entra de forma remota a su sistema, una casa con cámaras que se miran desde el celular, un local con un sistema de cobro que exige una dirección conocida. Para ellos existe la <b>IP fija</b> (<i>static IP</i>): una dirección pública que se reserva para un cliente y se le da siempre la misma.</p><p>Desde el BNG, la IP fija es la tercera manera de la sección anterior: RADIUS manda <code>Framed-IP-Address = 198.51.100.25</code> y el BNG la entrega. Lo que la convierte en producto, y en un producto caro, es todo lo que hay alrededor:</p><ul><li><b>Sale de un bloque aparte.</b> Las fijas de Fibra Ejemplo viven en <code>198.51.100.0/25</code>, fuera de todos los pools dinámicos. Si una fija estuviera dentro de un pool, tarde o temprano el BNG se la prestaría a otro cliente, y habría dos casas con la misma dirección.</li><li><b>Tiene que llegar a donde esté el cliente.</b> Si el cliente de la <code>198.51.100.25</code> se conecta a <code>BNG-NORTE-1</code>, ese BNG tiene que anunciar al core una ruta para esa dirección sola, un <code>/32</code>. Y si un día <code>BNG-NORTE-1</code> falla y el cliente entra por <code>BNG-NORTE-2</code>, el segundo tiene que poder anunciarla también. Cada fija es una excepción a la sumarización, y por eso se cuidan una por una.</li><li><b>Se lleva en un inventario.</b> Quién tiene cada fija, desde cuándo y para qué se registra en un sistema de <b>IPAM</b> (<i>IP Address Management</i>, gestión de direcciones IP). Herramientas de código abierto como NetBox o phpIPAM son ejemplos públicos. El alta, la baja y el cobro de la fija los maneja el negocio, en el curso de <a href="https://aaramirez.github.io/bss/temario.html" target="_blank" rel="noopener">BSS</a>.</li><li><b>Suele llevar su nombre.</b> Muchas empresas piden que su dirección tenga un <b>registro inverso</b> en el <b>DNS</b> (<i>Domain Name System</i>, sistema de nombres de dominio), el que va de dirección a nombre, por ejemplo que <code>198.51.100.25</code> responda como <code>correo.example.com</code>.</li></ul><p>Entre la dirección compartida y la fija hay un escalón intermedio que algunos operadores venden: la <b>IP pública dinámica</b>. Es pública, no pasa por el CGNAT, pero sale de un pool, por ejemplo <code>198.51.100.128/25</code>, y puede cambiar al reconectarse. Alcanza para los juegos en línea o para abrir un puerto a una cámara con un servicio de nombre dinámico, y cuesta menos que una fija.</p></div><figure class="fig fig-comparacion" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 980 520" style="min-width:780px" role="img" aria-label="Comparación de tres tipos de dirección. Compartida detrás de CGNAT: sale de 100.64.12.0/22, la elige el BNG, RADIUS no manda nada o manda Framed-Pool, cambia al reconectar, no se puede llegar desde afuera, gasta una dirección pública por cada 63 clientes y no agrega rutas. Pública dinámica: sale de un pool público, la elige el BNG con Framed-Pool, cambia al reconectar, se puede llegar desde afuera, gasta una pública por cliente conectado y no agrega rutas. Fija: sale de 198.51.100.0/25, la elige RADIUS con Framed-IP-Address, no cambia, se puede llegar desde afuera, gasta una pública por cliente aunque esté apagado y agrega una ruta al core.">
+  
+  <rect x="250" y="14" width="236" height="52" rx="8" class="c-red"/>
+  <text x="368" y="38" text-anchor="middle" class="t t-b">Compartida (CGNAT)</text><text x="368" y="56" text-anchor="middle" class="t t-s">la de Lucía</text>
+  <rect x="496" y="14" width="236" height="52" rx="8" class="c-tra"/>
+  <text x="614" y="38" text-anchor="middle" class="t t-b">Pública dinámica</text><text x="614" y="56" text-anchor="middle" class="t t-s">escalón intermedio</text>
+  <rect x="742" y="14" width="228" height="52" rx="8" class="c-apl"/>
+  <text x="856" y="38" text-anchor="middle" class="t t-b">IP fija</text><text x="856" y="56" text-anchor="middle" class="t t-s">un producto aparte</text>
+
+  <g class="t">
+    
+    <rect x="10" y="76" width="960" height="52" rx="6" class="caja"/>
+    <text x="22" y="107" class="t-b">De qué bloque sale</text>
+    <text x="368" y="107" text-anchor="middle" class="t-mono t-s">100.64.12.0/22</text>
+    <text x="614" y="107" text-anchor="middle" class="t-mono t-s">198.51.100.128/25</text>
+    <text x="856" y="107" text-anchor="middle" class="t-mono t-s">198.51.100.0/25</text>
+
+    <text x="22" y="163" class="t-b">Quién la elige</text>
+    <text x="368" y="163" text-anchor="middle">el BNG</text>
+    <text x="614" y="163" text-anchor="middle">el BNG</text>
+    <text x="856" y="163" text-anchor="middle">RADIUS</text>
+
+    <rect x="10" y="188" width="960" height="52" rx="6" class="caja"/>
+    <text x="22" y="219" class="t-b">Qué manda RADIUS</text>
+    <text x="368" y="219" text-anchor="middle" class="t-mono t-s">nada, o Framed-Pool</text>
+    <text x="614" y="219" text-anchor="middle" class="t-mono t-s">Framed-Pool</text>
+    <text x="856" y="219" text-anchor="middle" class="t-mono t-s">Framed-IP-Address</text>
+
+    <text x="22" y="275" class="t-b">¿Cambia al reconectar?</text>
+    <text x="368" y="275" text-anchor="middle">sí</text>
+    <text x="614" y="275" text-anchor="middle">sí</text>
+    <text x="856" y="275" text-anchor="middle" class="t-b">no</text>
+
+    <rect x="10" y="300" width="960" height="52" rx="6" class="caja"/>
+    <text x="22" y="331" class="t-b">¿Se llega desde afuera?</text>
+    <text x="368" y="331" text-anchor="middle" class="k-apl t-b">no</text>
+    <text x="614" y="331" text-anchor="middle">sí</text>
+    <text x="856" y="331" text-anchor="middle">sí</text>
+
+    <text x="22" y="380" class="t-b">Direcciones públicas</text>
+    <text x="22" y="398" class="t-b">que gasta</text>
+    <text x="368" y="380" text-anchor="middle" class="t-s">una por cada</text>
+    <text x="368" y="398" text-anchor="middle" class="t-s">63 clientes</text>
+    <text x="614" y="380" text-anchor="middle" class="t-s">una por cliente</text>
+    <text x="614" y="398" text-anchor="middle" class="t-s">conectado</text>
+    <text x="856" y="380" text-anchor="middle" class="t-s">una por cliente,</text>
+    <text x="856" y="398" text-anchor="middle" class="t-s">aunque esté apagado</text>
+
+    <rect x="10" y="416" width="960" height="52" rx="6" class="caja"/>
+    <text x="22" y="447" class="t-b">Rutas que agrega al core</text>
+    <text x="368" y="447" text-anchor="middle">ninguna</text>
+    <text x="614" y="447" text-anchor="middle">ninguna</text>
+    <text x="856" y="447" text-anchor="middle">una por dirección (/32)</text>
+
+    <text x="22" y="500" class="t-b">Para quién</text>
+    <text x="368" y="500" text-anchor="middle" class="t-s">navegar, ver series</text>
+    <text x="614" y="500" text-anchor="middle" class="t-s">juegos, una cámara</text>
+    <text x="856" y="500" text-anchor="middle" class="t-s">servidores, empresas</text>
+  </g>
+</svg></div><figcaption><b>Tres tipos de dirección para un cliente.</b> Una tabla con tres columnas: compartida detrás de CGNAT, pública dinámica y fija. Cada fila responde una pregunta: de qué bloque sale (<code>100.64.12.0/22</code>, <code>198.51.100.128/25</code>, <code>198.51.100.0/25</code>), quién la elige (el BNG, el BNG, RADIUS), qué atributo manda RADIUS (ninguno o <code>Framed-Pool</code>, <code>Framed-Pool</code>, <code>Framed-IP-Address</code>), si cambia al reconectar (sí, sí, no), si se puede llegar a la casa desde afuera (no, sí, sí), cuántas direcciones públicas gasta (una por cada 63 clientes, una por cliente conectado, una por cliente aunque esté apagado) y cuántas rutas agrega al core (ninguna, ninguna, una). La última fila resume para quién es cada una.</figcaption></figure><div class="prose"><p>En IPv6 la fija tiene su equivalente: un prefijo que no cambia, que RADIUS manda con <code>Delegated-IPv6-Prefix</code>. Como en IPv6 no hay escasez, lo razonable es que <b>todos</b> los clientes tengan su prefijo estable, como se verá más abajo.</p></div></section>
+<section><h2>El pool que se llena: qué pasa con el cliente que ya no cabe</h2><div class="prose"><p>Volvamos al lunes de los once reclamos. ¿Qué vive la casa que llega cuando el pool ya no tiene direcciones, la número doscientos cincuenta y tantos de un <code>/24</code>?</p><p><b>En IPoE</b>, el router manda su DHCP Discover, el BNG lo recibe, RADIUS lo autoriza… y el BNG no tiene qué ofrecer. DHCP para IPv4 no tiene un mensaje para rechazar un Discover: el BNG simplemente no manda el Offer. El router espera y vuelve a intentar, cada vez con más pausa. Mientras tanto, su lado <b>WAN</b> (<i>Wide Area Network</i>, red de área amplia: el lado que mira al operador) queda vacío o, en algunos equipos, con una dirección <code>169.254.x.x</code>, la que un equipo se pone a sí mismo cuando nadie le da una, y la luz de Internet de la ONT queda apagada o en rojo. Los equipos de la casa siguen recibiendo su dirección <code>192.168.x.x</code> de la HGU, y por eso el Wi-Fi «anda».</p><p><b>En PPPoE</b> es peor, porque falla tarde. El descubrimiento funciona, la clave es correcta, RADIUS acepta… y en la etapa de <b>IPCP</b> (<i>IP Control Protocol</i>, protocolo de control de IP), la que entrega la dirección, el BNG no tiene ninguna. La sesión se cierra. El router vuelve a empezar desde el principio, y cada intento le cuesta al BNG y a RADIUS una autenticación completa. Cien clientes así son un pequeño ataque contra el propio operador.</p><p>En los dos casos, el cliente ve lo mismo que vieron los once del lunes: luz verde y nada de Internet. Por eso un pool lleno es tan engañoso para quien atiende: todo lo que se mira primero está bien.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Llena el pool</h3></div><p class="hint">Imagina que Las Acacias recibiera direcciones públicas, como los barrios antiguos de la ciudad. Empieza con un pool público de 62 direcciones, la mitad del <code>198.51.100.128/25</code>, y conecta clientes con el deslizador o de a uno. Mira cómo se ocupan los lugares, cuándo salta la alarma y qué le pasa al cliente que ya no cabe. Después agrega un segundo bloque, o pasa los clientes a CGNAT, y mira cuántos entran y cuántas direcciones públicas hacen falta.</p><style>
+[id="07-lab-1"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="07-lab-1"] svg .b7a-libre{fill:var(--paper);stroke:var(--line);stroke-width:1}
+[id="07-lab-1"] svg .b7a-ocup{fill:var(--c-red);stroke:var(--c-red);stroke-width:1}
+[id="07-lab-1"] svg .b7a-ult{fill:var(--accent);stroke:var(--ink);stroke-width:1.5}
+[id="07-lab-1"] svg .b7a-esp{fill:var(--warm);stroke:var(--warm)}
+[id="07-lab-1"] svg .b7a-pub{fill:var(--c-apl-s);stroke:var(--c-apl);stroke-width:1.2}
+[id="07-lab-1"] svg .b7a-pubon{fill:var(--c-apl);stroke:var(--c-apl)}
+[id="07-lab-1"] svg .b7a-tx{fill:var(--muted);font-size:12px}
+[id="07-lab-1"] svg .b7a-tb{fill:var(--ink);font-size:13px;font-weight:700}
+[id="07-lab-1"] svg .b7a-tm{fill:var(--ink);font:600 12px var(--f-mono)}
+[id="07-lab-1"] svg .b7a-tw{fill:var(--warm);font-size:12px;font-weight:700}
+[id="07-lab-1"] svg .b7a-barf{fill:var(--grid)}
+[id="07-lab-1"] svg .b7a-bar{fill:var(--c-red)}
+[id="07-lab-1"] svg .b7a-bar.alto{fill:var(--warm)}
+[id="07-lab-1"] svg .b7a-umb{stroke:var(--warm);stroke-width:1.5;stroke-dasharray:3 3}
+</style>
+<div class="btns" role="group" aria-label="Qué direcciones reparte el BNG">
+  <button type="button" id="b7a-m1" aria-pressed="true">Un bloque público (/26)</button>
+  <button type="button" id="b7a-m2" aria-pressed="false">Agregar un segundo bloque</button>
+  <button type="button" id="b7a-m3" aria-pressed="false">Pasar a CGNAT</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Casas de Las Acacias que se conectan <output id="b7a-nv">50</output><input type="range" id="b7a-n" min="0" max="400" step="1" value="50" aria-label="Número de casas que se conectan"></label>
+</div>
+<div class="btns">
+  <button type="button" id="b7a-mas" class="primary">Conectar una casa más</button>
+  <button type="button" id="b7a-menos">Diez casas se desconectan</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b7a-svg" viewBox="0 0 600 300" role="img" aria-label="Mapa del pool: cada cuadro es una dirección; las ocupadas en azul, las libres en blanco y las casas que esperan sin dirección en naranja"></svg></div>
+<div class="readout texto" id="b7a-out" aria-live="polite"></div>
+<p class="hint">El pool público es hipotético, la mitad alta del bloque de documentación 198.51.100.0/24 (198.51.100.128/25, partido en dos /26); las IP fijas del capítulo están en la mitad baja. El CGNAT sale por 203.0.113.0/24. Con PPPoE o IPoE sin numerar, el BNG puede usar casi todo el bloque; aquí se reservan la primera y la última de cada uno.</p></div><div class="prose"><h3>Cómo se evita</h3><p>Un pool que se llena casi nunca es una sorpresa: crece a la velocidad de las ventas. Lo que falla es que nadie lo mire. Las defensas habituales son cuatro.</p><ul><li><b>Alarmas por umbral.</b> El BNG cuenta las direcciones libres de cada pool y avisa al 80 % y al 90 % de uso. Las alarmas llegan al sistema de monitoreo de la red, que está en el curso de <a href="https://aaramirez.github.io/nms/temario.html" target="_blank" rel="noopener">NMS</a>. El capítulo 11 muestra este indicador en el tablero diario.</li><li><b>Pools encadenados.</b> Muchos BNG permiten decir «cuando se acabe este pool, sigue con aquel». Así un bloque nuevo entra sin tocar a los clientes que ya están. Fue lo que hizo Fibra Ejemplo el lunes: encadenó <code>100.64.13.0/24</code> y los dos siguientes, y el pool de Las Acacias pasó a ser el <code>/22</code> de hoy.</li><li><b>Concesiones más cortas.</b> En IPoE, una dirección de un cliente que se fue queda ocupada hasta que vence la concesión. Con concesiones de una semana, un barrio con mucha rotación tiene muchas direcciones «fantasma». Con la de una hora de Fibra Ejemplo se recuperan pronto, a cambio de más renovaciones.</li><li><b>Reservar lugar para el respaldo.</b> Si <code>BNG-NORTE-1</code> cae, sus clientes pasan a <code>BNG-NORTE-2</code>. Sin espejo de sesiones, reconectan y el segundo necesita direcciones para ellos: un pool dimensionado solo para el día normal se llena la noche de la falla. Con espejo, como en Fibra Ejemplo, el gemelo ya tiene copiadas las sesiones y anuncia el bloque del otro, así que nadie cambia de dirección. El capítulo 10 cuenta cómo se arma ese par.</li></ul><p>Y hay una salida de fondo para las direcciones públicas: dejar de dar una a cada cliente. Por eso Las Acacias nació con direcciones compartidas detrás de CGNAT, y por eso, en paralelo, recibe IPv6.</p></div></section>
+<section><h2>IPv6 en la sesión: un prefijo para toda la casa</h2><div class="prose"><p>IPv6 usa direcciones de 128 bits en lugar de 32: tantas que la escasez deja de existir. Cómo se escriben y por qué sobran está en el capítulo 5 de <a href="https://aaramirez.github.io/telco/05-ip.html" target="_blank" rel="noopener">Cómo funciona un telco</a>. Aquí importa lo que cambia para el BNG.</p></div><div class="analogia"><b>Imagínalo así</b><p>Con IPv4, el BNG le da a la casa un número de puerta, y el router de la casa se las arregla para que todos sus equipos salgan por esa puerta. Con IPv6, el BNG le entrega a la casa una calle entera, con 256 cuadras numeradas. El router pone a cada red de la casa en su propia cuadra, la de la familia, la de invitados, la de las cámaras, y cada equipo tiene su propia dirección, visible desde afuera, sin compartir puerta con nadie.</p></div><div class="prose"><p>En la práctica, el router de Lucía recibe dos cosas del BNG:</p><ol class="steps"><li><span><b>Un prefijo para el enlace WAN</b>, un <code>/64</code>, el tramo entre el router y el BNG. De ahí sale la dirección del propio router en ese enlace, por ejemplo dentro de <code>2001:db8:12ff:14::/64</code>, que sale del bloque <code>2001:db8:12ff::/48</code> que <code>BNG-NORTE-1</code> reserva para los enlaces WAN. Algunos operadores ni siquiera dan este prefijo y dejan el enlace solo con las direcciones locales que cada equipo se pone a sí mismo.</span></li><li><span><b>Un prefijo delegado para la casa</b>, un <code>/56</code>: <code>2001:db8:1200:3100::/56</code>. Eso se llama <b>delegación de prefijo</b> (<i>prefix delegation</i>), y se pide con <b>DHCPv6-PD</b> (<i>DHCPv6 Prefix Delegation</i>, delegación de prefijo por DHCP para IPv6), hoy definido en la <a href="https://www.rfc-editor.org/rfc/rfc8415" target="_blank" rel="noopener">RFC 8415</a>.</span></li></ol><p>Con el <code>/56</code>, el router arma sus redes. Cada red de una casa es un <code>/64</code>, y entre <code>/56</code> y <code>/64</code> hay 8 bits: 256 redes posibles. La red principal puede ser <code>2001:db8:1200:3100::/64</code>, la de invitados <code>2001:db8:1200:3101::/64</code>, y así hasta la <code>31ff</code>. Dentro de cada red, los equipos arman su propia dirección con el prefijo que les anuncia el router, un mecanismo que se llama <b>SLAAC</b> (<i>Stateless Address Autoconfiguration</i>, autoconfiguración de direcciones sin estado). Ni el router ni el BNG tienen que llevar la cuenta de cada celular.</p></div><figure class="fig fig-flujo" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 980 640" style="min-width:780px" role="img" aria-label="Flujo de IPv6 en la sesión de Lucía. El router de la casa 14 manda un Router Solicitation; el BNG responde con un Router Advertisement que indica pedir los datos por DHCPv6; el router manda un Solicit con IA_NA e IA_PD; el BNG responde Advertise; el router manda Request; el BNG confirma con Reply, que trae la dirección WAN y el prefijo 2001:db8:1200:3100::/56; el router parte el /56; anuncia a la red de la casa el prefijo 2001:db8:1200:3100::/64; y cada equipo arma su dirección con ese prefijo.">
+  <defs>
+    <marker id="b74-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+  </defs>
+  <rect x="30" y="14" width="180" height="54" rx="10" class="d-casa"/>
+  <text x="120" y="37" text-anchor="middle" class="t t-b">Equipos de la casa</text><text x="120" y="55" text-anchor="middle" class="t t-s">celular, TV, laptop</text>
+  <rect x="320" y="14" width="180" height="54" rx="10" class="d-casa"/>
+  <text x="410" y="37" text-anchor="middle" class="t t-b">Router (HGU)</text><text x="410" y="55" text-anchor="middle" class="t t-s">casa 14</text>
+  <rect x="610" y="14" width="180" height="54" rx="10" class="c-red"/>
+  <text x="700" y="37" text-anchor="middle" class="t t-b">BNG</text><text x="700" y="55" text-anchor="middle" class="t t-s">BNG-NORTE-1</text>
+  <line x1="120" y1="68" x2="120" y2="600" class="vida"/>
+  <line x1="410" y1="68" x2="410" y2="600" class="vida"/>
+  <line x1="700" y1="68" x2="700" y2="600" class="vida"/>
+  <text x="555" y="90" text-anchor="middle" class="t t-xs t-b t-m">ENLACE WAN</text>
+  <text x="265" y="90" text-anchor="middle" class="t t-xs t-b t-m">RED DE LA CASA</text>
+
+  
+  <line x1="410" y1="124" x2="698" y2="124" class="ln s-red ln-d" style="stroke-width:2" marker-end="url(#b74-fl-red)"/>
+  <text x="418" y="116" class="t t-s">① <tspan class="t-b">Router Solicitation</tspan></text>
+  <line x1="700" y1="166" x2="412" y2="166" class="ln s-red ln-d" style="stroke-width:2" marker-end="url(#b74-fl-red)"/>
+  <text x="418" y="158" class="t t-s">② <tspan class="t-b">Router Advertisement</tspan></text>
+  <text x="418" y="184" class="t t-s t-m">«pide tus datos por DHCPv6»</text>
+  
+  <line x1="410" y1="226" x2="698" y2="226" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b74-fl-red)"/>
+  <text x="418" y="218" class="t t-s">③ <tspan class="t-mono t-b">Solicit</tspan> · IA_NA + IA_PD</text>
+  <line x1="700" y1="266" x2="412" y2="266" class="ln s-red" style="stroke-width:2" marker-end="url(#b74-fl-red)"/>
+  <text x="418" y="258" class="t t-s">④ <tspan class="t-mono t-b">Advertise</tspan></text>
+  <line x1="410" y1="306" x2="698" y2="306" class="ln s-red" style="stroke-width:2" marker-end="url(#b74-fl-red)"/>
+  <text x="418" y="298" class="t t-s">⑤ <tspan class="t-mono t-b">Request</tspan></text>
+  <line x1="700" y1="350" x2="412" y2="350" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b74-fl-red)"/>
+  <text x="418" y="342" class="t t-s">⑥ <tspan class="t-mono t-b">Reply</tspan></text>
+  <text x="418" y="368" class="t t-s t-mono">WAN 2001:db8:12ff:14::a</text>
+  <text x="418" y="386" class="t t-s t-mono t-b">PD  2001:db8:1200:3100::/56</text>
+  
+  <rect x="394" y="404" width="32" height="44" rx="4" class="d-casa"/>
+  <text x="436" y="422" class="t t-s">⑦ parte el /56 en redes /64</text>
+  <text x="436" y="440" class="t t-s t-m">principal 3100, invitados 3101…</text>
+  
+  <line x1="410" y1="490" x2="122" y2="490" class="ln s-red ln-d" style="stroke-width:2" marker-end="url(#b74-fl-red)"/>
+  <text x="130" y="482" class="t t-s">⑧ <tspan class="t-b">Router Advertisement</tspan></text>
+  <text x="130" y="508" class="t t-s t-mono">2001:db8:1200:3100::/64</text>
+  
+  <rect x="104" y="526" width="32" height="44" rx="4" class="d-casa"/>
+  <text x="146" y="544" class="t t-s">⑨ cada equipo arma su dirección</text>
+  <text x="146" y="562" class="t t-s t-mono t-m">2001:db8:1200:3100:…</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M820 108v80" class="ln s-red" style="stroke-width:3"/><text x="832" y="140" class="k-red">ANUNCIO</text><text x="832" y="154" class="t-m">ICMPv6</text>
+    <path d="M820 210v180" class="ln s-red" style="stroke-width:3"/><text x="832" y="290" class="k-red">DELEGACIÓN</text><text x="832" y="304" class="t-m">DHCPv6-PD</text><text x="832" y="318" class="t-m">2 idas y vueltas</text>
+    <path d="M820 404v166" class="ln s-red" style="stroke-width:3"/><text x="832" y="480" class="k-red">EN LA CASA</text><text x="832" y="494" class="t-m">el BNG ya no</text><text x="832" y="508" class="t-m">participa</text>
+  </g>
+  <text x="490" y="626" text-anchor="middle" class="t t-s t-m">Líneas punteadas: anuncios ICMPv6. Líneas llenas: DHCPv6. El BNG no lleva la cuenta de cada equipo de la casa.</text>
+</svg></div><figcaption><b>IPv6 en la sesión de Lucía.</b> Tres participantes: los equipos de la casa, el router de la casa 14 (la HGU) y el BNG; el tiempo corre hacia abajo. ① El router pregunta si hay un router en el enlace WAN (Router Solicitation). ② El BNG responde con un anuncio (Router Advertisement) que dice «pide tus datos por DHCPv6». ③ El router manda un Solicit que pide dos cosas: una dirección para su WAN, en la opción <b>IA_NA</b> (<i>Identity Association for Non-temporary Addresses</i>, pedido de direcciones no temporales), y un prefijo para la casa, en la opción <b>IA_PD</b> (<i>Identity Association for Prefix Delegation</i>, pedido de prefijo delegado). ④ El BNG ofrece (Advertise). ⑤ El router pide (Request). ⑥ El BNG confirma (Reply) con la dirección WAN y el prefijo <code>2001:db8:1200:3100::/56</code>. ⑦ El router parte el <code>/56</code> en redes <code>/64</code>, sin mandar ningún mensaje. ⑧ Anuncia a la red de la casa el prefijo <code>2001:db8:1200:3100::/64</code>. ⑨ Cada equipo arma su dirección con ese prefijo. Las líneas punteadas son anuncios de <b>ICMPv6</b> (<i>Internet Control Message Protocol for IPv6</i>, protocolo de mensajes de control de Internet para IPv6); las llenas, DHCPv6. A la derecha, las fases: en la última el BNG ya no participa.</figcaption></figure><div class="prose"><p>Dos detalles según el tipo de sesión. <b>Con IPoE</b>, la OLT hace con DHCPv6 lo mismo que hace con DHCP: agrega la identificación de la línea, ahora en las opciones <i>Interface-ID</i> (18) y <i>Remote-ID</i> (37), actuando como <b>LDRA</b> (<i>Lightweight DHCPv6 Relay Agent</i>, agente de retransmisión ligero de DHCPv6, <a href="https://www.rfc-editor.org/rfc/rfc6221" target="_blank" rel="noopener">RFC 6221</a>). Así el BNG sabe que el Solicit viene de la casa 14. <b>Con PPPoE</b>, como en los barrios antiguos (si Lucía viviera en uno, entraría con un usuario como <code>lparedes@fibraejemplo</code>), la etapa <b>IPv6CP</b> (<i>IPv6 Control Protocol</i>, protocolo de control de IPv6) de la sesión solo acuerda los identificadores locales del enlace; el prefijo llega después, por DHCPv6, dentro de la misma sesión PPP.</p><h3>Cuánto darle a cada casa y que no cambie</h3><p>¿Por qué un <code>/56</code> y no un <code>/64</code>? Porque con un solo <code>/64</code> la casa tiene una sola red: el router no puede separar a los invitados ni a las cámaras en su propia red. La guía RIPE-690, que escribieron operadores europeos y se usa como referencia en todo el mundo, recomienda dar a los hogares un <code>/56</code> o un <code>/48</code>, nunca un <code>/64</code> solo. Y alcanza: el <code>2001:db8:1200::/40</code> de <code>BNG-NORTE-1</code> contiene 65.536 bloques <code>/56</code>, de sobra para sus cincuenta mil clientes.</p></div><figure class="fig fig-esquema" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 -6 980 426" style="min-width:780px" role="img" aria-label="Los 128 bits de una dirección IPv6 de la casa de Lucía, por tramos. Los primeros 32 bits, 2001:db8, son del operador; los 8 siguientes, 12, eligen a BNG-NORTE-1; los 16 siguientes, 0031, son la casa de Lucía, y con ellos se forma el /56; los 8 siguientes, de 00 a ff, numeran las redes de la casa hasta el /64; los últimos 64 bits los arma cada equipo. Abajo, las 256 redes /64 de la casa: cuatro usadas (principal 3100, invitados 3101, cámaras 3102 y oficina 3103) y 252 libres.">
+  <text x="40" y="16" class="t t-b">Una dirección de la casa 14, tramo por tramo</text>
+  
+  <rect x="40" y="50" width="225" height="44" class="c-red"/>
+  <rect x="265" y="50" width="56" height="44" class="c-tra"/>
+  <rect x="321" y="50" width="113" height="44" class="c-apl"/>
+  <rect x="434" y="50" width="56" height="44" class="c-enl"/>
+  <rect x="490" y="50" width="450" height="44" class="caja"/>
+  
+  <g class="t t-mono t-b" text-anchor="middle">
+    <text x="54" y="78">2</text><text x="82" y="78">0</text><text x="110" y="78">0</text><text x="138" y="78">1</text>
+    <text x="166" y="78">0</text><text x="194" y="78">d</text><text x="222" y="78">b</text><text x="250" y="78">8</text>
+    <text x="279" y="78">1</text><text x="307" y="78">2</text>
+    <text x="335" y="78">0</text><text x="363" y="78">0</text><text x="391" y="78">3</text><text x="419" y="78">1</text>
+    <text x="448" y="78">0</text><text x="476" y="78">0</text>
+    <text x="715" y="78" class="t-m">xxxx : xxxx : xxxx : xxxx</text>
+  </g>
+  
+  <g class="t t-s t-mono">
+    <line x1="265" y1="44" x2="265" y2="100" class="ln" style="stroke-width:2"/><text x="265" y="40" text-anchor="middle">/32</text>
+    <line x1="321" y1="44" x2="321" y2="100" class="ln" style="stroke-width:2"/><text x="321" y="40" text-anchor="middle">/40</text>
+    <line x1="434" y1="44" x2="434" y2="100" class="ln" style="stroke-width:2"/><text x="434" y="40" text-anchor="middle">/56</text>
+    <line x1="490" y1="44" x2="490" y2="100" class="ln" style="stroke-width:2"/><text x="490" y="40" text-anchor="middle">/64</text>
+    <text x="940" y="40" text-anchor="end">/128</text>
+  </g>
+  
+  <g class="t t-s">
+    <text x="152" y="118" text-anchor="middle" class="t-b k-red">operador</text><text x="152" y="134" text-anchor="middle" class="t-m">2001:db8::/32</text>
+    <text x="293" y="118" text-anchor="middle" class="t-b k-tra">BNG</text><text x="293" y="134" text-anchor="middle" class="t-m">NORTE-1</text>
+    <text x="377" y="118" text-anchor="middle" class="t-b k-apl">la casa</text><text x="377" y="134" text-anchor="middle" class="t-m">65.536 por BNG</text>
+    <text x="462" y="118" text-anchor="middle" class="t-b k-enl">red</text><text x="462" y="134" text-anchor="middle" class="t-m">256</text>
+    <text x="715" y="118" text-anchor="middle" class="t-b">identificador del equipo: 64 bits</text><text x="715" y="134" text-anchor="middle" class="t-m">lo arma cada equipo (SLAAC)</text>
+  </g>
+  <path d="M40 152 h394" class="ln s-apl" style="stroke-width:3"/>
+  <text x="237" y="172" text-anchor="middle" class="t t-s k-apl t-b">lo que delega el BNG: 2001:db8:1200:3100::/56</text>
+  <path d="M434 152 h56" class="ln s-enl" style="stroke-width:3"/>
+
+  
+  <text x="40" y="216" class="t t-b">Las 256 redes /64 de la casa (cuarto grupo de 3100 a 31ff)</text>
+  <g>
+    <rect x="40" y="232" width="214" height="40" rx="6" class="c-enl"/><text x="50" y="250" class="t t-s t-b">principal</text><text x="50" y="266" class="t t-s t-mono">…:3100::/64</text>
+    <rect x="262" y="232" width="214" height="40" rx="6" class="c-enl"/><text x="272" y="250" class="t t-s t-b">invitados</text><text x="272" y="266" class="t t-s t-mono">…:3101::/64</text>
+    <rect x="484" y="232" width="214" height="40" rx="6" class="c-enl"/><text x="494" y="250" class="t t-s t-b">cámaras</text><text x="494" y="266" class="t t-s t-mono">…:3102::/64</text>
+    <rect x="706" y="232" width="234" height="40" rx="6" class="c-enl"/><text x="716" y="250" class="t t-s t-b">oficina</text><text x="716" y="266" class="t t-s t-mono">…:3103::/64</text>
+  </g>
+  <g class="ln" style="stroke-width:1">
+    <rect x="40" y="284" width="900" height="34" rx="6" class="caja" style="stroke-dasharray:4 4"/>
+  </g>
+  <text x="490" y="306" text-anchor="middle" class="t t-s t-m">252 redes libres, de …:3104::/64 a …:31ff::/64</text>
+  <text x="40" y="356" class="t t-s">Con un /64 en lugar de un /56, la casa tendría una sola red: sin red aparte para invitados ni para cámaras.</text>
+  <text x="40" y="378" class="t t-s">Cada red /64 tiene 18 trillones de direcciones: nadie las cuenta, cada equipo se arma la suya.</text>
+  <text x="40" y="404" class="t t-s t-m">Los colores marcan quién decide cada tramo: el registro, el plan del operador, el BNG, el router de la casa y el equipo.</text>
+</svg></div><figcaption><b>Una dirección IPv6 de la casa 14, tramo por tramo.</b> Arriba, los 128 bits de la dirección en una barra, con sus cifras hexadecimales. Cada color es un tramo que decide alguien distinto: los primeros 32 bits (<code>2001:db8</code>) son del operador; los 8 siguientes (<code>12</code>) eligen a <code>BNG-NORTE-1</code>; los 16 siguientes (<code>0031</code>) son la casa de Lucía, y hasta ahí llega el <code>/56</code> que delega el BNG; los 8 siguientes, de <code>00</code> a <code>ff</code>, numeran las redes de la casa; los últimos 64 los arma cada equipo. Abajo, las 256 redes <code>/64</code> de la casa: cuatro en uso y 252 libres.</figcaption></figure><div class="prose"><p>La misma guía insiste en otra cosa: que el prefijo de cada casa <b>no cambie</b> cuando el router se reconecta. Con IPv4 a nadie le importa que la dirección cambie, porque el <b>NAT</b> (<i>Network Address Translation</i>, traducción de direcciones) de la casa la esconde. Con IPv6, el prefijo está en la dirección de cada equipo de la casa: si cambia, cambian todas, y se rompen las reglas del cortafuegos de la casa, los accesos a la impresora o a la cámara y cualquier cosa que haya guardado una dirección. En el BNG, un prefijo estable se logra de dos maneras: que RADIUS mande siempre el mismo con <code>Delegated-IPv6-Prefix</code>, o que el BNG recuerde qué prefijo tenía cada línea.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>IPv6 en la casa</h3></div><p class="hint">Elige qué tamaño de prefijo le da el BNG a la casa de Lucía y qué redes quiere tener adentro: la principal, la de invitados, la de cámaras y la de la oficina. Mira cómo se parte el prefijo, qué dirección toma cada equipo y cuántas redes sobran. Después reconecta la sesión con prefijo estable y sin él, y mira qué cambia en la casa.</p><style>
+[id="07-lab-2"] svg{min-width:540px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="07-lab-2"] svg .b7b-op{fill:var(--c-red-s);stroke:var(--c-red)}
+[id="07-lab-2"] svg .b7b-bng{fill:var(--c-tra-s);stroke:var(--c-tra)}
+[id="07-lab-2"] svg .b7b-casa{fill:var(--c-apl-s);stroke:var(--c-apl)}
+[id="07-lab-2"] svg .b7b-red{fill:var(--c-enl-s);stroke:var(--c-enl)}
+[id="07-lab-2"] svg .b7b-iid{fill:var(--paper);stroke:var(--line)}
+[id="07-lab-2"] svg .b7b-tx{fill:var(--muted);font-size:12px}
+[id="07-lab-2"] svg .b7b-tb{fill:var(--ink);font-size:12px;font-weight:700}
+[id="07-lab-2"] svg .b7b-tm{fill:var(--ink);font:500 12px var(--f-mono)}
+[id="07-lab-2"] svg .b7b-tmc{fill:var(--warm);font:700 12px var(--f-mono)}
+[id="07-lab-2"] svg .b7b-net{fill:var(--c-enl-s);stroke:var(--c-enl);stroke-width:1.2}
+[id="07-lab-2"] svg .b7b-net.no{fill:var(--warm-soft);stroke:var(--warm);stroke-dasharray:4 3}
+[id="07-lab-2"] svg .b7b-tw{fill:var(--warm);font-size:12px;font-weight:700}
+</style>
+<div class="opciones">
+  <label>Prefijo que el BNG delega a la casa
+    <select id="b7b-len">
+      <option value="48">/48</option>
+      <option value="56" selected>/56 (el de Fibra Ejemplo)</option>
+      <option value="60">/60</option>
+      <option value="64">/64</option>
+    </select></label>
+</div>
+<div class="btns" role="group" aria-label="Redes que quiere tener la casa">
+  <button type="button" data-red="1" aria-pressed="true">Red de invitados</button>
+  <button type="button" data-red="2" aria-pressed="true">Red de cámaras</button>
+  <button type="button" data-red="3" aria-pressed="false">Red de la oficina</button>
+</div>
+<div class="btns">
+  <button type="button" id="b7b-est" aria-pressed="true">Prefijo estable: sí</button>
+  <button type="button" id="b7b-rec" class="primary">Reconectar la sesión</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b7b-svg" viewBox="0 0 640 330" role="img" aria-label="Los 64 primeros bits de la dirección partidos en tramos, y las redes de la casa con un equipo de ejemplo en cada una"></svg></div>
+<div class="readout texto" id="b7b-out" aria-live="polite"></div>
+<p class="hint">El bloque del BNG es 2001:db8:1200::/40, como en el capítulo. Las segundas mitades de las direcciones son de ejemplo: cada equipo arma la suya.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira el prefijo que recibió tu casa</h3></div><p>Tu computadora arma su dirección IPv6 con el prefijo que le anuncia el router, y ese prefijo es un pedazo del que el BNG de tu operador le delegó al router. Solo vas a mirar.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-NetIPAddress -AddressFamily IPv6 | Select-Object IPAddress, PrefixLength, PrefixOrigin, SuffixOrigin</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>ifconfig en0 | grep inet6</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>ip -6 addr show scope global</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Busca las direcciones que empiezan con <code>2</code> o <code>3</code>: son las globales, las que se ven desde Internet. Las que empiezan con <code>fe80</code> son locales del enlace y no salen de tu red.</span></li><li><span>Toma los cuatro primeros grupos de una dirección global: ese es el <code>/64</code> de tu red.</span></li><li><span>En Windows, mira las columnas <code>PrefixOrigin</code> (de dónde salió el prefijo) y <code>SuffixOrigin</code> (cómo armó la segunda mitad tu computadora).</span></li><li><span>Si tienes el dato, compara los primeros grupos con los de un vecino o con los del celular conectado al mismo Wi-Fi: dentro de la casa todos comparten el <code>/64</code>.</span></li></ol><p><b>Qué observar:</b> si ves direcciones globales, tu operador te da IPv6, y tu router recibió un bloque del BNG por delegación de prefijo. En Windows, <code>PrefixOrigin</code> dirá <code>RouterAdvertisement</code>: el prefijo lo anunció el router, como en el paso ⑧ del diagrama. Es normal ver dos o más direcciones globales con el mismo prefijo y distinta segunda mitad. Si solo aparecen direcciones <code>fe80</code>, tu conexión no tiene IPv6, o tu router no lo tiene activado. Con una <b>VPN</b> (<i>Virtual Private Network</i>, red privada virtual) encendida puedes ver las direcciones de la VPN.</p></div></section>
+<section><h2>Doble pila: IPv4 e IPv6 en la misma sesión</h2><div class="prose"><p>Ningún operador puede apagar IPv4: todavía hay sitios, juegos y equipos que solo hablan IPv4. Lo que se hace es dar las dos versiones a la vez, lo que se llama <b>doble pila</b> (<i>dual stack</i>). Lucía tiene la <code>100.64.12.37</code> y el <code>2001:db8:1200:3100::/56</code> al mismo tiempo, y cada aplicación usa la que le conviene.</p><p>Para el BNG, eso significa que una sesión tiene dos «familias» de direcciones, pero sigue siendo <b>una sola sesión</b>, de un solo cliente, con un solo plan:</p><ul><li><b>Con PPPoE</b>, dentro de la misma sesión corren en paralelo IPCP, que entrega la dirección IPv4, e IPv6CP seguido de DHCPv6, que entrega el prefijo.</li><li><b>Con IPoE</b>, el router hace dos conversaciones, una de DHCP y otra de DHCPv6. El BNG las une en un solo suscriptor porque las dos llegan por la misma línea, con la misma identificación que puso la OLT.</li><li><b>RADIUS</b> autoriza una vez y manda todo junto: el pool IPv4 y el pool o el prefijo IPv6.</li><li><b>La contabilidad</b> cuenta por separado los datos de cada familia, así el operador sabe qué parte del tráfico ya va por IPv6.</li><li><b>La velocidad</b> es una sola: el plan de 500 Mbps de Lucía es la suma de lo que pasa por IPv4 y por IPv6, no 500 por cada una. El capítulo 8 muestra cómo se arma esa cola única por cliente.</li></ul><p>¿Quién elige entre IPv4 e IPv6? El equipo de la casa: los navegadores prueban las dos casi a la vez, con una pequeña ventaja para IPv6, y se quedan con la que responde primero (la técnica <b>Happy Eyeballs</b>, «ojos felices», de la <a href="https://www.rfc-editor.org/rfc/rfc8305" target="_blank" rel="noopener">RFC 8305</a>). Como los sitios de video, las redes sociales y los buscadores responden por IPv6, buena parte del tráfico de una casa con doble pila ya no usa IPv4.</p><p>Eso tiene una consecuencia directa para el operador: <b>lo que va por IPv6 no pasa por el CGNAT.</b> Cada video que se ve por IPv6 es un flujo menos que traducir, puertos que no se gastan y registros que no hay que guardar. Por eso activar IPv6 es también la forma más barata de alargar la vida del CGNAT, como se verá en el capítulo 9.</p><p>El paso siguiente, que algunos operadores móviles ya dieron, es que el acceso sea <b>solo IPv6</b> y que IPv4 viaje como un servicio encima, con mecanismos de transición que meten el IPv4 en túneles o lo traducen. En las redes de fibra de la región la doble pila sigue siendo lo más común, y lo será por años.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región activó IPv6 en sus BNG con delegación de prefijo, pero sin prefijos estables: cada vez que un router se reconectaba, recibía un <code>/56</code> distinto del pool. Semanas después llegaron reclamos difíciles de entender: impresoras que «desaparecían», cámaras que dejaban de verse desde el celular, una pequeña oficina cuyo acceso remoto fallaba cada vez que se cortaba la luz. Todos tenían reglas que apuntaban a direcciones IPv6 que habían cambiado. La solución fue que el BNG recordara el prefijo de cada línea y lo volviera a entregar al reconectarse. La lección que repiten: en IPv6 el prefijo es parte de la dirección de cada equipo de la casa, y cambiarlo es como cambiarle el nombre a la calle.</p></div><div class="ml"><b>En la práctica</b><p>Ante un «conecta pero no navega», la dirección WAN del router dice mucho en una sola mirada, y atención puede pedírsela al cliente o verla en el sistema de gestión remota. Si está vacía, en <code>0.0.0.0</code> o en <code>169.254.x.x</code>, el router no recibió dirección: puede ser un pool lleno, y vale la pena mirar el tablero antes de mandar un técnico. Si empieza con <code>100.64</code> a <code>100.127</code>, el cliente está detrás de CGNAT: navega, pero no puede recibir conexiones desde afuera. Si un cliente con IP fija dice que su cámara no se ve, lo primero es confirmar en la contabilidad que la sesión recibió la dirección que figura en su contrato.</p></div><div class="prose"><p>La regla con la que Fibra Ejemplo planifica sus direcciones, y con la que cierra este capítulo, es esta: <b>cada sesión recibe su dirección de un pool que hay que planificar; IPv6 resuelve la escasez, pero convive años con IPv4.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué cada BNG tiene sus propios bloques de direcciones en lugar de sacar todos de una bolsa común?</summary><p>Para poder anunciar al core una sola ruta por bloque (sumarización). Si las direcciones de un BNG estuvieran mezcladas con las de otros, el core tendría que aprender una ruta por cliente.</p></details><details><summary>¿Cuál es la diferencia entre los atributos <code>Framed-Pool</code> y <code>Framed-IP-Address</code>?</summary><p><code>Framed-Pool</code> le dice al BNG de qué pool sacar una dirección libre; <code>Framed-IP-Address</code> le dice la dirección exacta que debe entregar, que es como se da una IP fija.</p></details><details><summary>¿Por qué las IP fijas tienen que estar fuera de los pools dinámicos?</summary><p>Porque si una fija estuviera dentro de un pool, el BNG podría prestársela a otro cliente, y habría dos casas con la misma dirección.</p></details><details><summary>Un cliente PPPoE se autentica bien pero su sesión se cierra enseguida, una y otra vez, y el pool está al 100 %. ¿En qué etapa falla?</summary><p>En IPCP, la etapa que entrega la dirección IPv4: el BNG no tiene una libre, cierra la sesión y el router vuelve a empezar, con una autenticación completa en cada intento.</p></details><details><summary>¿Cuántas redes <code>/64</code> puede armar una casa que recibe un <code>/56</code>? ¿Y una que recibe un <code>/64</code>?</summary><p>Con un <code>/56</code>, 256 redes (8 bits de diferencia). Con un <code>/64</code>, una sola, así que no puede separar invitados, cámaras u oficina.</p></details><details><summary>En una sesión con doble pila y plan de 500 Mbps, ¿cuánto puede usar el cliente por IPv4 y cuánto por IPv6?</summary><p>500 Mbps en total, sumando las dos: es una sola sesión con un solo plan y una sola cola.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>Antes de 2012 no existía <code>100.64.0.0/10</code>: ¿qué direcciones usaban los operadores detrás de su CGNAT y qué problemas les trajo usar direcciones privadas o ajenas?<small>Pista: busca la introducción de la <a href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598</a> y «squat space carrier-grade NAT».</small></li><li>¿Cómo se compran y venden bloques IPv4 entre empresas, y cuánto cuesta hoy una dirección en ese mercado?<small>Pista: busca «LACNIC transferencias IPv4» y «IPv4 market price».</small></li><li>¿Qué son las direcciones temporales de privacidad de IPv6 y por qué tu computadora cambia de dirección cada cierto tiempo?<small>Pista: busca la <a href="https://www.rfc-editor.org/rfc/rfc8981" target="_blank" rel="noopener">RFC 8981</a>.</small></li><li>¿Por qué algunos servidores de correo rechazan mensajes que vienen de direcciones sin registro inverso?<small>Pista: busca «reverse DNS PTR correo rechazo».</small></li><li>¿Cómo funcionan DS-Lite y 464XLAT, y por qué los operadores móviles los adoptaron antes que los de fibra?<small>Pista: busca «DS-Lite <a href="https://www.rfc-editor.org/rfc/rfc6333" target="_blank" rel="noopener">RFC 6333</a>» y «464XLAT <a href="https://www.rfc-editor.org/rfc/rfc6877" target="_blank" rel="noopener">RFC 6877</a>».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/telco/05-ip.html" target="_blank" rel="noopener">IP: direcciones, subredes, ARP, NAT e IPv6, capítulo 5 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://www.ripe.net/publications/docs/ripe-690/" target="_blank" rel="noopener">RIPE-690: Best Current Operational Practice for Operators, IPv6 prefix assignment for end-users (inglés) <small>guía</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc8415" target="_blank" rel="noopener">RFC 8415: Dynamic Host Configuration Protocol for IPv6 (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc6911" target="_blank" rel="noopener">RFC 6911: RADIUS Attributes for IPv6 Access Networks (inglés) <small>norma</small></a><a class="vid" href="https://www.iana.org/assignments/radius-types" target="_blank" rel="noopener">Registro de atributos de RADIUS (IANA, inglés) <small>referencia</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const f=x=>x.toLocaleString('es');
+  let modo=1, ocup=[], pend=0, ult=-1, nCasas=50;
+  function cap(){return modo===1?62:modo===2?124:1022;}
+  function dir(i){
+    if(modo===3){const v=1+i;return '100.64.'+(12+Math.floor(v/256))+'.'+(v%256);}
+    return i<62?'198.51.100.'+(129+i):'198.51.100.'+(193+i-62);
+  }
+  function conectados(){return ocup.reduce((a,b)=>a+(b?1:0),0);}
+  function libre(){return ocup.indexOf(false);}
+  function agregar(){const k=libre();if(k>=0){ocup[k]=true;ult=k;}else pend++;}
+  function quitarUna(){
+    if(pend>0){pend--;return;}
+    const idx=[];ocup.forEach((o,i)=>{if(o)idx.push(i);});
+    if(idx.length){ocup[idx[Math.floor(Math.random()*idx.length)]]=false;}
+  }
+  function cambiarModo(m){
+    const n=conectados()+pend;
+    const viejo=ocup.slice();
+    modo=m; ocup=new Array(cap()).fill(false); pend=0; ult=-1;
+    // las que ya estaban conservan su lugar si existe en el pool nuevo
+    if(m!==3){for(let i=0;i<Math.min(viejo.length,ocup.length);i++)ocup[i]=viejo[i];}
+    let ya=conectados();
+    for(let i=ya;i<n;i++)agregar();
+    ['#b7a-m1','#b7a-m2','#b7a-m3'].forEach((s,k)=>$(s).setAttribute('aria-pressed',String(k+1===m)));
+    pintar();
+  }
+  function ajustar(T){
+    nCasas=T;
+    while(conectados()+pend<T)agregar();
+    while(conectados()+pend>T)quitarUna();
+    pintar();
+  }
+  function pintar(){
+    const C=cap(), n=conectados(), pct=n/C*100;
+    $('#b7a-n').value=String(n+pend); $('#b7a-nv').textContent=f(n+pend);
+    let h='', W=600, y0=34;
+    if(modo!==3){
+      // bloques de 14 x 5 celdas de 18 px
+      const bloques=modo===1?1:2;
+      for(let b=0;b<bloques;b++){
+        const x0=20+b*290;
+        h+='<text x="'+x0+'" y="22" class="b7a-tb">'+(b===0?'198.51.100.128/26':'198.51.100.192/26')+'</text>';
+        for(let k=0;k<62;k++){
+          const i=b*62+k, cx=x0+(k%14)*19, cy=y0+Math.floor(k/14)*19;
+          const cl=i===ult?'b7a-ult':ocup[i]?'b7a-ocup':'b7a-libre';
+          h+='<rect x="'+cx+'" y="'+cy+'" width="16" height="16" rx="3" class="'+cl+'"/>';
+        }
+      }
+      if(modo===1)h+='<text x="310" y="80" class="b7a-tx">Un segundo bloque</text><text x="310" y="98" class="b7a-tx">entraría aquí</text>';
+      y0+=5*19+14;
+    }else{
+      h+='<text x="20" y="22" class="b7a-tb">100.64.12.0/22 · ACACIAS-CGN</text>';
+      for(let k=0;k<1022;k++){
+        const cx=20+(k%64)*8.8, cy=y0+Math.floor(k/64)*8.8;
+        const cl=k===ult?'b7a-ult':ocup[k]?'b7a-ocup':'b7a-libre';
+        h+='<rect x="'+cx.toFixed(1)+'" y="'+cy.toFixed(1)+'" width="7" height="7" rx="1.5" class="'+cl+'"/>';
+      }
+      y0+=16*8.8+14;
+      const pub=Math.ceil(n/63);
+      h+='<text x="20" y="'+(y0+4)+'" class="b7a-tb">Públicas del CGNAT (203.0.113.0/24): '+pub+'</text>';
+      for(let k=0;k<32;k++){
+        h+='<rect x="'+(20+k*17.5)+'" y="'+(y0+12)+'" width="14" height="14" rx="3" class="'+(k<pub?'b7a-pubon':'b7a-pub')+'"/>';
+      }
+      y0+=36;
+    }
+    // barra de uso
+    h+='<text x="20" y="'+(y0+12)+'" class="b7a-tx">Uso del pool</text>';
+    h+='<rect x="110" y="'+y0+'" width="440" height="16" rx="4" class="b7a-barf"/>';
+    h+='<rect x="110" y="'+y0+'" width="'+(440*Math.min(pct,100)/100).toFixed(1)+'" height="16" rx="4" class="b7a-bar'+(pct>=80?' alto':'')+'"/>';
+    [80,90].forEach(u=>{const x=110+4.4*u;h+='<line x1="'+x+'" y1="'+(y0-4)+'" x2="'+x+'" y2="'+(y0+20)+'" class="b7a-umb"/><text x="'+x+'" y="'+(y0+34)+'" text-anchor="middle" class="b7a-tx">'+u+' %</text>';});
+    h+='<text x="556" y="'+(y0+13)+'" class="b7a-tm">'+Math.round(pct)+'%</text>';
+    y0+=46;
+    // casas en espera
+    h+='<text x="20" y="'+(y0+12)+'" class="'+(pend?'b7a-tw':'b7a-tx')+'">Sin dirección: '+pend+'</text>';
+    for(let k=0;k<Math.min(pend,30);k++)h+='<circle cx="'+(150+k*14)+'" cy="'+(y0+8)+'" r="5" class="b7a-esp"/>';
+    if(pend>30)h+='<text x="572" y="'+(y0+12)+'" class="b7a-tw">+</text>';
+    y0+=26;
+    $('#b7a-svg').setAttribute('viewBox','0 0 '+W+' '+y0);
+    $('#b7a-svg').innerHTML=h;
+    // lectura
+    let r='<span class="big">'+f(n)+' de '+f(C)+' direcciones ocupadas ('+Math.round(pct)+' %)</span>';
+    if(ult>=0&&ocup[ult])r+='<span>La última casa que entró recibió <b>'+dir(ult)+'</b>'+(modo===3?', una dirección compartida: saldrá a Internet por una pública del CGNAT.':', una dirección pública para ella sola.')+'</span>';
+    if(pend>0)r+='<span class="warn">La casa número '+f(C+1)+' ya no cupo'+(pend>1?', ni la'+(pend>2?'s '+f(pend-1):'')+' siguiente'+(pend>2?'s':''):'')+'. '+(pend>1?'Sus routers (las HGU) piden':'Su router (la HGU) pide')+' dirección, el BNG no tiene qué ofrecer y '+(pend>1?'reintentan':'reintenta')+' cada vez más espaciado: luz verde en la ONT y nada de Internet.</span>';
+    else if(pct>=90)r+='<span class="warn">Alarma crítica: pasó el 90 %. '+(C-n===1?'Queda 1 dirección':'Quedan '+(C-n)+' direcciones')+'; con la próxima tanda de instalaciones se acaba.</span>';
+    else if(pct>=80)r+='<span class="warn">Alarma de aviso: pasó el 80 %. Es el momento de pedir otro bloque, no cuando llegue al 100 %.</span>';
+    else r+='<span class="ok">Hay lugar: el BNG presta una dirección libre a cada sesión nueva.</span>';
+    if(modo===2)r+='<span>Pool encadenado: '+(n>62?'cuando se llenó el primer /26, el BNG siguió':'cuando se llene el primer /26, el BNG seguirá')+' con el segundo sin tocar a nadie. Pero el bloque público nuevo hay que conseguirlo, y IPv4 ya no se consigue fácil.</span>';
+    if(modo===3){const pub=Math.ceil(n/63);r+='<span>Con CGNAT, '+f(n)+' casas salen a Internet por '+pub+(pub===1?' dirección pública':' direcciones públicas')+' (hasta 63 casas por dirección, 1.024 puertos cada una). Con una pública por casa harían falta '+f(n)+'. El precio está en el capítulo 9: lo que se rompe y los registros que hay que guardar.</span>';}
+    $('#b7a-out').innerHTML=r;
+  }
+  $('#b7a-m1').addEventListener('click',()=>cambiarModo(1));
+  $('#b7a-m2').addEventListener('click',()=>cambiarModo(2));
+  $('#b7a-m3').addEventListener('click',()=>cambiarModo(3));
+  $('#b7a-n').addEventListener('input',e=>ajustar(+e.target.value));
+  $('#b7a-mas').addEventListener('click',()=>ajustar(Math.min(400,conectados()+pend+1)));
+  $('#b7a-menos').addEventListener('click',()=>{for(let k=0;k<10;k++)quitarUna();ult=-1;pintar();});
+  ocup=new Array(cap()).fill(false);
+  ajustar(50);
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const REDES=[
+    {n:'principal',eq:'laptop de Lucía'},
+    {n:'invitados',eq:'celular de una visita'},
+    {n:'cámaras',eq:'cámara del patio'},
+    {n:'oficina',eq:'impresora'}];
+  const IID=['3c1a:9f2e:77b0:51d4','a8e2:04c7:1b9d:e630','5d70:c2aa:3e18:9b07','e91f:6a35:d0c4:28bb'];
+  const CASA0={48:0x31n,56:0x0031n,60:0x00310n,64:0x003100n};
+  const POR_BNG={48:'256',56:'65.536',60:'1.048.576',64:'16.777.216'};
+  let on=[true,true,true,false], estable=true, casa=null, len=56, cambios=0, viejo=null;
+  const hx=v=>v.toString(16);
+  function pref64(c,net){
+    const L=BigInt(len);
+    return (0x20010db8n<<32n)|(0x12n<<24n)|(c<<(64n-L))|net;
+  }
+  function hextets(p){return [48n,32n,16n,0n].map(s=>hx((p>>s)&0xffffn));}
+  function fmtPref(p,L){
+    const h=hextets(p); let k=4; while(k>0&&h[k-1]==='0')k--;
+    return h.slice(0,k).join(':')+'::/'+L;
+  }
+  function fmtDir(p,i){return hextets(p).join(':')+':'+IID[i];}
+  function azar(){const bits=BigInt(len-40);let v=0n;for(let i=0n;i<bits;i++)v=(v<<1n)|(Math.random()<.5?1n:0n);return v;}
+  function pintar(){
+    len=+$('#b7b-len').value;
+    if(casa===null||casa.len!==len)casa={len:len,v:CASA0[len]};
+    const L=len, redesPos=L===64?1:Math.pow(2,64-L);
+    const quiero=on.reduce((a,b)=>a+(b?1:0),0);
+    // barra de 64 bits, 8 px por bit, inicio x=60
+    const X=b=>60+b*8.2;
+    let h='<text x="10" y="20" class="b7b-tb">Los primeros 64 bits: quién decide cada tramo</text>';
+    h+='<rect x="'+X(0)+'" y="30" width="'+(X(32)-X(0))+'" height="30" class="b7b-op"/><text x="'+((X(0)+X(32))/2)+'" y="50" text-anchor="middle" class="b7b-tb">operador · 2001:db8</text>';
+    h+='<rect x="'+X(32)+'" y="30" width="'+(X(40)-X(32))+'" height="30" class="b7b-bng"/><text x="'+((X(32)+X(40))/2)+'" y="50" text-anchor="middle" class="b7b-tb">BNG</text>';
+    h+='<rect x="'+X(40)+'" y="30" width="'+(X(L)-X(40))+'" height="30" class="b7b-casa"/><text x="'+((X(40)+X(L))/2)+'" y="50" text-anchor="middle" class="b7b-tb">casa</text>';
+    if(L<64)h+='<rect x="'+X(L)+'" y="30" width="'+(X(64)-X(L))+'" height="30" class="b7b-red"/><text x="'+((X(L)+X(64))/2)+'" y="50" text-anchor="middle" class="b7b-tb">'+(64-L>=8?'redes':'red')+'</text>';
+    h+='<text x="'+X(L)+'" y="76" text-anchor="middle" class="b7b-tm">/'+L+'</text><text x="'+X(64)+'" y="76" text-anchor="middle" class="b7b-tm">/64</text>';
+    h+='<text x="10" y="98" class="b7b-tx">Casas por BNG con este tamaño: '+POR_BNG[L]+' · redes posibles en la casa: '+redesPos.toLocaleString('es')+'</text>';
+    const P=pref64(casa.v,0n), cambio=!!viejo&&viejo!==fmtPref(P,L);
+    h+='<text x="10" y="124" class="b7b-tb">Prefijo delegado a la casa 14:</text><text x="210" y="124" class="'+(cambio?'b7b-tmc':'b7b-tm')+'">'+fmtPref(P,L)+'</text>';
+    let y=142, sinRed=0;
+    REDES.forEach((r,i)=>{
+      if(i>0&&!on[i])return;
+      const ok=i<redesPos;
+      if(!ok)sinRed++;
+      const p=pref64(casa.v,BigInt(i));
+      h+='<rect x="10" y="'+y+'" width="620" height="40" rx="6" class="b7b-net'+(ok?'':' no')+'"/>';
+      h+='<text x="20" y="'+(y+17)+'" class="b7b-tb">'+r.n+'</text>';
+      if(ok){
+        h+='<text x="120" y="'+(y+17)+'" class="b7b-tm">'+fmtPref(p,64)+'</text>';
+        h+='<text x="20" y="'+(y+33)+'" class="b7b-tx">'+r.eq+'</text><text x="200" y="'+(y+33)+'" class="'+(cambio?'b7b-tmc':'b7b-tm')+'">'+fmtDir(p,i)+'</text>';
+      }else{
+        h+='<text x="120" y="'+(y+17)+'" class="b7b-tw">sin red propia: el /64 ya lo usa la principal</text>';
+        h+='<text x="20" y="'+(y+33)+'" class="b7b-tx">'+r.eq+': queda mezclada con la red principal, o apagada</text>';
+      }
+      y+=48;
+    });
+    $('#b7b-svg').setAttribute('viewBox','0 0 640 '+(y+4));
+    $('#b7b-svg').innerHTML=h;
+    let o='<span class="big">'+fmtPref(P,L)+' · '+Math.min(quiero,redesPos)+' de '+redesPos.toLocaleString('es')+' redes en uso</span>';
+    if(sinRed)o+='<span class="warn">Con un /64 la casa tiene una sola red. '+sinRed+' de las redes que Lucía quiere no tiene'+(sinRed>1?'n':'')+' dónde ir: por eso RIPE-690 recomienda no delegar un /64 solo.</span>';
+    if(L===48)o+='<span>Un /48 da 65.536 redes a una casa, más de las que nadie usará, y el /40 del BNG solo alcanza para 256 casas: harían falta muchos más bloques para cincuenta mil clientes.</span>';
+    if(L===56)o+='<span class="ok">Un /56 da 256 redes a la casa y el /40 del BNG alcanza para 65.536 casas: de sobra para sus cincuenta mil clientes.</span>';
+    if(L===60)o+='<span>Un /60 da 16 redes: alcanza para una casa común, pero queda corto para quien quiera separar muchos equipos.</span>';
+    if(viejo){
+      if(viejo===fmtPref(P,L))o+='<span class="ok">Reconexión número '+cambios+' con prefijo estable: el BNG entregó el mismo bloque. Ninguna dirección de la casa cambió.</span>';
+      else o+='<span class="warn">Reconexión número '+cambios+' sin prefijo estable: el BNG entregó otro bloque (antes '+viejo+'). Cambiaron las direcciones de los '+Math.min(quiero,redesPos)+' equipos (en naranja). La regla del cortafuegos que dejaba ver la cámara desde el celular apunta a una dirección que ya no existe.</span>';
+    }
+    $('#b7b-out').innerHTML=o;
+  }
+  document.querySelectorAll('[id="07-lab-2"] [data-red]').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.red; on[i]=!on[i]; b.setAttribute('aria-pressed',String(on[i])); viejo=null; pintar();}));
+  $('#b7b-len').addEventListener('change',()=>{casa=null;viejo=null;cambios=0;pintar();});
+  $('#b7b-est').addEventListener('click',()=>{estable=!estable;const b=$('#b7b-est');b.setAttribute('aria-pressed',String(estable));b.textContent='Prefijo estable: '+(estable?'sí':'no');});
+  $('#b7b-rec').addEventListener('click',()=>{
+    viejo=fmtPref(pref64(casa.v,0n),len); cambios++;
+    if(!estable){let n;do{n=azar();}while(n===casa.v);casa.v=n;}
+    pintar();
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

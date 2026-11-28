@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RADIUS · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="radius">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 05 DE 11</span><h1>RADIUS a fondo: pedidos, respuestas, atributos y contabilidad</h1><p class="lede">El BNG no sabe quién paga ni qué plan compró cada casa: lo pregunta cada vez. Este capítulo se sienta en el BNG y mira esa conversación: qué pide, qué recibe, cómo viene escrito el plan y qué registros deja cada sesión.</p></header>
+<section><div class="prose"><p>Lunes, 7:58 de la mañana, en Las Acacias. Volvió la luz después de un corte de veinte minutos y la <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica) de Lucía Paredes, en la casa 14, se enciende, se sincroniza con la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio, y pide una dirección. El pedido sube por la fibra, la OLT le agrega la identificación de la línea y lo entrega a <code>BNG-NORTE-1</code>, en la central Norte: el <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha) por el que entra a Internet todo el barrio.</p><p>El BNG no sabe si la casa 14 es clienta, si pagó noviembre ni si su plan es de 200 o de 500 Mbps: esa información no vive en él. Entonces <b>pregunta</b>. Le manda un mensaje a <code>radius-1</code> y en milésimas de segundo llega la respuesta: «sí, es Lucía Paredes, plan <code>PLAN-200</code>, dale una dirección del pool <code>ACACIAS-CGN</code> y avísame cada quince minutos cuánto usa». El BNG obedece al pie de la letra.</p><p>Este capítulo mira esa conversación desde el BNG: qué pone en la pregunta, qué viene en la respuesta, por qué cada marca escribe el plan distinto y qué registros deja la sesión.</p></div><div class="analogia"><b>Imagínalo así</b><p>Vuelve a la caseta de la urbanización del capítulo 1. Cuando llega un auto, el guardia no decide solo: levanta el teléfono y llama a la administración. Dice «soy la caseta norte, llega el auto de la casa 14 por el portón 3». La administración busca en su fichero y contesta llenando un formulario fijo, casilla por casilla: «residente: sí; pase: verde; puede circular hasta las 23 h; avísame cuando salga». El guardia no discute el formulario: lo aplica. Y lleva su propio cuaderno: a qué hora entró el auto, que cada hora sigue adentro y a qué hora salió.</p></div><div class="prose"><p>En la red, la caseta es el BNG, la administración es el servidor RADIUS, el formulario son los <b>atributos</b> y el cuaderno es la <b>contabilidad</b>.</p></div></section>
+<section><h2>AAA en una línea</h2><div class="prose"><p>El capítulo 20 de <a href="https://aaramirez.github.io/telco/20-aaa-y-radius.html" target="_blank" rel="noopener">Cómo funciona un telco</a> presenta las tres preguntas de <b>AAA</b> (<i>Authentication, Authorization and Accounting</i>, autenticación, autorización y contabilidad): ¿eres quien dices ser?, ¿qué puedes hacer? y ¿cuánto usaste? Aquí basta con recordar que <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios por marcación) es el protocolo con que el BNG hace esas tres preguntas en las redes fijas, y que el BNG cumple el papel que la norma llama <b>NAS</b> (<i>Network Access Server</i>, servidor de acceso a la red): el equipo que tiene al cliente enfrente y le pregunta a otro qué hacer con él.</p><p>El protocolo byte por byte, con su secreto compartido y sus debilidades, es el tema del curso <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>. Aquí importa lo que el BNG pide, recibe y aplica.</p></div></section>
+<section><h2>El pedido y la respuesta</h2><div class="prose"><p>La conversación entre el BNG y RADIUS viaja por <b>UDP</b> (<i>User Datagram Protocol</i>, protocolo de datagramas de usuario), el transporte sin saludo previo, al puerto 1812 del servidor. Como UDP no garantiza la entrega, el BNG lleva la cuenta: si no hay respuesta en unos segundos, repite, y después de unos intentos le pregunta al otro servidor. En Fibra Ejemplo, <code>BNG-NORTE-1</code> tiene configurados a <code>radius-1</code> como primero y a <code>radius-2</code> como respaldo.</p><p>La pregunta se llama <b>Access-Request</b> (pedido de acceso). La respuesta puede ser de dos clases:</p><ul><li><b>Access-Accept</b> (acceso aceptado): «es cliente, ábrele la sesión, y estas son sus condiciones». Las condiciones vienen en atributos dentro del mismo mensaje.</li><li><b>Access-Reject</b> (acceso rechazado): «no le abras». Puede traer un texto con el motivo (<code>Reply-Message</code>), pero el BNG no lo necesita: simplemente no abre la sesión.</li></ul><p>Hay un tercero, el <b>Access-Challenge</b> (desafío), para pedir un dato más; en el BNG de un operador de fibra casi no se usa.</p><h3>Qué pone el BNG en la pregunta</h3><p>En Las Acacias las sesiones son <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet): la casa pide su dirección por <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos) y no hay usuario ni clave. El BNG reconoce a la casa por la <b>opción 82</b> (<i>Relay Agent Information Option</i>, opción de información del agente de retransmisión) que la OLT agrega al pedido, como explica el capítulo 4. Con eso arma la pregunta de Lucía:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Access-Request   BNG-NORTE-1 → radius-1:1812</span>
+<span class="ln">  User-Name            = "OLT-NORTE-1 xpon 0/5/3:1"</span>
+<span class="ln">  User-Password        = (clave fija de las sesiones IPoE)</span>
+<span class="ln">  NAS-Identifier       = "BNG-NORTE-1"</span>
+<span class="ln">  NAS-IP-Address       = 192.0.2.11</span>
+<span class="ln">  NAS-Port-Type        = Ethernet</span>
+<span class="ln">  NAS-Port-Id          = "lag-1:2010.1301"</span>
+<span class="ln">  ADSL-Agent-Circuit-Id= "OLT-NORTE-1 xpon 0/5/3:1"</span>
+<span class="ln">  ADSL-Agent-Remote-Id = "EJMP0001A2B3"</span>
+<span class="ln">  Calling-Station-Id   = "00:00:5e:00:53:14"</span>
+<span class="ln">  Service-Type         = Framed-User</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada línea responde una de tres preguntas. <b>Quién dice ser</b>: con IPoE no hay usuario, así que el BNG usa como nombre de usuario (<code>User-Name</code>) el identificador del circuito que escribió la OLT, y una clave fija que es la misma para todas las sesiones IPoE; la identidad real es la línea. <b>Por dónde entró</b>: el par de <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual) 2010/1301, que el BNG escribe como <code>NAS-Port-Id</code>, el circuito <code>0/5/3:1</code>, el número de serie de la ONT y la dirección física de la ONT (<code>Calling-Station-Id</code>). <b>Quién pregunta</b>: el nombre y la dirección del BNG, para que el servidor sepa a qué equipo le está contestando.</p><p>Si Lucía estuviera en uno de los barrios antiguos, con <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet), el <code>User-Name</code> sería <code>lparedes@fibraejemplo</code> y la clave viajaría protegida en <code>User-Password</code> o en <code>CHAP-Password</code>, según el método que negoció la ONT: <b>PAP</b> (<i>Password Authentication Protocol</i>, protocolo de autenticación por clave), que manda la clave, o <b>CHAP</b> (<i>Challenge Handshake Authentication Protocol</i>, protocolo de autenticación por desafío), que solo manda una prueba de conocerla (capítulo 3). La identificación de línea iría igual, porque la OLT también la agrega a los mensajes PPPoE, y le sirve al servidor para atar ese usuario a esa línea: una clave copiada en otra casa no sirve.</p></div><figure class="fig fig-flujo" id="05-diagrama-1"><div class="lienzo"><svg viewBox="0 0 980 600" style="min-width:780px" role="img" aria-label="Flujo de la pregunta a RADIUS en una sesión IPoE: la casa 14 pide dirección con un DHCP Discover al que la OLT agregó la opción 82; el BNG retiene el pedido y manda un Access-Request a radius-1; radius-1 no contesta y el BNG repite; sin respuesta, pregunta a radius-2; radius-2 contesta Access-Accept con el plan PLAN-200 y el pool ACACIAS-CGN, del que sale la dirección 100.64.12.37; recién entonces el BNG ofrece la dirección a la casa con un DHCP Offer. Abajo, el otro final: con un Access-Reject el BNG no ofrece nada y la casa repite su pedido">
+  <defs>
+    <marker id="b51-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b51-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b51-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+
+  <rect x="20" y="14" width="160" height="52" rx="10" class="caja"/>
+  <text x="100" y="37" text-anchor="middle" class="t t-b">Casa 14</text><text x="100" y="55" text-anchor="middle" class="t t-s t-m">ONT · vía la OLT</text>
+  <rect x="280" y="14" width="160" height="52" rx="10" class="c-red"/>
+  <text x="360" y="37" text-anchor="middle" class="t t-b">BNG-NORTE-1</text><text x="360" y="55" text-anchor="middle" class="t t-s">el que pregunta</text>
+  <rect x="530" y="14" width="140" height="52" rx="10" class="c-apl"/>
+  <text x="600" y="37" text-anchor="middle" class="t t-b">radius-1</text><text x="600" y="55" text-anchor="middle" class="t t-s">primero</text>
+  <rect x="720" y="14" width="140" height="52" rx="10" class="c-apl"/>
+  <text x="790" y="37" text-anchor="middle" class="t t-b">radius-2</text><text x="790" y="55" text-anchor="middle" class="t t-s">respaldo</text>
+  <line x1="100" y1="66" x2="100" y2="500" class="vida"/>
+  <line x1="360" y1="66" x2="360" y2="500" class="vida"/>
+  <line x1="600" y1="66" x2="600" y2="500" class="vida"/>
+  <line x1="790" y1="66" x2="790" y2="500" class="vida"/>
+
+  
+  <line x1="100" y1="118" x2="358" y2="118" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b51-fl-enl)"/>
+  <text x="110" y="108" class="t t-s">① <tspan class="t-mono t-b">DHCP Discover</tspan> + opción 82</text>
+  <text x="110" y="136" class="t t-s t-mono t-m">OLT-NORTE-1 xpon 0/5/3:1</text>
+  
+  <rect x="346" y="146" width="28" height="210" rx="4" class="caja"/>
+  <text x="336" y="236" text-anchor="end" class="t t-s t-m">retiene el pedido</text>
+  <text x="336" y="252" text-anchor="end" class="t t-s t-m">de la casa</text>
+  
+  <line x1="374" y1="182" x2="598" y2="182" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b51-fl-apl)"/>
+  <text x="384" y="172" class="t t-s">② <tspan class="t-mono t-b">Access-Request</tspan> · ¿quién es?</text>
+  <text x="612" y="186" class="t t-b k-apl">✕</text>
+  
+  <line x1="374" y1="236" x2="598" y2="236" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b51-fl-apl)"/>
+  <text x="384" y="226" class="t t-s">③ repite el pedido</text>
+  <text x="612" y="240" class="t t-b k-apl">✕</text>
+  <text x="384" y="256" class="t t-s t-m">sin respuesta en unos segundos</text>
+  
+  <line x1="374" y1="296" x2="788" y2="296" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b51-fl-apl)"/>
+  <text x="384" y="286" class="t t-s">④ <tspan class="t-mono t-b">Access-Request</tspan> al respaldo</text>
+  
+  <line x1="790" y1="346" x2="376" y2="346" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b51-fl-apl)"/>
+  <text x="440" y="336" class="t t-s">⑤ <tspan class="t-mono t-b">Access-Accept</tspan> · <tspan class="t-mono">PLAN-200</tspan>, pool <tspan class="t-mono">ACACIAS-CGN</tspan></text>
+  
+  <line x1="360" y1="404" x2="102" y2="404" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b51-fl-enl)"/>
+  <text x="110" y="394" class="t t-s">⑥ <tspan class="t-mono t-b">DHCP Offer</tspan> · <tspan class="t-mono">100.64.12.37</tspan></text>
+  <text x="110" y="440" class="t t-s t-m">sigue Request y Ack (capítulo 4)</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M880 100v36" class="ln s-enl" style="stroke-width:3"/><text x="892" y="114" class="k-enl">PEDIDO</text><text x="892" y="128" class="t-m">la casa toca</text>
+    <path d="M880 164v94" class="ln s-apl" style="stroke-width:3"/><text x="892" y="200" class="k-apl">PREGUNTA</text><text x="892" y="214" class="t-m">reintentos:</text><text x="892" y="228" class="t-m">segundos</text>
+    <path d="M880 280v76" class="ln s-apl" style="stroke-width:3"/><text x="892" y="310" class="k-apl">RESPALDO</text><text x="892" y="324" class="t-m">milisegundos</text>
+    <path d="M880 386v60" class="ln s-enl" style="stroke-width:3"/><text x="892" y="410" class="k-enl">OFERTA</text><text x="892" y="424" class="t-m">la casa recibe</text>
+  </g>
+
+  
+  <line x1="20" y1="476" x2="960" y2="476" class="ln ln-d"/>
+  <text x="20" y="500" class="t t-xs t-b t-m">EL OTRO FINAL</text>
+  <line x1="790" y1="530" x2="376" y2="530" class="ln ln-d" style="stroke-width:2" marker-end="url(#b51-fl)"/>
+  <text x="440" y="520" class="t t-s t-m"><tspan class="t-mono t-b">Access-Reject</tspan> · línea desconocida</text>
+  <text x="110" y="530" class="t t-s t-m">no hay oferta:</text>
+  <text x="110" y="548" class="t t-s t-m">la casa repite su pedido</text>
+  <text x="490" y="584" text-anchor="middle" class="t t-s t-m">Verde: la casa y el BNG (DHCP). Rosado: la conversación con RADIUS por UDP, puerto 1812.</text>
+</svg></div><figcaption><b>Del pedido de la casa a la respuesta de RADIUS.</b> Cuatro participantes: la ONT de la casa 14 (con la OLT en el medio, que agrega la opción 82), <code>BNG-NORTE-1</code>, <code>radius-1</code> y <code>radius-2</code>; el tiempo corre hacia abajo. ① La casa pide dirección con un DHCP Discover. ② El BNG retiene el pedido y pregunta a <code>radius-1</code> con un Access-Request. ③ <code>radius-1</code> no contesta: el BNG espera unos segundos y repite. ④ Sin respuesta, pregunta a <code>radius-2</code>. ⑤ <code>radius-2</code> contesta Access-Accept con el plan y el pool de la dirección. ⑥ Recién entonces el BNG ofrece la dirección a la casa (DHCP Offer) y sigue el resto del DHCP. Abajo, en gris, el otro final posible: un Access-Reject, después del cual el BNG no ofrece nada y la casa queda pidiendo. A la derecha, el tiempo de cada fase: el reintento es lo que más cuesta.</figcaption></figure><div class="prose"><p>El orden importa. El BNG <b>retiene</b> el pedido de la casa mientras espera a RADIUS: no le ofrece nada hasta tener la respuesta. Si RADIUS tarda, la casa tarda en conectarse; si RADIUS no responde nunca, la casa no se conecta. Por eso los dos servidores, y por eso el capítulo 10 dedica una sección entera a lo que pasa si RADIUS no responde.</p><h3>Qué hace el BNG con la respuesta</h3><p>Con un Access-Accept, el BNG crea la sesión: reserva la dirección, arma las colas del plan, guarda los tiempos y empieza a contar. Con un Access-Reject, no crea nada y, en IPoE, muchos equipos ignoran a la casa durante un rato para que no lo inunde de pedidos; la casa volverá a intentar sola. En PPPoE, el BNG le contesta al router con un mensaje de falla y cierra la negociación.</p><p>Hay un detalle que confunde a mucha gente de soporte: <b>un cliente que no pagó casi nunca recibe un Access-Reject.</b> Si lo rechazaran, no tendría sesión ni dirección, no podría abrir el portal de pago y vería exactamente lo mismo que si se hubiera cortado la fibra. Lo que recibe es un Access-Accept con un perfil distinto, <code>SUSPENDIDO</code>, que lo deja entrar solo al portal. El rechazo se reserva para lo que de verdad no debe entrar: una línea que no es de nadie, una clave equivocada, una ONT robada o dada de baja. El capítulo 6 recorre el perfil de suspensión.</p></div></section>
+<section><h2>Atributos: lo que viaja en la respuesta</h2><div class="prose"><p>Un <b>atributo</b> (<i>attribute</i>) es un par de nombre y valor. En la red viaja como un número de tipo, un largo y el valor: el BNG no ve la palabra <code>Framed-IP-Address</code>, ve el tipo 8 seguido de cuatro bytes. Los nombres son para las personas, y los pone un <b>diccionario</b> (<i>dictionary</i>), un archivo que traduce números a nombres, tanto en el servidor como en el BNG.</p><p>Esta es la respuesta que recibe <code>BNG-NORTE-1</code> para Lucía:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Access-Accept   radius-1 → BNG-NORTE-1</span>
+<span class="ln">  Framed-Pool             = "ACACIAS-CGN"</span>
+<span class="ln">  Delegated-IPv6-Prefix   = 2001:db8:1200:3100::/56</span>
+<span class="ln">  Framed-IPv6-Pool        = "NORTE1-WAN6"</span>
+<span class="ln">  Perfil-Plan             = "PLAN-200"</span>
+<span class="ln">  Acct-Interim-Interval   = 900</span>
+<span class="ln">  Class                   = "cli=48211;plan=200"</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los atributos se agrupan en cuatro familias, aunque no todas vengan en cada respuesta, y conviene reconocerlas porque aparecen en cualquier pantalla de sesión:</p><div class="tbl"><table><thead><tr><th>Familia</th><th>Atributo</th><th>Qué hace el BNG con él</th></tr></thead><tbody><tr><td>Dirección</td><td><code>Framed-Pool</code> (88)</td><td>De qué pool propio sacar la dirección IPv4: a Lucía le toca <code>ACACIAS-CGN</code> y el BNG le da <code>100.64.12.37</code>.</td></tr><tr><td></td><td><code>Framed-IP-Address</code> (8)</td><td>Una dirección IPv4 exacta. Solo viene para quien contrató IP fija, como <code>198.51.100.25</code>.</td></tr><tr><td></td><td><code>Delegated-IPv6-Prefix</code> (123)</td><td>Le delega ese bloque IPv6 a la casa, para todos sus equipos (capítulo 7).</td></tr><tr><td></td><td><code>Framed-IPv6-Pool</code> (100)</td><td>De qué pool sacar el bloque del enlace entre el BNG y la ONT: <code>NORTE1-WAN6</code>.</td></tr><tr><td>Plan</td><td><code>Perfil-Plan</code> (el atributo de perfil de la marca del BNG)</td><td>Aplica el perfil <code>PLAN-200</code>, que ya existe en el BNG: velocidades, colas y filtros (capítulo 8). Cada fabricante le da su propio nombre, como muestra la tabla de más abajo.</td></tr><tr><td>Tiempos</td><td><code>Session-Timeout</code> (27)</td><td>Si viene, la duración máxima de la sesión en segundos; al cumplirse, el BNG la cierra. A Lucía no se lo mandan: su sesión dura lo que dure su conexión. El prepago lo usa (capítulo 6).</td></tr><tr><td></td><td><code>Idle-Timeout</code> (28)</td><td>Si viene, cuántos segundos sin tráfico antes de cerrar. Tampoco viene: una casa con fibra puede pasar horas sin tráfico y no tiene sentido echarla.</td></tr><tr><td>Contabilidad</td><td><code>Acct-Interim-Interval</code> (85)</td><td>Cada 900 segundos (quince minutos), un aviso intermedio con lo consumido.</td></tr><tr><td></td><td><code>Class</code> (25)</td><td>Un texto opaco que el BNG no entiende ni necesita entender: lo devuelve tal cual en cada registro de contabilidad.</td></tr></tbody></table></div><p>Dos atributos de esa tabla merecen un comentario.</p><p><b>El plan va por nombre, no por números.</b> RADIUS podría mandar «200 Mbps de bajada, 200 de subida, ráfaga de tantos bytes», y algunos equipos lo aceptan. Casi todos los operadores prefieren mandar el nombre del perfil, <code>PLAN-200</code>, que el BNG tiene definido de antemano. Así, si mañana el área de producto decide que el plan de 200 tiene una ráfaga más generosa, se cambia la definición en los BNG una sola vez, y no en la ficha de cada cliente. La contracara es que el nombre tiene que existir en el BNG: si RADIUS manda <code>PLAN-1000</code> y nadie lo creó en <code>BNG-NORTE-1</code>, la sesión no abre o abre con un perfil por defecto, según el equipo.</p><p><b><code>Class</code> es una nota para después.</b> El servidor pone ahí, por ejemplo, el número de cliente y el plan vigente, y el BNG la repite en cada registro de contabilidad: quien los procesa sabe a quién corresponden sin volver a buscar.</p><p>Ahora siéntate del otro lado del teléfono.</p></div><div class="lab" id="05-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Responde como RADIUS</h3></div><p class="hint">Llegan los pedidos de cinco casas, uno tras otro. Lee lo que trae cada Access-Request y la ficha del cliente en la base, y contesta: rechaza, o acepta con <code>PLAN-200</code>, <code>PLAN-500</code> o <code>SUSPENDIDO</code>. Mira los atributos que recibe el BNG, qué vive el cliente y si respondiste como lo haría un servidor bien configurado.</p><style>
+[id="05-lab-1"] .b5a-casas{display:flex;flex-wrap:wrap;gap:6px}
+[id="05-lab-1"] .b5a-casas button{min-width:0}
+[id="05-lab-1"] .b5a-casas button.ok{border-color:var(--good);color:var(--good)}
+[id="05-lab-1"] .b5a-casas button.mal{border-color:var(--warm);color:var(--warm)}
+[id="05-lab-1"] .b5a-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+[id="05-lab-1"] .b5a-caja{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:8px 10px;min-width:0}
+[id="05-lab-1"] .b5a-caja h4{margin:0 0 6px;font:700 .78rem var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+[id="05-lab-1"] .b5a-caja.req h4{color:var(--c-red)}
+[id="05-lab-1"] .b5a-caja.base h4{color:var(--d-sis)}
+[id="05-lab-1"] .b5a-caja.resp h4{color:var(--c-apl)}
+[id="05-lab-1"] .b5a-pre{margin:0;font:500 .74rem/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+[id="05-lab-1"] .b5a-ficha{margin:0;padding:0;list-style:none;font:500 .86rem/1.5 var(--f-display);color:var(--ink)}
+[id="05-lab-1"] .b5a-ficha b{color:var(--muted);font-weight:600}
+[id="05-lab-1"] .b5a-res{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<p class="hint">Casa por casa: lee el pedido y la ficha, y elige la respuesta.</p>
+<div class="b5a-casas" id="b5a-casas" role="group" aria-label="Pedidos que llegan"></div>
+<div class="b5a-par">
+  <div class="b5a-caja req"><h4>Llega al servidor: Access-Request</h4><pre class="b5a-pre" id="b5a-req"></pre></div>
+  <div class="b5a-caja base"><h4>Ficha en la base de suscriptores</h4><ul class="b5a-ficha" id="b5a-base"></ul></div>
+</div>
+<div class="btns b5a-res" id="b5a-res" role="group" aria-label="Tu respuesta">
+  <button type="button" data-r="rej">Access-Reject</button>
+  <button type="button" data-r="p200">Accept · PLAN-200</button>
+  <button type="button" data-r="p500">Accept · PLAN-500</button>
+  <button type="button" data-r="susp">Accept · SUSPENDIDO</button>
+</div>
+<div class="b5a-caja resp"><h4>Lo que recibe el BNG</h4><pre class="b5a-pre" id="b5a-resp">(todavía no respondiste)</pre></div>
+<div class="readout texto" id="b5a-out" aria-live="polite"></div></div><figure class="fig fig-esquema" id="05-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 540" style="min-width:780px" role="img" aria-label="La pregunta y la respuesta de Lucía, casilla por casilla. A la izquierda, el Access-Request del BNG con tres grupos: quién dice ser (usuario y clave), por dónde entró (VLAN 2010/1301, circuito 0/5/3:1, número de serie EJMP0001A2B3 y dirección física de la ONT) y quién pregunta (nombre y dirección del BNG). A la derecha, el Access-Accept con tres grupos: dirección (el pool ACACIAS-CGN y el prefijo IPv6 2001:db8:1200:3100::/56), plan (Perfil-Plan PLAN-200, el atributo de perfil de la marca del BNG) y contabilidad (aviso cada 900 segundos y la nota Class), más una casilla punteada para los tiempos, que no vienen. Debajo, dónde termina cada grupo en el BNG: el pool, las colas del plan y el contador">
+  
+  <rect x="16" y="14" width="440" height="436" rx="12" class="caja"/>
+  <text x="36" y="44" class="t t-b">Access-Request</text><text x="436" y="44" text-anchor="end" class="t t-s t-m">BNG → radius-1</text>
+
+  <rect x="32" y="60" width="408" height="74" rx="8" class="c-apl"/>
+  <text x="44" y="80" class="t t-xs t-b k-apl">QUIÉN DICE SER</text>
+  <text x="44" y="102" class="t t-s t-mono">User-Name = "OLT-NORTE-1 xpon 0/5/3:1"</text>
+  <text x="44" y="122" class="t t-s t-mono">User-Password = (clave fija IPoE)</text>
+
+  <rect x="32" y="146" width="408" height="160" rx="8" class="c-enl"/>
+  <text x="44" y="166" class="t t-xs t-b k-enl">POR DÓNDE ENTRÓ</text>
+  <text x="44" y="188" class="t t-s t-mono">NAS-Port-Type = Ethernet</text>
+  <text x="44" y="208" class="t t-s t-mono">NAS-Port-Id = "lag-1:2010.1301"</text>
+  <text x="44" y="228" class="t t-s t-mono">ADSL-Agent-Circuit-Id =</text>
+  <text x="60" y="246" class="t t-s t-mono">"OLT-NORTE-1 xpon 0/5/3:1"</text>
+  <text x="44" y="266" class="t t-s t-mono">ADSL-Agent-Remote-Id = "EJMP0001A2B3"</text>
+  <text x="44" y="286" class="t t-s t-mono">Calling-Station-Id = 00:00:5e:00:53:14</text>
+
+  <rect x="32" y="318" width="408" height="74" rx="8" class="c-red"/>
+  <text x="44" y="338" class="t t-xs t-b k-red">QUIÉN PREGUNTA</text>
+  <text x="44" y="360" class="t t-s t-mono">NAS-Identifier = "BNG-NORTE-1"</text>
+  <text x="44" y="380" class="t t-s t-mono">NAS-IP-Address = 192.0.2.11</text>
+  <text x="236" y="428" text-anchor="middle" class="t t-s t-m">Lo que el BNG sabe de la casa</text>
+
+  
+  <path d="M462 232h30" class="ln" style="stroke-width:2"/><path d="M492 226l10 6-10 6z" style="fill:var(--muted)"/>
+
+  
+  <rect x="504" y="14" width="440" height="436" rx="12" class="caja"/>
+  <text x="524" y="44" class="t t-b">Access-Accept</text><text x="924" y="44" text-anchor="end" class="t t-s t-m">radius-1 → BNG</text>
+
+  <rect x="520" y="60" width="408" height="94" rx="8" class="c-red"/>
+  <text x="532" y="80" class="t t-xs t-b k-red">DIRECCIÓN</text>
+  <text x="532" y="102" class="t t-s t-mono">Framed-Pool = "ACACIAS-CGN"</text>
+  <text x="532" y="122" class="t t-s t-mono">Delegated-IPv6-Prefix =</text>
+  <text x="548" y="140" class="t t-s t-mono">2001:db8:1200:3100::/56</text>
+
+  <rect x="520" y="166" width="408" height="56" rx="8" class="c-tra"/>
+  <text x="532" y="186" class="t t-xs t-b k-tra">PLAN</text>
+  <text x="532" y="208" class="t t-s t-mono">Perfil-Plan = "PLAN-200"</text><text x="916" y="208" text-anchor="end" class="t t-xs t-m">atributo de su marca</text>
+
+  <rect x="520" y="234" width="408" height="76" rx="8" class="c-apl"/>
+  <text x="532" y="254" class="t t-xs t-b k-apl">CONTABILIDAD</text>
+  <text x="532" y="276" class="t t-s t-mono">Acct-Interim-Interval = 900</text>
+  <text x="532" y="296" class="t t-s t-mono">Class = "cli=48211;plan=200"</text>
+
+  <rect x="520" y="322" width="408" height="70" rx="8" class="caja" style="stroke-dasharray:5 4"/>
+  <text x="532" y="342" class="t t-xs t-b t-m">TIEMPOS</text>
+  <text x="532" y="364" class="t t-s t-m">Session-Timeout e Idle-Timeout: no vienen.</text>
+  <text x="532" y="382" class="t t-s t-m">La sesión dura lo que dure la conexión.</text>
+  <text x="724" y="428" text-anchor="middle" class="t t-s t-m">Lo que el BNG tiene que hacer</text>
+
+  
+  <g class="t t-s">
+    <rect x="504" y="470" width="136" height="50" rx="8" class="c-red"/><text x="572" y="492" text-anchor="middle" class="t-b">pool de</text><text x="572" y="508" text-anchor="middle" class="t-b">direcciones</text>
+    <rect x="656" y="470" width="136" height="50" rx="8" class="c-tra"/><text x="724" y="492" text-anchor="middle" class="t-b">colas del plan</text><text x="724" y="508" text-anchor="middle">capítulo 8</text>
+    <rect x="808" y="470" width="136" height="50" rx="8" class="c-apl"/><text x="876" y="492" text-anchor="middle" class="t-b">contador</text><text x="876" y="508" text-anchor="middle">cada 15 min</text>
+  </g>
+  <text x="236" y="500" text-anchor="middle" class="t t-s t-m">Dentro del BNG, cada grupo termina en →</text>
+</svg></div><figcaption><b>La pregunta y la respuesta de Lucía, casilla por casilla.</b> Dos tarjetas lado a lado. A la izquierda, el Access-Request, con sus atributos agrupados en tres colores: quién dice ser (el usuario y la clave), por dónde entró (la VLAN 2010/1301, el circuito <code>0/5/3:1</code>, el número de serie y la dirección física de la ONT) y quién pregunta (el nombre y la dirección del BNG). A la derecha, el Access-Accept, en tres grupos: dirección (IPv4 compartida e IPv6), plan (<code>PLAN-200</code>) y contabilidad (cada cuánto avisar y la nota <code>Class</code>); una casilla punteada recuerda los tiempos, que en su caso no vienen. Debajo de cada grupo de la respuesta, en qué parte del BNG termina: el pool de direcciones, las colas del plan y el contador.</figcaption></figure></section>
+<section><h2>Atributos de fabricante: por qué complican tener varias marcas</h2><div class="prose"><p>Las normas definen unos doscientos atributos estándar, pero ninguno describe un perfil de velocidad con sus colas y prioridades. Para lo que la norma no cubre, RADIUS tiene una caja: el atributo 26, <b>Vendor-Specific</b> (específico del fabricante). Adentro, cada fabricante mete sus propios atributos, los <b>VSA</b> (<i>Vendor-Specific Attributes</i>, atributos específicos del fabricante), identificados por su número de empresa en el registro de la <b>IANA</b> (<i>Internet Assigned Numbers Authority</i>, autoridad de números asignados de Internet). Cada fabricante publica un diccionario con los suyos.</p><p>El mismo <code>PLAN-200</code> de Lucía, escrito para cuatro marcas del mercado, según los diccionarios públicos de FreeRADIUS:</p><div class="tbl"><table><thead><tr><th>Fabricante (número IANA)</th><th>Cómo se pide el plan</th></tr></thead><tbody><tr><td>Nokia, antes Alcatel-Lucent (6527)</td><td><code>Alc-SLA-Prof-Str = "PLAN-200"</code></td></tr><tr><td>Huawei (2011)</td><td><code>Huawei-Qos-Profile-Name = "PLAN-200"</code></td></tr><tr><td>Juniper, serie E y sus sucesores (4874)</td><td><code>ERX-Service-Activate:1 = "PLAN-200"</code></td></tr><tr><td>MikroTik (14988)</td><td><code>Mikrotik-Rate-Limit = "200M/200M"</code>, con las velocidades escritas</td></tr></tbody></table></div><p>La identificación de línea tiene el mismo problema, pero resuelto: el Broadband Forum, entonces DSL Forum, registró sus propios atributos (número 3561) y la <b><a href="https://www.rfc-editor.org/rfc/rfc4679" target="_blank" rel="noopener">RFC 4679</a></b> los publicó. Por eso el circuito y el identificador remoto se llaman <code>ADSL-Agent-Circuit-Id</code> y <code>ADSL-Agent-Remote-Id</code> aunque la línea sea de fibra: el nombre quedó de la época del cobre.</p></div><figure class="fig fig-comparacion" id="05-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:780px" role="img" aria-label="Un plan, cuatro idiomas. Arriba, la ficha de Lucía en la base de suscriptores: plan de 200 Mbps, al día, pool ACACIAS-CGN. Debajo, una tabla con cuatro marcas de BNG del mercado. Las filas de dirección y de contabilidad usan los mismos atributos estándar en las cuatro. La fila del plan cambia: Alc-SLA-Prof-Str en Nokia, Huawei-Qos-Profile-Name en Huawei, ERX-Service-Activate en Juniper y Mikrotik-Rate-Limit con las velocidades escritas en MikroTik. La fila de la redirección al portal también cambia, y en dos marcas se arma con configuración del equipo">
+  <rect x="300" y="12" width="360" height="56" rx="10" class="d-sis"/>
+  <text x="480" y="34" text-anchor="middle" class="t t-b k-sis">Ficha de Lucía en la base</text>
+  <text x="480" y="54" text-anchor="middle" class="t t-s">plan 200 Mbps · al día · pool ACACIAS-CGN</text>
+  <path d="M480 68v16" class="ln" style="stroke-width:2"/>
+
+  
+  <g class="t t-b">
+    <rect x="200" y="88" width="182" height="40" rx="6" class="c-red"/><text x="291" y="113" text-anchor="middle">Nokia (6527)</text>
+    <rect x="388" y="88" width="182" height="40" rx="6" class="c-red"/><text x="479" y="113" text-anchor="middle">Huawei (2011)</text>
+    <rect x="576" y="88" width="182" height="40" rx="6" class="c-red"/><text x="667" y="113" text-anchor="middle">Juniper (4874)</text>
+    <rect x="764" y="88" width="182" height="40" rx="6" class="c-red"/><text x="855" y="113" text-anchor="middle">MikroTik (14988)</text>
+  </g>
+
+  
+  <text x="20" y="160" class="t t-b">Dirección</text><text x="20" y="176" class="t t-s t-m">estándar, igual</text>
+  <rect x="200" y="142" width="746" height="44" rx="6" class="caja"/>
+  <text x="573" y="169" text-anchor="middle" class="t t-s t-mono t-m">Framed-Pool = "ACACIAS-CGN"   (en las cuatro)</text>
+
+  
+  <text x="20" y="214" class="t t-b">Contabilidad</text><text x="20" y="230" class="t t-s t-m">estándar, igual</text>
+  <rect x="200" y="196" width="746" height="44" rx="6" class="caja"/>
+  <text x="573" y="223" text-anchor="middle" class="t t-s t-mono t-m">Acct-Interim-Interval = 900   (en las cuatro)</text>
+
+  
+  <text x="20" y="276" class="t t-b">Plan</text><text x="20" y="292" class="t t-s t-m">de fabricante,</text><text x="20" y="306" class="t t-s t-m">cambia</text>
+  <g class="t t-s t-mono">
+    <rect x="200" y="252" width="182" height="64" rx="6" class="c-tra"/><text x="210" y="278">Alc-SLA-Prof-Str</text><text x="210" y="298">= "PLAN-200"</text>
+    <rect x="388" y="252" width="182" height="64" rx="6" class="c-tra"/><text x="398" y="278">Huawei-Qos-Profile-</text><text x="398" y="298">Name = "PLAN-200"</text>
+    <rect x="576" y="252" width="182" height="64" rx="6" class="c-tra"/><text x="586" y="278">ERX-Service-</text><text x="586" y="298">Activate:1 = "PLAN-200"</text>
+    <rect x="764" y="252" width="182" height="64" rx="6" class="c-tra"/><text x="774" y="278">Mikrotik-Rate-Limit</text><text x="774" y="298">= "200M/200M"</text>
+  </g>
+
+  
+  <text x="20" y="352" class="t t-b">Portal de pago</text><text x="20" y="368" class="t t-s t-m">cambia, o no</text><text x="20" y="382" class="t t-s t-m">es atributo</text>
+  <g class="t t-s">
+    <rect x="200" y="328" width="182" height="64" rx="6" class="caja" style="stroke-dasharray:5 4"/><text x="210" y="354">filtro con redirección</text><text x="210" y="374" class="t-m">dentro del perfil (equipo)</text>
+    <rect x="388" y="328" width="182" height="64" rx="6" class="c-tra"/><text x="398" y="354" class="t-mono">Huawei-PortalURL</text><text x="398" y="374" class="t-m">atributo propio</text>
+    <rect x="576" y="328" width="182" height="64" rx="6" class="c-tra"/><text x="586" y="354">otro servicio activado</text><text x="586" y="374" class="t-m">con el mismo atributo</text>
+    <rect x="764" y="328" width="182" height="64" rx="6" class="caja" style="stroke-dasharray:5 4"/><text x="774" y="354" class="t-mono">Mikrotik-Address-List</text><text x="774" y="374" class="t-m">+ reglas en el equipo</text>
+  </g>
+
+  
+  <path d="M952 252v140" class="ln s-tra" style="stroke-width:3"/>
+  <text x="573" y="424" text-anchor="middle" class="t t-s k-tra t-b">Las filas en violeta son las que el servidor tiene que traducir según qué BNG pregunta.</text>
+  <text x="573" y="446" text-anchor="middle" class="t t-s t-m">Nombres tomados de los diccionarios públicos de FreeRADIUS. Las marcas son ejemplos del mercado.</text>
+</svg></div><figcaption><b>Un plan, cuatro idiomas.</b> Una tabla. Arriba, la ficha de Lucía en la base de suscriptores, igual para todos: plan 200 Mbps, al día, pool <code>ACACIAS-CGN</code>. Debajo, cuatro columnas, una por marca de BNG del mercado. Las filas comunes (dirección y contabilidad) se escriben igual en las cuatro, con los atributos estándar, y van en gris. La fila del plan cambia en cada columna: un atributo de perfil con nombre en tres marcas y velocidades escritas en la cuarta. La fila de la redirección al portal también cambia, y en dos de las marcas ni siquiera es un atributo: se arma con la configuración del propio equipo. Una llave a la derecha marca lo que el servidor tiene que traducir según quién pregunta.</figcaption></figure><div class="prose"><p>Con una sola marca de BNG esto no se nota. El día que llega una segunda, por precio o por una fusión, aparecen tres problemas.</p><p><b>El servidor tiene que hablar dos idiomas.</b> Mira el <code>NAS-Identifier</code> de quien pregunta y elige la traducción. Funciona, pero cada plan nuevo se escribe y se prueba dos veces.</p><p><b>Los perfiles tienen que ser equivalentes.</b> <code>PLAN-200</code> tiene que dar la misma velocidad, ráfaga y prioridades en las dos marcas, aunque cada una encole un poco distinto.</p><p><b>No todo existe en las dos.</b> Lo que una hace con un atributo, la otra lo hace con configuración local, o no lo hace: la redirección al portal es el ejemplo clásico.</p><p>Por eso los operadores que tienen varias marcas ponen una capa propia entre la ficha del cliente y el atributo final: la ficha dice «plan 200», y una tabla de traducción por marca decide qué atributo mandar. Cómo se construye esa capa, con diccionarios y código, está en <a href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Cuenta los atributos de cada fabricante</h3></div><p>Los diccionarios de FreeRADIUS, el servidor RADIUS de código abierto más usado, son archivos de texto públicos en GitHub. Vas a descargar dos y contar cuántos atributos propios define cada fabricante. Solo lees archivos públicos: no te conectas a ningún equipo.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>(curl.exe -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.mikrotik | Select-String '^ATTRIBUTE').Count</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>(curl.exe -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.alcatel.sr | Select-String '^ATTRIBUTE').Count</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.alcatel.sr | Select-String 'Prof-Str'</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.rfc4679 | Select-String 'Agent'</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.mikrotik | grep -c '^ATTRIBUTE'</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.alcatel.sr | grep -c '^ATTRIBUTE'</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.alcatel.sr | grep 'Prof-Str'</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s https://raw.githubusercontent.com/FreeRADIUS/freeradius-server/v3.2.x/share/dictionary.rfc4679 | grep 'Agent'</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota los dos números que imprimen las primeras líneas.</span></li><li><span>En la tercera, busca las líneas de <code>Alc-Subsc-Prof-Str</code> y <code>Alc-SLA-Prof-Str</code> y el número que llevan.</span></li><li><span>En la cuarta, busca <code>ADSL-Agent-Circuit-Id</code> y <code>ADSL-Agent-Remote-Id</code>.</span></li></ol><p><b>Qué observar:</b> un fabricante de equipos para operadores chicos define unas pocas decenas de atributos; el de un BNG de operador grande, cerca de doscientos. Los números de cada línea (12, 13, 1, 2) son los que viajan en la red, dentro de la caja 26, junto al número de empresa. Los totales pueden cambiar un poco con las versiones del diccionario.</p></div></section>
+<section><h2>Contabilidad: inicio, avisos intermedios y fin</h2><div class="prose"><p>La tercera A corre por otro puerto, el 1813, y con otro mensaje: el <b>Accounting-Request</b> (pedido de contabilidad), que el servidor confirma con un <b>Accounting-Response</b>. El atributo <code>Acct-Status-Type</code> dice de qué clase de registro se trata:</p><ul><li><b>Start</b> (inicio): la sesión empezó. Lleva la hora, la dirección asignada, el BNG, la línea y un identificador único de la sesión, <code>Acct-Session-Id</code>, que acompañará a todos los registros de esa sesión.</li><li><b>Interim-Update</b> (aviso intermedio): la sesión sigue viva y lleva tanto consumido. Sale cada <code>Acct-Interim-Interval</code> segundos: en Fibra Ejemplo, cada quince minutos.</li><li><b>Stop</b> (fin): la sesión terminó. Lleva los totales y el motivo, en <code>Acct-Terminate-Cause</code>.</li><li><b>Accounting-On</b> y <b>Accounting-Off</b>: no son de un cliente sino del BNG entero. Un BNG que arranca manda un Accounting-On, que quiere decir «todo lo que tenías abierto de mí, dalo por cerrado».</li></ul><p>Si el BNG se reinicia de golpe, no alcanza a mandar los Stop de sus cincuenta mil sesiones: sin el Accounting-On, el servidor las creería abiertas.</p></div><figure class="fig fig-flujo" id="05-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 580" style="min-width:760px" role="img" aria-label="Flujo de la contabilidad de una sesión entre BNG-NORTE-1 y radius-1: un Accounting-Request Start con la dirección y el identificador de la sesión, y su confirmación; dos avisos intermedios cada quince minutos con contadores acumulados que crecen; y el Stop con los totales finales, 38,6 GB de bajada y 5,2 GB de subida, y el motivo Lost-Carrier. Abajo, el caso del BNG que se reinicia: no manda ningún Stop y al volver manda un Accounting-On que cierra todas sus sesiones viejas">
+  <defs>
+    <marker id="b54-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+  </defs>
+  <rect x="110" y="14" width="180" height="52" rx="10" class="c-red"/>
+  <text x="200" y="37" text-anchor="middle" class="t t-b">BNG-NORTE-1</text><text x="200" y="55" text-anchor="middle" class="t t-s">lleva el cuaderno</text>
+  <rect x="530" y="14" width="180" height="52" rx="10" class="c-apl"/>
+  <text x="620" y="37" text-anchor="middle" class="t t-b">radius-1</text><text x="620" y="55" text-anchor="middle" class="t t-s">puerto 1813</text>
+  <line x1="200" y1="66" x2="200" y2="540" class="vida"/>
+  <line x1="620" y1="66" x2="620" y2="540" class="vida"/>
+  <text x="20" y="92" class="t t-xs t-b t-m">HORA</text>
+
+  
+  <text x="20" y="122" class="t t-s t-mono">Lun 07:58</text>
+  <line x1="200" y1="120" x2="618" y2="120" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b54-fl-apl)"/>
+  <text x="212" y="110" class="t t-s">① <tspan class="t-mono t-b">Start</tspan> · 100.64.12.37 · sesión <tspan class="t-mono">a7f2</tspan></text>
+  <line x1="620" y1="144" x2="202" y2="144" class="ln s-apl ln-d" style="stroke-width:1.6" marker-end="url(#b54-fl-apl)"/>
+  <text x="608" y="160" text-anchor="end" class="t t-s t-m">Accounting-Response · anotado</text>
+
+  
+  <text x="20" y="202" class="t t-s t-mono">Lun 08:13</text>
+  <line x1="200" y1="200" x2="618" y2="200" class="ln s-apl" style="stroke-width:2" marker-end="url(#b54-fl-apl)"/>
+  <text x="212" y="190" class="t t-s">② <tspan class="t-mono t-b">Interim-Update</tspan> · ↓ 0,4 GB · ↑ 0,1 GB</text>
+  
+  <text x="20" y="252" class="t t-s t-mono">Lun 08:28</text>
+  <line x1="200" y1="250" x2="618" y2="250" class="ln s-apl" style="stroke-width:2" marker-end="url(#b54-fl-apl)"/>
+  <text x="212" y="240" class="t t-s">③ <tspan class="t-mono t-b">Interim-Update</tspan> · ↓ 1,1 GB · ↑ 0,2 GB</text>
+  <text x="212" y="272" class="t t-s t-m">desde el inicio: no se suman</text>
+  <text x="410" y="306" text-anchor="middle" class="t t-s t-m">⋮  un aviso cada 15 minutos  ⋮</text>
+
+  
+  <text x="20" y="352" class="t t-s t-mono">Mié 14:03</text>
+  <line x1="200" y1="350" x2="618" y2="350" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b54-fl-apl)"/>
+  <text x="212" y="340" class="t t-s">④ <tspan class="t-mono t-b">Stop</tspan> · ↓ 38,6 GB · ↑ 5,2 GB</text>
+  <text x="212" y="372" class="t t-s t-mono">Acct-Terminate-Cause = Lost-Carrier</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M760 104v60" class="ln s-apl" style="stroke-width:3"/><text x="772" y="126" class="k-apl">EMPIEZA</text><text x="772" y="140" class="t-m">dirección, línea, id</text>
+    <path d="M760 184v100" class="ln s-apl" style="stroke-width:3"/><text x="772" y="222" class="k-apl">SIGUE VIVA</text><text x="772" y="236" class="t-m">contadores acumulados</text>
+    <path d="M760 334v48" class="ln s-apl" style="stroke-width:3"/><text x="772" y="350" class="k-apl">TERMINA</text><text x="772" y="364" class="t-m">totales y motivo</text>
+  </g>
+
+  
+  <line x1="20" y1="404" x2="940" y2="404" class="ln ln-d"/>
+  <text x="20" y="428" class="t t-xs t-b t-m">SI EL BNG SE REINICIA DE GOLPE</text>
+  <rect x="182" y="440" width="36" height="30" rx="4" class="c-red"/>
+  <text x="230" y="460" class="t t-s">se apaga: no alcanza a mandar ningún Stop</text>
+  <line x1="200" y1="500" x2="618" y2="500" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b54-fl-apl)"/>
+  <text x="212" y="490" class="t t-s">⑤ <tspan class="t-mono t-b">Accounting-On</tspan> · «cierra todo lo mío»</text>
+  <text x="632" y="504" class="t t-s t-m">cierra de una vez</text>
+  <text x="632" y="520" class="t t-s t-m">las 50 000 sesiones viejas</text>
+  <text x="480" y="566" text-anchor="middle" class="t t-s t-m">↓ bajada: bytes que salieron del BNG hacia la casa · ↑ subida: bytes que entraron desde la casa</text>
+</svg></div><figcaption><b>Una sesión contada de punta a punta.</b> Dos participantes: <code>BNG-NORTE-1</code> y <code>radius-1</code>; el tiempo corre hacia abajo. ① Accounting-Request Start con la dirección y el identificador de la sesión, y su confirmación. ② ③ Dos avisos intermedios, cada quince minutos, con los contadores que crecen: los valores no se suman, cada aviso trae el total desde el inicio. ④ El Stop, con los totales finales y el motivo, <code>Lost-Carrier</code>. Abajo, separado por una línea, el caso del BNG que se reinicia: no manda ningún Stop y, al volver, manda un Accounting-On que cierra de una vez todas sus sesiones viejas. Sobre cada flecha, las dos cifras que importan: bytes hacia la casa (↓) y desde la casa (↑).</figcaption></figure><div class="prose"><h3>Los contadores y sus trampas</h3><p>Los contadores tienen tres trampas.</p><p><b>El sentido está visto desde el BNG.</b> <code>Acct-Input-Octets</code> son los bytes que <b>entraron</b> al BNG desde la casa: la subida del cliente. <code>Acct-Output-Octets</code> son los que <b>salieron</b> hacia la casa: la bajada. Quien los lee al revés informa que Lucía sube diez veces más de lo que baja.</p><p><b>Los contadores son acumulados.</b> Cada aviso intermedio trae el total desde el inicio de la sesión, no lo de los últimos quince minutos. Para saber cuánto usó Lucía en una sesión se toma el último valor, el del Stop o el del último aviso, y no la suma de todos. Sumarlos es el error más común, y da cifras absurdas.</p><p><b>Los contadores dan la vuelta.</b> Cada contador ocupa 32 bits, así que llega como máximo a 4 294 967 295 bytes, unos 4,3 GB, y vuelve a cero. Para eso existen <code>Acct-Input-Gigawords</code> y <code>Acct-Output-Gigawords</code> (<a href="https://www.rfc-editor.org/rfc/rfc2869" target="_blank" rel="noopener">RFC 2869</a>), que cuentan cuántas vueltas dio el contador. El total real es:</p><p><b>bytes = gigawords × 4 294 967 296 + octets</b></p><p>Una película en alta definición ya pasa de los 4,3 GB. Un sistema que ignora los gigawords informa que una casa que bajó 38 GB en dos días usó 4.</p><p>El motivo de cierre es tan útil como los bytes. Los más comunes en un BNG con IPoE son <code>Lost-Carrier</code> (la casa dejó de responder: corte de luz, ONT apagada, fibra), <code>Idle-Timeout</code> (pasó el tiempo sin tráfico), <code>Session-Timeout</code> (se cumplió la duración máxima), <code>Admin-Reset</code> (alguien cerró la sesión a propósito, desde la consola o con una orden de desconexión) y <code>NAS-Reboot</code> (el BNG se reinició). El capítulo 11 los usa para diagnosticar.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Arma el total con los gigawords</h3></div><p>Vas a calcular, con Python, cuánto bajó Lucía en su primera sesión de la semana a partir de los dos contadores que manda el BNG en el Stop: <code>Acct-Output-Gigawords = 8</code> y <code>Acct-Output-Octets = 4240261632</code>. Si no tienes Python, usa la calculadora: la cuenta es la misma.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python -c "print(8 * 2**32 + 4240261632)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print((8 * 2**32 + 4240261632) / 1e9, 'GB')"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print(4240261632 / 1e9, 'GB si se ignoran los gigawords')"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "print(8 * 2**32 + 4240261632)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print((8 * 2**32 + 4240261632) / 1e9, 'GB')"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print(4240261632 / 1e9, 'GB si se ignoran los gigawords')"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Las dos primeras líneas dan el total en bytes y en gigabytes.</span></li><li><span>Compara con la tercera: lo que diría un sistema que solo mira <code>Acct-Output-Octets</code>.</span></li></ol><p><b>Qué observar:</b> el total es de 38,6 GB, y sin los gigawords quedan 4,24: casi diez veces menos. Por eso cualquier sistema que procesa contabilidad tiene que leer los dos atributos juntos, y por eso un reclamo del tipo «según ustedes casi no uso Internet» a veces es un error de lectura y no un error de la red.</p></div><div class="prose"><p>Recorre ahora una semana entera de registros de la casa 14.</p></div><div class="lab" id="05-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Lee la contabilidad</h3></div><p class="hint">Avanza registro por registro por una semana de la casa 14: tres sesiones, con sus inicios, sus avisos intermedios y sus fines. Elige cómo calcular el consumo (el correcto, sumar todos los registros o ignorar los gigawords) y mira cuánto da cada método frente al real. Fíjate en el motivo de cada cierre.</p><style>
+[id="05-lab-2"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="05-lab-2"] svg .b5b-dia{fill:var(--muted);font-size:12px}
+[id="05-lab-2"] svg .b5b-grid{stroke:var(--grid);stroke-width:1}
+[id="05-lab-2"] svg .b5b-ses{fill:var(--c-apl-s);stroke:var(--c-apl);stroke-width:1.5}
+[id="05-lab-2"] svg .b5b-ses.fut{opacity:.3}
+[id="05-lab-2"] svg .b5b-sl{fill:var(--ink);font-size:12px;font-weight:700}
+[id="05-lab-2"] svg .b5b-pt{fill:var(--card);stroke:var(--c-apl);stroke-width:2}
+[id="05-lab-2"] svg .b5b-pt.hecho{fill:var(--c-apl)}
+[id="05-lab-2"] svg .b5b-pt.act{fill:var(--warm);stroke:var(--warm);r:8}
+[id="05-lab-2"] svg .b5b-bar{fill:var(--accent)}
+[id="05-lab-2"] svg .b5b-bar.metodo{fill:var(--warm)}
+[id="05-lab-2"] svg .b5b-bar.metodo.igual{fill:var(--good)}
+[id="05-lab-2"] svg .b5b-bl{fill:var(--ink);font-size:12px}
+[id="05-lab-2"] svg .b5b-bv{fill:var(--ink);font:600 12px var(--f-mono)}
+[id="05-lab-2"] .b5b-pre{margin:0;padding:8px 10px;border-radius:8px;background:var(--paper);border:1px solid var(--line);font:500 .74rem/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+</style>
+<div class="opciones">
+  <label>Cómo calcular el consumo de bajada
+    <select id="b5b-met">
+      <option value="ok">Correcto: último contador de cada sesión, con gigawords</option>
+      <option value="suma">Sumar todos los registros</option>
+      <option value="sin">Ignorar los gigawords</option>
+    </select></label>
+</div>
+<div class="btns">
+  <button type="button" id="b5b-ant">◀ Registro anterior</button>
+  <button type="button" id="b5b-sig" class="primary">Registro siguiente ▶</button>
+  <button type="button" id="b5b-fin">Ir al final de la semana</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b5b-svg" viewBox="0 0 640 250" role="img" aria-label="Semana de la casa 14: tres sesiones como barras sobre los días, los registros como puntos, y abajo dos barras que comparan el consumo real con el que da el método elegido"></svg></div>
+<pre class="b5b-pre" id="b5b-reg" tabindex="0" aria-label="Contenido del registro actual"></pre>
+<div class="readout texto" id="b5b-out" aria-live="polite"></div></div></section>
+<section><h2>De dónde saca RADIUS los datos</h2><div class="prose"><p>RADIUS responde rápido porque no piensa: busca una ficha y la copia en atributos. La ficha vive en una <b>base de suscriptores</b> (<i>subscriber database</i>), normalmente una base de datos relacional o un directorio, con una fila por cliente: su identidad de red (la línea o el usuario PPPoE), su plan, su estado (activo, suspendido, dado de baja) y, si tiene, su dirección fija.</p><p>Esa base no la llena RADIUS ni el BNG: la llenan los sistemas del negocio. El <b>BSS</b> (<i>Business Support Systems</i>, sistemas de soporte al negocio), donde están la venta, el catálogo de planes, la facturación y la cobranza, decide qué plan tiene Lucía y si está al día. Un sistema intermedio, que en este curso se llama <b>servicio de órdenes</b> y que muchos operadores llaman orquestador o sistema de aprovisionamiento, traduce cada decisión del negocio en un cambio en la ficha: «la cuenta 48211 pasa a mora» se vuelve «el perfil de la línea <code>0/5/3:1</code> es <code>SUSPENDIDO</code>».</p></div><figure class="fig fig-arquitectura" id="05-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 500" style="min-width:780px" role="img" aria-label="De la venta al atributo y del registro al reporte. Tres franjas: sistemas del negocio, sistemas de AAA y red. El BSS, con venta, facturación y cobranza, manda sus decisiones al servicio de órdenes, que escribe en la base de suscriptores. radius-1 y radius-2 leen esa misma base. BNG-NORTE-1 y BNG-NORTE-2 les preguntan por el puerto 1812 y les mandan la contabilidad por el 1813. Los dos BNG hablan con los dos servidores. Abajo, los servidores RADIUS pasan los registros de contabilidad a un almacén del que leen atención, legal y finanzas o producto">
+  <defs>
+    <marker id="b55-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+    <marker id="b55-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+  </defs>
+  <rect x="10" y="10" width="290" height="480" rx="12" class="d-sis"/>
+  <text x="24" y="34" class="t t-xs t-b k-sis">SISTEMAS DEL NEGOCIO</text>
+  <rect x="310" y="10" width="300" height="480" rx="12" class="d-sis"/>
+  <text x="324" y="34" class="t t-xs t-b k-sis">SISTEMAS DE AAA</text>
+  <rect x="620" y="10" width="330" height="480" rx="12" class="d-oper"/>
+  <text x="634" y="34" class="t t-xs t-b k-oper">RED</text>
+
+  
+  <rect x="30" y="54" width="250" height="84" rx="10" class="caja"/>
+  <text x="155" y="78" text-anchor="middle" class="t t-b">BSS</text>
+  <text x="155" y="98" text-anchor="middle" class="t t-s">venta · catálogo de planes</text>
+  <text x="155" y="116" text-anchor="middle" class="t t-s">facturación · cobranza</text>
+  <line x1="155" y1="138" x2="155" y2="180" class="ln" style="stroke-width:2" marker-end="url(#b55-fl)"/>
+  <text x="165" y="164" class="t t-s t-m">«la cuenta pasa a mora»</text>
+  
+  <rect x="30" y="184" width="250" height="56" rx="10" class="caja"/>
+  <text x="155" y="208" text-anchor="middle" class="t t-b">Servicio de órdenes</text>
+  <text x="155" y="226" text-anchor="middle" class="t t-s t-m">traduce negocio a ficha</text>
+  <line x1="280" y1="212" x2="328" y2="212" class="ln" style="stroke-width:2" marker-end="url(#b55-fl)"/>
+  
+  <rect x="332" y="184" width="256" height="56" rx="10" class="caja"/>
+  <text x="460" y="208" text-anchor="middle" class="t t-b">Base de suscriptores</text>
+  <text x="460" y="226" text-anchor="middle" class="t t-s t-m">línea · plan · estado · IP fija</text>
+  
+  <rect x="420" y="54" width="168" height="44" rx="10" class="c-apl"/><text x="504" y="81" text-anchor="middle" class="t t-b">radius-1</text>
+  <rect x="420" y="124" width="168" height="44" rx="10" class="c-apl"/><text x="504" y="151" text-anchor="middle" class="t t-b">radius-2</text>
+  <path d="M370 182V76H416" class="ln" style="stroke-width:2;fill:none" marker-end="url(#b55-fl)"/>
+  <path d="M370 146H416" class="ln" style="stroke-width:2;fill:none" marker-end="url(#b55-fl)"/>
+  <text x="362" y="120" text-anchor="end" class="t t-s t-m">leen</text>
+  
+  <rect x="740" y="54" width="190" height="50" rx="10" class="c-red"/><text x="835" y="84" text-anchor="middle" class="t t-b">BNG-NORTE-1</text>
+  <rect x="740" y="124" width="190" height="50" rx="10" class="c-red"/><text x="835" y="154" text-anchor="middle" class="t t-b">BNG-NORTE-2</text>
+  <line x1="738" y1="78" x2="592" y2="76" class="ln s-apl" style="stroke-width:2" marker-end="url(#b55-fl-apl)" marker-start="url(#b55-fl-apl)"/>
+  <line x1="738" y1="150" x2="592" y2="146" class="ln s-apl" style="stroke-width:2" marker-end="url(#b55-fl-apl)" marker-start="url(#b55-fl-apl)"/>
+  <line x1="738" y1="92" x2="592" y2="136" class="ln s-apl" style="stroke-width:2" marker-end="url(#b55-fl-apl)" marker-start="url(#b55-fl-apl)"/>
+  <line x1="738" y1="136" x2="592" y2="88" class="ln s-apl" style="stroke-width:2" marker-end="url(#b55-fl-apl)" marker-start="url(#b55-fl-apl)"/>
+  <text x="640" y="64" class="t t-s t-mono k-apl">1812 · 1813</text>
+  <text x="835" y="200" text-anchor="middle" class="t t-s t-m">cada uno toma los clientes</text>
+  <text x="835" y="216" text-anchor="middle" class="t t-s t-m">del otro si cae</text>
+  <text x="835" y="260" text-anchor="middle" class="t t-s">unas veinte OLT</text>
+  <text x="835" y="276" text-anchor="middle" class="t t-s">Las Acacias y otros barrios</text>
+
+  
+  <path d="M588 86H602V348H592" class="ln ln-d s-apl" style="stroke-width:2;fill:none" marker-end="url(#b55-fl-apl)"/>
+  <path d="M588 156H602" class="ln ln-d s-apl" style="stroke-width:2;fill:none"/>
+  <text x="594" y="298" text-anchor="end" class="t t-s k-apl">contabilidad</text>
+  <rect x="332" y="320" width="256" height="56" rx="10" class="caja"/>
+  <text x="460" y="344" text-anchor="middle" class="t t-b">Almacén de registros</text>
+  <text x="460" y="362" text-anchor="middle" class="t t-s t-m">Start, Interim, Stop</text>
+  
+
+  
+  <g class="t t-s">
+    <rect x="30" y="294" width="250" height="44" rx="8" class="caja"/><text x="44" y="314" class="t-b">Atención</text><text x="44" y="330" class="t-m">las sesiones de un cliente</text>
+    <rect x="30" y="350" width="250" height="44" rx="8" class="caja"/><text x="44" y="370" class="t-b">Legal</text><text x="44" y="386" class="t-m">quién tenía una dirección</text>
+    <rect x="30" y="406" width="250" height="44" rx="8" class="caja"/><text x="44" y="426" class="t-b">Finanzas y producto</text><text x="44" y="442" class="t-m">consumo por plan</text>
+  </g>
+  <line x1="330" y1="340" x2="284" y2="318" class="ln ln-d" marker-end="url(#b55-fl)"/>
+  <line x1="330" y1="350" x2="284" y2="372" class="ln ln-d" marker-end="url(#b55-fl)"/>
+  <line x1="330" y1="362" x2="284" y2="426" class="ln ln-d" marker-end="url(#b55-fl)"/>
+  <text x="460" y="440" text-anchor="middle" class="t t-s t-m">Flechas llenas: órdenes y preguntas.</text>
+  <text x="460" y="458" text-anchor="middle" class="t t-s t-m">Punteadas: datos que vuelven.</text>
+</svg></div><figcaption><b>De la venta al atributo, y del registro al reporte.</b> Tres franjas, de izquierda a derecha: sistemas del negocio, sistemas de AAA y red. En el negocio, el BSS con la venta, la facturación y la cobranza; una flecha lleva sus decisiones al servicio de órdenes, que escribe en la base de suscriptores. En el centro, <code>radius-1</code> y <code>radius-2</code> leen esa base, la misma para los dos. A la derecha, <code>BNG-NORTE-1</code> y <code>BNG-NORTE-2</code>: cada uno habla con los dos servidores, les pregunta por el puerto 1812 y les manda la contabilidad por el 1813. Abajo, el camino de vuelta: los servidores RADIUS pasan los registros de contabilidad a un almacén, del que leen atención (sesiones de un cliente), legal (quién tenía una dirección a una hora) y finanzas o producto (consumo por plan). Las flechas de arriba son órdenes; las de abajo, datos.</figcaption></figure><div class="prose"><p>De esa arquitectura salen dos consecuencias que conviene repetir a cualquiera que atienda reclamos.</p><p><b>El BNG hace lo que dice la ficha.</b> Si un cliente pagó y sigue suspendido, el BNG casi nunca es el culpable: el pago no llegó a la base, o llegó y nadie le avisó al BNG. Lo primero que se mira es la ficha, no el equipo.</p><p><b>RADIUS no debería depender del BSS en el momento de la pregunta.</b> Si cada Access-Request tuviera que consultar al sistema de facturación, una lentitud de facturación dejaría sin Internet a quien se conecte en ese momento. Por eso la base de suscriptores es una copia propia, rápida y duplicada, que el servicio de órdenes mantiene al día. La forma de esa ficha y del servicio que la alimenta es tema de <a href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG</a>; el BSS en sí, del curso de <a href="https://aaramirez.github.io/bss/temario.html" target="_blank" rel="noopener">BSS</a>, y el mapa de todos estos sistemas y cómo se conectan, de <a href="https://aaramirez.github.io/arquitectura-de-sistemas-telco/temario.html" target="_blank" rel="noopener">Arquitectura de los sistemas de un telco</a>.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región migró de sistema de facturación en un fin de semana. El traductor que escribía la base de RADIUS no tenía equivalente para un plan promocional antiguo, y el lunes cada cliente con ese plan que se reconectaba recibía un perfil que no existía en el BNG; el equipo le aplicaba su perfil por defecto, de pocos megabits. El diagnóstico tardó porque la luz, la sesión y la dirección estaban bien: solo el nombre del perfil, en la pantalla de la sesión, delataba el problema. La lección que quedó: probar cada plan del catálogo contra cada marca de BNG antes de cualquier migración, y vigilar cuántas sesiones abren con el perfil por defecto.</p></div></section>
+<section><h2>Servidores RADIUS del mercado</h2><div class="prose"><p>El servidor RADIUS no es un equipo de red: es software, y hay de todos los tamaños. Algunos ejemplos públicos del mercado:</p><ul><li><b>FreeRADIUS</b>, de código abierto, el más usado del mundo según su propio proyecto. Corre en Linux, lee la ficha del cliente de una base de datos <b>SQL</b> (<i>Structured Query Language</i>, lenguaje de consulta estructurado, el de las bases relacionales), de un directorio o de archivos, y trae los diccionarios de cientos de fabricantes. Muchos operadores medianos y grandes lo usan detrás de su propio software.</li><li><b>Interfaces sobre FreeRADIUS</b>, como daloRADIUS u OpenWISP RADIUS, que agregan pantallas web para cargar clientes y planes.</li><li><b>Servidores comerciales</b>, como Radiator, y las plataformas de gestión de suscriptores que venden los grandes fabricantes de redes, que suman a RADIUS la base de clientes, las reglas de políticas y la conexión con el BSS.</li><li><b>El servidor que trae el propio equipo</b>, como el gestor de usuarios de algunos routers, pensado para operadores muy chicos.</li></ul><p>Todos hablan el mismo protocolo; lo que decide es cuántas preguntas por segundo aguanta cuando vuelve la luz, cómo se duplica, cómo se conecta con el negocio y quién lo mantiene de madrugada. Montar un FreeRADIUS paso a paso está en <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>; escribir la lógica que lo alimenta, en <a href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG</a>.</p></div><div class="ml"><b>En la práctica</b><p>La pantalla de la sesión en el BNG muestra lo que RADIUS respondió: dirección, perfil y desde cuándo está conectado. Tres lecturas resuelven la mayoría de los casos. Si el perfil es <code>SUSPENDIDO</code>, el problema es de cobranza o de un pago que no llegó, no de la red. Si el perfil es el que no corresponde al plan vendido, el problema está en la ficha o en la traducción a la marca de BNG. Y si no hay sesión, hay que buscar el Access-Reject en el registro del servidor y leer el motivo antes de mandar a nadie a la casa.</p></div><div class="prose"><p>La idea del capítulo cabe en una frase: <b>el BNG no decide solo: pregunta a RADIUS, y la respuesta trae el plan escrito en atributos.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>En IPoE no hay usuario ni clave. ¿Qué pone el BNG en el User-Name del Access-Request de Lucía?</summary><p>El identificador del circuito que agregó la OLT en la opción 82, <code>OLT-NORTE-1 xpon 0/5/3:1</code>, con una clave fija que es igual para todas las sesiones IPoE. La identidad real es la línea.</p></details><details><summary>¿Por qué a un cliente moroso conviene responderle con un Access-Accept y no con un Access-Reject?</summary><p>Porque con el rechazo no tendría sesión ni dirección, no podría llegar al portal de pago y vería lo mismo que una avería. Con un Accept con el perfil <code>SUSPENDIDO</code> entra, pero solo al portal.</p></details><details><summary>¿Por qué la mayoría de los operadores manda el nombre del perfil (<code>PLAN-200</code>) y no las velocidades?</summary><p>Porque así la definición del plan vive en el BNG y se cambia una vez para todos los clientes, en lugar de cambiar la ficha de cada uno. A cambio, el perfil tiene que existir en cada BNG.</p></details><details><summary>Un aviso intermedio dice <code>Acct-Output-Octets = 3000000000</code> y el siguiente, 15 minutos después, <code>3500000000</code>, con los gigawords en 0. ¿Cuánto bajó la casa en esos 15 minutos y cuánto en total?</summary><p>En esos 15 minutos, 500 millones de bytes (0,5 GB), porque los contadores son acumulados. En total, desde el inicio de la sesión, 3,5 GB: el último valor.</p></details><details><summary>¿Qué problema trae comprar una segunda marca de BNG, desde el punto de vista de RADIUS?</summary><p>Que cada marca pide el plan, la redirección y otras cosas con sus propios atributos de fabricante. El servidor tiene que traducir la misma ficha a dos idiomas, mantener perfiles equivalentes en las dos marcas y resolver lo que una hace con atributos y la otra no.</p></details><details><summary>¿Para qué sirve el Accounting-On que manda un BNG al arrancar?</summary><p>Para avisar que todas las sesiones que el servidor tenía abiertas de ese BNG terminaron. Si se reinició de golpe no alcanzó a mandar los Stop, y sin ese aviso el servidor las creería abiertas.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Cómo protege RADIUS la clave del usuario y la integridad de las respuestas con el secreto compartido, y qué es el ataque Blast-RADIUS de 2024?<small>Pista: busca «Blast-RADIUS Message-Authenticator».</small></li><li>¿Qué otros contadores de la red, como los de las interfaces que lee el monitoreo por SNMP, tienen el mismo problema de dar la vuelta, y cómo lo resolvieron?<small>Pista: busca «ifHCInOctets contadores de 64 bits».</small></li><li>¿Qué es un realm, como el <code>@fibraejemplo</code> de un usuario PPPoE, y cómo lo usan los servidores proxy RADIUS para mandar el pedido a otro operador?<small>Pista: busca «RADIUS realm proxy mayorista».</small></li><li>¿Qué diferencia hay entre una base de datos relacional y un directorio LDAP, y por qué los servidores RADIUS suelen leer de una o de otro?<small>Pista: busca «LDAP vs SQL autenticación».</small></li><li>¿Qué ley de tu país obliga a un operador a guardar registros de conexión, y por cuánto tiempo?<small>Pista: busca «retención de datos de tráfico» y el nombre de tu regulador.</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA: el protocolo a fondo, del paquete a RadSec <small>curso</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc2866" target="_blank" rel="noopener">RFC 2866: RADIUS Accounting (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc2869" target="_blank" rel="noopener">RFC 2869: extensiones de RADIUS, con los gigawords y el intervalo de avisos (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc4679" target="_blank" rel="noopener">RFC 4679: atributos de fabricante del DSL Forum, con la identificación de línea (inglés) <small>norma</small></a><a class="vid" href="https://github.com/FreeRADIUS/freeradius-server/tree/v3.2.x/share" target="_blank" rel="noopener">Diccionarios de FreeRADIUS en GitHub (inglés) <small>referencia</small></a><a class="vid" href="https://www.iana.org/assignments/radius-types" target="_blank" rel="noopener">Registro de tipos de RADIUS de la IANA (inglés) <small>referencia</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const R=document.querySelector('[id="05-lab-1"]')||document;
+  const C=[
+    {n:'Casa 14',req:'User-Name = "OLT-NORTE-1 xpon 0/5/3:1"\nUser-Password = (clave fija IPoE)\nNAS-Identifier = "BNG-NORTE-1"\nNAS-Port-Id = "lag-1:2010.1301"\nADSL-Agent-Remote-Id = "EJMP0001A2B3"',
+     base:[['Cliente','Lucía Paredes'],['Línea','0/5/3:1 · ONT EJMP0001A2B3'],['Plan','200 Mbps'],['Estado','activa · al día'],['Pool de direcciones','ACACIAS-CGN']],
+     ok:'p200',pool:'ACACIAS-CGN',cli:'48211',
+     why:{p200:'Así lo haría un servidor bien configurado: la línea existe, está al día y su plan es de 200.',
+          p500:'Le regalaste 300 Mbps. Lucía paga 200: el BNG obedece y la deja a 500. Nadie lo nota hasta que alguien audita los perfiles.',
+          susp:'Lucía está al día. La mandaste al portal de pago sin motivo: va a llamar enojada, y con razón.',
+          rej:'Lucía es clienta y está al día. Sin sesión ni dirección, ve lo mismo que una fibra cortada: llamada a soporte y quizás un técnico a la casa por nada.'}},
+    {n:'Casa 37',req:'User-Name = "OLT-NORTE-1 xpon 0/5/2:5"\nUser-Password = (clave fija IPoE)\nNAS-Identifier = "BNG-NORTE-1"\nNAS-Port-Id = "lag-1:2010.1205"\nADSL-Agent-Remote-Id = "EJMP0002C7D1"',
+     base:[['Cliente','Marcos Ibáñez'],['Línea','0/5/2:5'],['Plan','500 Mbps'],['Estado','suspendido por mora desde ayer'],['Deuda','factura vencida hace 6 días (5 de gracia)']],
+     ok:'susp',pool:'ACACIAS-CGN',cli:'50377',
+     why:{susp:'Así lo haría un servidor bien configurado: entra, tiene dirección y solo llega al portal, donde puede pagar en un minuto.',
+          p500:'Está suspendido: con su plan normal navega gratis. El corte por mora no sirve si RADIUS no lo aplica.',
+          p200:'Está suspendido: navega gratis, aunque a menos velocidad. Ninguna razón de negocio para eso.',
+          rej:'Es el error clásico. Sin sesión no llega al portal, no sabe que debe ni puede pagar desde su casa: llama a reportar una avería o se va a la competencia.'}},
+    {n:'Barrio antiguo (PPPoE)',req:'User-Name = "jgomez@fibraejemplo"\nCHAP-Password = (no coincide con la ficha)\nNAS-Identifier = "BNG-NORTE-1"\nNAS-Port-Id = "lag-2:1820.1107"\nADSL-Agent-Circuit-Id = "OLT-CENTRO-3 xpon 0/1/1:7"',
+     base:[['Cliente','Julio Gómez'],['Usuario','jgomez@fibraejemplo'],['Plan','200 Mbps'],['Estado','activo · al día'],['Clave','la que mandó la ONT no coincide']],
+     ok:'rej',pool:'(el pool de su barrio)',cli:'',
+     why:{rej:'Así lo haría un servidor bien configurado: la clave no coincide, no se abre. Soporte lo verá en el registro del servidor como rechazo por clave y revisará el usuario cargado en la ONT.',
+          p200:'Aceptaste una clave equivocada. Si fuera un vecino con el usuario de Julio, ahora navega a su nombre. La clave existe para esto.',
+          p500:'Aceptaste una clave equivocada y además le diste un plan que no compró.',
+          susp:'Julio está al día; el problema es la clave. Mandarlo al portal de pago lo confunde: va a decir que ya pagó.'}},
+    {n:'Casa 52',req:'User-Name = "OLT-NORTE-1 xpon 0/5/4:12"\nUser-Password = (clave fija IPoE)\nNAS-Identifier = "BNG-NORTE-1"\nNAS-Port-Id = "lag-1:2010.1412"\nADSL-Agent-Remote-Id = "EJMP0003E9F0"',
+     base:[['Cliente','Ana Torres'],['Línea','0/5/4:12'],['Plan','500 Mbps (cambió hoy a las 10:02, desde la app)'],['Estado','activa · al día'],['Pool de direcciones','ACACIAS-CGN']],
+     ok:'p500',pool:'ACACIAS-CGN',cli:'47790',
+     why:{p500:'Así lo haría un servidor bien configurado: la ficha ya dice 500. RADIUS no recuerda lo que contestó ayer: lee la ficha en cada pedido, y la ficha ya cambió.',
+          p200:'Es el plan viejo. La ficha ya dice 500: Ana pagó la subida y sigue a 200. Llamará apenas haga una prueba de velocidad.',
+          susp:'Ana está al día. No hay motivo para el portal.',
+          rej:'Ana es clienta, al día y acaba de comprar más velocidad. Quedarse sin Internet justo después de pagar más es la peor experiencia posible.'}},
+    {n:'Línea 0/5/7:60',req:'User-Name = "OLT-NORTE-1 xpon 0/5/7:60"\nUser-Password = (clave fija IPoE)\nNAS-Identifier = "BNG-NORTE-1"\nNAS-Port-Id = "lag-1:2010.1760"\nADSL-Agent-Remote-Id = "EJMP0009F1C4"',
+     base:[['Cliente','(no hay ninguna ficha para esta línea)'],['Historia','la ONT EJMP0009F1C4 era de una baja de hace dos meses'],['Plan','—'],['Estado','—']],
+     ok:'rej',pool:'ACACIAS-CGN',cli:'',
+     why:{rej:'Así lo haría un servidor bien configurado: una línea que no es de nadie no entra. Además, el rechazo queda registrado: alguien debería ir a retirar esa ONT o revisar por qué la OLT todavía la tiene activa.',
+          p200:'Le diste Internet gratis a alguien que no es cliente. Si nadie mira los registros, puede durar meses.',
+          p500:'Le diste 500 Mbps gratis a alguien que no es cliente.',
+          susp:'No es un moroso: no tiene cuenta que pagar. El portal de pago no le sirve de nada; aquí corresponde rechazar.'}}
+  ];
+  const resp={};
+  function respuesta(c,r){
+    if(r==='rej') return 'Access-Reject\n  Reply-Message = "'+(c.ok==='rej'&&c.n.startsWith('Barrio')?'clave incorrecta':'acceso denegado')+'"';
+    const perfil={p200:'PLAN-200',p500:'PLAN-500',susp:'SUSPENDIDO'}[r];
+    return 'Access-Accept\n  Framed-Pool = "'+c.pool+'"\n  Perfil-Plan = "'+perfil+'"   (el atributo de perfil de la marca del BNG)\n  Acct-Interim-Interval = 900\n  Class = "cli='+(c.cli||'?')+';plan='+perfil.replace('PLAN-','')+'"';
+  }
+  function vive(r){
+    return {rej:'El BNG no abre la sesión: la casa no recibe dirección y su ONT seguirá pidiendo cada pocos segundos.',
+      p200:'El BNG abre la sesión y arma las colas de 200 Mbps.',
+      p500:'El BNG abre la sesión y arma las colas de 500 Mbps.',
+      susp:'El BNG abre la sesión con el perfil SUSPENDIDO: hay dirección, pero toda página lleva al portal de pago.'}[r];
+  }
+  function siguiente(){
+    for(let k=1;k<=C.length;k++){const j=(i+k)%C.length;if(resp[j]===undefined) return '<span>Sigue con el pedido '+(j+1)+': '+C[j].n+'.</span>';}
+    return '';
+  }
+  function resumen(bien){
+    return '<span class="'+(bien===5?'ok':'warn')+'">Respondiste los cinco pedidos: '+bien+' de 5 como lo haría un servidor bien configurado.</span>'+
+      '<span>La regla que sale de los cinco: se acepta toda línea que tiene ficha, con el perfil que dice la ficha hoy (también el moroso, con SUSPENDIDO, para que llegue al portal), y se rechaza solo lo que no debe entrar: una clave equivocada o una línea que no es de nadie.</span>'+
+      (bien<5?'<span>Puedes volver a cualquier pedido con su botón y cambiar tu respuesta.</span>':'');
+  }
+  let i=0;
+  const cont=$('#b5a-casas');
+  C.forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.textContent=(k+1)+'. '+c.n;b.addEventListener('click',()=>{i=k;mostrar();});cont.appendChild(b);});
+  R.querySelectorAll('#b5a-res button').forEach(b=>b.addEventListener('click',()=>{resp[i]=b.dataset.r;mostrar();}));
+  function mostrar(){
+    const c=C[i],r=resp[i];
+    cont.querySelectorAll('button').forEach((b,k)=>{b.setAttribute('aria-pressed',k===i?'true':'false');b.classList.toggle('ok',resp[k]!==undefined&&resp[k]===C[k].ok);b.classList.toggle('mal',resp[k]!==undefined&&resp[k]!==C[k].ok);});
+    $('#b5a-req').textContent=c.req;
+    $('#b5a-base').innerHTML=c.base.map(f=>'<li><b>'+f[0]+':</b> '+f[1]+'</li>').join('');
+    R.querySelectorAll('#b5a-res button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r?'true':'false'));
+    const hechas=Object.keys(resp).length, bien=Object.keys(resp).filter(k=>resp[k]===C[k].ok).length;
+    const marcador='<span>Llevas '+hechas+' de 5 respondidas · '+bien+' como lo haría un servidor bien configurado.</span>';
+    if(r===undefined){
+      $('#b5a-resp').textContent='(todavía no respondiste)';
+      $('#b5a-out').innerHTML='<span class="big">'+c.n+': ¿qué le contestas al BNG?</span><span>Compara lo que llega con la ficha. Recuerda que el BNG no discute: aplica lo que respondas.</span>'+marcador;
+      return;
+    }
+    $('#b5a-resp').textContent=respuesta(c,r);
+    const bienEsta=r===c.ok;
+    $('#b5a-out').innerHTML='<span class="'+(bienEsta?'ok':'warn')+'">'+(bienEsta?'Bien respondido':'Así no')+' · '+c.n+'</span><span>'+vive(r)+'</span><span>'+c.why[r]+'</span>'+marcador+(hechas===5?resumen(bien):siguiente());
+  }
+  mostrar();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const NS='http://www.w3.org/2000/svg', W=2**32;
+  const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  // h: horas desde el lunes 00:00; bajada y subida en GB acumulados de la sesión
+  const REG=[
+    {s:'A',t:'Start',h:7+58/60,d:0,u:0},
+    {s:'A',t:'Interim-Update',h:8+13/60,d:0.4,u:0.1},
+    {s:'A',t:'Interim-Update',h:24+21+43/60,d:22.9,u:3.1},
+    {s:'A',t:'Stop',h:48+14+3/60,d:38.6,u:5.2,c:'Lost-Carrier',e:'la casa dejó de responder: un corte de luz en el barrio'},
+    {s:'B',t:'Start',h:48+14+5/60,d:0,u:0},
+    {s:'B',t:'Interim-Update',h:72+20+50/60,d:30.2,u:3.9},
+    {s:'B',t:'Stop',h:96+20+30/60,d:61.3,u:7.9,c:'Admin-Reset',e:'el operador cerró la sesión a propósito para aplicar el plan nuevo (capítulo 6)'},
+    {s:'C',t:'Start',h:96+20+31/60,d:0,u:0},
+    {s:'C',t:'Interim-Update',h:120+22+16/60,d:24.8,u:3.3},
+    {s:'C',t:'Interim-Update',h:144+23+46/60,d:47.5,u:6.1}
+  ];
+  const ID={A:'BNG-NORTE-1:0003a7f2',B:'BNG-NORTE-1:0003b104',C:'BNG-NORTE-1:0003b9e0'};
+  const PLAN={A:'200',B:'200',C:'500'};
+  const ini={};REG.forEach(r=>{if(r.t==='Start')ini[r.s]=r.h;});
+  let k=0;
+  const partes=gb=>{const b=Math.round(gb*1e9);const g=Math.floor(b/W);return {g:g,o:b-g*W,b:b};};
+  const hora=h=>{const d=Math.floor(h/24),m=Math.round((h-d*24)*60);return DIAS[d]+' '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+  const gbs=x=>x.toLocaleString('es',{minimumFractionDigits:1,maximumFractionDigits:2})+' GB';
+  function totales(hasta){
+    const ult={};let suma=0,sin=0;
+    for(let j=0;j<=hasta;j++){const r=REG[j];ult[r.s]=r;suma+=r.d;}
+    let real=0;Object.values(ult).forEach(r=>{real+=r.d;sin+=partes(r.d).o/1e9;});
+    return {real:real,suma:suma,sin:sin};
+  }
+  function x(h){return 40+h/168*580;}
+  function dibujar(){
+    const met=$('#b5b-met').value,T=totales(k);
+    let s='';
+    for(let d=0;d<=7;d++){s+='<line x1="'+x(d*24)+'" y1="16" x2="'+x(d*24)+'" y2="118" class="b5b-grid"/>';if(d<7)s+='<text x="'+(x(d*24+12))+'" y="30" text-anchor="middle" class="b5b-dia">'+DIAS[d]+'</text>';}
+    ['A','B','C'].forEach(id=>{
+      const rs=REG.filter(r=>r.s===id),a=rs[0].h,b=rs[rs.length-1].h,fin=rs[rs.length-1].t==='Stop'?b:168;
+      const vista=REG.indexOf(rs[0])<=k;
+      s+='<rect x="'+x(a)+'" y="48" width="'+Math.max(4,x(fin)-x(a))+'" height="34" rx="6" class="b5b-ses'+(vista?'':' fut')+'"/>';
+      s+='<text x="'+((x(a)+x(fin))/2)+'" y="70" text-anchor="middle" class="b5b-sl">sesión '+id+' · plan '+PLAN[id]+'</text>';
+    });
+    const CY={'Start':85,'Interim-Update':100,'Stop':115};
+    REG.forEach((r,j)=>{s+='<circle cx="'+x(r.h)+'" cy="'+CY[r.t]+'" r="6" class="b5b-pt'+(j<k?' hecho':'')+(j===k?' act':'')+'"/>';});
+    s+='<text x="40" y="122" class="b5b-dia" dy="12">Puntos: inicio arriba, avisos en el medio, fin abajo. El BNG mandó un aviso cada 15 minutos.</text>';
+    const mv={ok:T.real,suma:T.suma,sin:T.sin}[met],max=Math.max(T.real,mv,1),L=430;
+    s+='<text x="40" y="170" class="b5b-bl">Real</text><rect x="150" y="158" width="'+(T.real/max*L)+'" height="18" rx="3" class="b5b-bar"/><text x="'+(156+T.real/max*L)+'" y="172" class="b5b-bv">'+gbs(T.real)+'</text>';
+    s+='<text x="40" y="206" class="b5b-bl">Tu método</text><rect x="150" y="194" width="'+(mv/max*L)+'" height="18" rx="3" class="b5b-bar metodo'+(met==='ok'?' igual':'')+'"/><text x="'+Math.min(156+mv/max*L,560)+'" y="208" class="b5b-bv">'+gbs(mv)+'</text>';
+    s+='<text x="40" y="240" class="b5b-dia">Bajada acumulada de la semana hasta el registro marcado.</text>';
+    $('#b5b-svg').innerHTML=s;
+    return {T:T,mv:mv,met:met};
+  }
+  function mostrar(){
+    k=Math.max(0,Math.min(k,REG.length-1));
+    const r=REG[k],d=partes(r.d),u=partes(r.u),{T,mv,met}=dibujar();
+    let txt='Accounting-Request   BNG-NORTE-1 → radius-1:1813\n  Acct-Status-Type      = '+r.t+'\n  Acct-Session-Id       = "'+ID[r.s]+'"\n  Event-Timestamp       = '+hora(r.h)+'\n  Framed-IP-Address     = 100.64.12.37\n  NAS-Port-Id           = "lag-1:2010.1301"';
+    if(r.t!=='Start'){
+      txt+='\n  Acct-Session-Time     = '+Math.round((r.h-ini[r.s])*3600)+'\n  Acct-Output-Octets    = '+d.o+'\n  Acct-Output-Gigawords = '+d.g+'\n  Acct-Input-Octets     = '+u.o+'\n  Acct-Input-Gigawords  = '+u.g;
+    }
+    if(r.c) txt+='\n  Acct-Terminate-Cause  = '+r.c;
+    txt+='\n  Class                 = "cli=48211;plan='+PLAN[r.s]+'"';
+    $('#b5b-reg').textContent=txt;
+    let exp;
+    if(r.t==='Start') exp='Empieza la sesión '+r.s+'. Todavía no hay bytes: los contadores arrancan en cero y el identificador '+ID[r.s]+' acompañará a todos sus registros.';
+    else exp='Bajada de la sesión '+r.s+' hasta aquí: '+d.g+' vueltas × 4 294 967 296 + '+d.o.toLocaleString('es')+' = '+gbs(r.d)+'. Subida: '+gbs(r.u)+'.'+(r.c?' Motivo de cierre: '+r.c+', '+r.e+'.':' Es un acumulado desde el inicio, no lo de los últimos 15 minutos.');
+    const dif=mv-T.real;
+    const metTxt={ok:'Con el método correcto, tu cifra coincide con la real.',
+      suma:'Sumando todos los registros cuentas varias veces lo mismo: cada aviso ya incluye a los anteriores. Llevas '+gbs(dif)+' de más, y con todos los avisos reales (uno cada 15 minutos) el error sería enorme.',
+      sin:'Ignorando los gigawords solo ves lo que sobra después de la última vuelta del contador. Te faltan '+gbs(-dif)+'.'}[met];
+    $('#b5b-out').innerHTML='<span class="big">Registro '+(k+1)+' de '+REG.length+' · '+r.t+' · sesión '+r.s+' · '+hora(r.h)+'</span><span>'+exp+'</span><span class="'+(met==='ok'?'ok':'warn')+'">'+metTxt+'</span>'+(k===REG.length-1?'<span>Fin de la semana: la casa 14 bajó '+gbs(T.real)+' en tres sesiones. La sesión C sigue abierta: su último aviso es lo mejor que hay.</span>':'');
+    $('#b5b-ant').disabled=k===0;$('#b5b-sig').disabled=k===REG.length-1;
+  }
+  $('#b5b-sig').addEventListener('click',()=>{k++;mostrar();});
+  $('#b5b-ant').addEventListener('click',()=>{k--;mostrar();});
+  $('#b5b-fin').addEventListener('click',()=>{k=REG.length-1;mostrar();});
+  $('#b5b-met').addEventListener('change',mostrar);
+  mostrar();
+})();
+</script>
+</body>
+</html>

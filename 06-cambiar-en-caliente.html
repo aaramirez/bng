@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cambiar en caliente · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="cambiar-en-caliente">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 11</span><h1>Cambiar en caliente: CoA, corte, portal de pago y reconexión</h1><p class="lede">Un cliente sube de plan, otro deja de pagar, un tercero paga a medianoche. En los tres casos la sesión ya está abierta y nadie va a reiniciar nada. Este capítulo muestra cómo se le da una orden nueva a una sesión viva, cuándo hay que cerrarla y cómo funciona el portal de pago desde el BNG.</p></header>
+<section><div class="prose"><p>Viernes, 20:30. Lucía Paredes está en una videollamada con su hermana cuando decide, por fin, subir su plan de 200 a 500 Mbps. Lo hace desde la aplicación de Fibra Ejemplo, en el celular, sin cortar la llamada. Aprieta «Confirmar». La aplicación dice «¡Listo! Ya tienes 500 Mbps». Y la videollamada se congela.</p><p>Un minuto después vuelve todo, y la prueba de velocidad marca 500. Lucía queda contenta con la velocidad, pero no con el corte. El lunes, su vecina de la casa 52, Ana Torres, hace lo mismo y no nota nada: ni un congelamiento, ni un segundo sin Internet.</p><p>La diferencia es el tema de este capítulo. Con Lucía, el cambio llegó como un cierre de sesión; con su vecina, como una orden que cambió la sesión abierta sin tocarla. Las mismas dos herramientas sirven para suspender a quien no pagó y reconectarlo cuando paga.</p></div><div class="analogia"><b>Imagínalo así</b><p>Vuelve a la caseta de la urbanización. Hasta ahora, la caseta llamaba a la administración cuando llegaba un auto. Pero a veces es la administración la que necesita llamar a la caseta: «al auto de la casa 14, que ya está adentro, cámbiale el pase verde por uno dorado». El guardia busca el auto, le cambia el pase sin hacerlo salir y confirma: «hecho». Si no encuentra el auto o no tiene pases dorados, contesta «no pude», y la administración decide otra cosa: pedirle al guardia que haga salir al auto para que vuelva a entrar, y esta vez reciba el pase nuevo en la puerta.</p></div></section>
+<section><h2>CoA: la orden que cambia una sesión abierta</h2><div class="prose"><p>En el capítulo 5, el <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo por el que entra a Internet cada casa del barrio, le pregunta a <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios por marcación), el sistema que guarda la ficha de cada cliente, solo cuando abre una sesión. Si el plan cambia con la sesión abierta, nadie pregunta nada.</p><p>Para eso existe <b>CoA</b> (<i>Change of Authorization</i>, cambio de autorización), definido en la <b><a href="https://www.rfc-editor.org/rfc/rfc5176" target="_blank" rel="noopener">RFC 5176</a></b>. Con CoA la conversación se invierte: otro sistema le habla al BNG sin que el BNG haya preguntado, y le dice «a esta sesión, cámbiale estas condiciones». La norma usa nombres propios para los dos lados: el que manda la orden es el <b>cliente de autorización dinámica</b> (<i>Dynamic Authorization Client</i>, DAC) y el BNG, que la recibe, es el <b>servidor de autorización dinámica</b> (<i>Dynamic Authorization Server</i>, DAS). Los papeles quedan al revés que en la autenticación: aquí el BNG es el que escucha, en el puerto 3799 de <b>UDP</b> (<i>User Datagram Protocol</i>, protocolo de datagramas de usuario), el transporte sin saludo previo.</p><p>El mensaje se llama <b>CoA-Request</b> (pedido de cambio de autorización) y tiene dos partes:</p><ul><li><b>A quién</b>: los atributos que identifican la sesión. Lo más seguro es <code>Acct-Session-Id</code>, el identificador que el BNG mandó en el Start; también se usan el <code>User-Name</code>, el <code>NAS-Port-Id</code> o la <code>Framed-IP-Address</code>. La sesión tiene que quedar identificada sin ambigüedad: una y solo una.</li><li><b>Qué cambiar</b>: los atributos nuevos, los mismos que vendrían en un Access-Accept. Para subir a Lucía, <code>Perfil-Plan = "PLAN-500"</code>, el atributo de perfil de la marca del BNG (capítulo 5).</li></ul><p>El BNG busca la sesión, aplica el cambio y contesta con uno de dos mensajes. <b>CoA-ACK</b> (confirmación): «hecho». <b>CoA-NAK</b> (rechazo): «no pude», casi siempre con un atributo <code>Error-Cause</code> que dice por qué. Los motivos que más aparecen en la operación:</p><div class="tbl"><table><thead><tr><th>Código</th><th>Nombre en la norma</th><th>Qué quiere decir en la práctica</th></tr></thead><tbody><tr><td>503</td><td><i>Session Context Not Found</i></td><td>No hay ninguna sesión con esos datos: el cliente se desconectó, o la orden fue al BNG equivocado.</td></tr><tr><td>401</td><td><i>Unsupported Attribute</i></td><td>El BNG no sabe cambiar ese atributo en caliente.</td></tr><tr><td>407</td><td><i>Invalid Attribute Value</i></td><td>El valor no sirve, por ejemplo un perfil que no existe en ese BNG.</td></tr><tr><td>404</td><td><i>Invalid Request</i></td><td>Al pedido le falta algo o está mal armado.</td></tr><tr><td>506</td><td><i>Resources Unavailable</i></td><td>El BNG está demasiado ocupado para atenderlo ahora.</td></tr></tbody></table></div></div><figure class="fig fig-flujo" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 980 560" style="min-width:780px" role="img" aria-label="Flujo de un cambio de plan con CoA y su plan B. El servicio de órdenes manda un CoA-Request al puerto 3799 de BNG-NORTE-1 con el identificador de la sesión de Lucía y el perfil PLAN-500; el BNG cambia las colas sin mandarle nada a la casa, que solo nota más velocidad, y contesta CoA-ACK. Debajo, el camino del rechazo: CoA-NAK con Error-Cause 401, un Disconnect-Request, un Disconnect-ACK, y la casa pierde la sesión hasta abrir otra con el plan nuevo">
+  <defs>
+    <marker id="b61-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b61-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b61-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  <rect x="50" y="14" width="200" height="52" rx="10" class="d-sis"/>
+  <text x="150" y="37" text-anchor="middle" class="t t-b k-sis">Servicio de órdenes</text><text x="150" y="55" text-anchor="middle" class="t t-s">manda la orden (DAC)</text>
+  <rect x="370" y="14" width="180" height="52" rx="10" class="c-red"/>
+  <text x="460" y="37" text-anchor="middle" class="t t-b">BNG-NORTE-1</text><text x="460" y="55" text-anchor="middle" class="t t-s">escucha en 3799 (DAS)</text>
+  <rect x="640" y="14" width="160" height="52" rx="10" class="caja"/>
+  <text x="720" y="37" text-anchor="middle" class="t t-b">Casa 14</text><text x="720" y="55" text-anchor="middle" class="t t-s t-m">sesión IPoE abierta</text>
+  <line x1="150" y1="66" x2="150" y2="520" class="vida"/>
+  <line x1="460" y1="66" x2="460" y2="520" class="vida"/>
+  <line x1="720" y1="66" x2="720" y2="520" class="vida"/>
+
+  
+  <line x1="150" y1="118" x2="458" y2="118" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b61-fl-apl)"/>
+  <text x="160" y="108" class="t t-s">① <tspan class="t-mono t-b">CoA-Request</tspan> · UDP 3799</text>
+  <text x="160" y="136" class="t t-s t-mono t-m">Acct-Session-Id · PLAN-500</text>
+  
+  <rect x="446" y="150" width="28" height="44" rx="4" class="c-red"/>
+  <text x="484" y="168" class="t t-s">② cambia las colas</text>
+  <text x="484" y="184" class="t t-s t-mono">200 → 500 Mbps</text>
+  <line x1="462" y1="226" x2="716" y2="226" class="ln s-red" style="stroke-width:4" marker-end="url(#b61-fl-red)" marker-start="url(#b61-fl-red)"/>
+  <text x="490" y="214" class="t t-s k-red">la casa solo nota más velocidad</text>
+  
+  <line x1="460" y1="276" x2="152" y2="276" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b61-fl-apl)"/>
+  <text x="200" y="266" class="t t-s">③ <tspan class="t-mono t-b">CoA-ACK</tspan> · hecho</text>
+
+  
+  <line x1="20" y1="312" x2="960" y2="312" class="ln ln-d"/>
+  <text x="20" y="334" class="t t-xs t-b t-m">SI EL BNG NO PUEDE</text>
+  <line x1="460" y1="366" x2="152" y2="366" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b61-fl-apl)"/>
+  <text x="170" y="356" class="t t-s">④ <tspan class="t-mono t-b">CoA-NAK</tspan> · <tspan class="t-mono">Error-Cause = 401</tspan></text>
+  <line x1="150" y1="416" x2="458" y2="416" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b61-fl-apl)"/>
+  <text x="160" y="406" class="t t-s">⑤ <tspan class="t-mono t-b">Disconnect-Request</tspan></text>
+  <line x1="460" y1="462" x2="152" y2="462" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b61-fl-apl)"/>
+  <text x="200" y="452" class="t t-s">⑥ <tspan class="t-mono t-b">Disconnect-ACK</tspan></text>
+  <line x1="462" y1="416" x2="700" y2="416" class="ln ln-d" style="stroke-width:2" marker-end="url(#b61-fl)"/>
+  <text x="472" y="406" class="t t-s t-m">sesión cerrada</text>
+  <text x="708" y="420" class="t t-b t-m">✕</text>
+  <text x="472" y="490" class="t t-s t-m">la casa abre otra sesión,</text>
+  <text x="472" y="506" class="t t-s t-m">que ya entra con PLAN-500</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M840 100v186" class="ln s-apl" style="stroke-width:3"/><text x="852" y="180" class="k-apl">CAMBIO</text><text x="852" y="194" class="t-m">1 ida y vuelta</text><text x="852" y="208" class="t-m">≈ 1 segundo</text><text x="852" y="222" class="t-m">sin cortes</text>
+    <path d="M840 346v164" class="ln s-apl" style="stroke-width:3"/><text x="852" y="410" class="k-apl">PLAN B</text><text x="852" y="424" class="t-m">2 idas y vueltas</text><text x="852" y="438" class="t-m">+ segundos o un</text><text x="852" y="452" class="t-m">minuto sin servicio</text>
+  </g>
+  <text x="490" y="546" text-anchor="middle" class="t t-s t-m">Rosado: mensajes de autorización dinámica (RFC 5176). Azul: el tráfico de la casa.</text>
+</svg></div><figcaption><b>Un cambio de plan con CoA, y su plan B.</b> Tres participantes: el servicio de órdenes, que hace de cliente de autorización dinámica, <code>BNG-NORTE-1</code> y la casa 14; el tiempo corre hacia abajo. ① El servicio de órdenes manda un CoA-Request al puerto 3799 con el identificador de la sesión de Lucía y el perfil <code>PLAN-500</code>. ② El BNG busca la sesión y cambia sus colas, sin mandarle nada a la casa: la casa solo nota que va más rápido. ③ El BNG contesta CoA-ACK. Debajo, separado por una línea, el camino del rechazo: ④ CoA-NAK con <code>Error-Cause = 401</code>, ⑤ un Disconnect-Request, ⑥ Disconnect-ACK, y la casa pierde la sesión hasta volver a abrirla, ahora con el plan nuevo. A la derecha, cuánto tarda cada camino: un segundo arriba, desde segundos hasta un minuto abajo.</figcaption></figure><div class="prose"><p>¿Quién manda el CoA? En los ejemplos de libro, el servidor RADIUS. En la operación real, muchas veces es el <b>servicio de órdenes</b>, el sistema que traduce las decisiones del negocio en cambios de la red (capítulo 5): escribe la ficha nueva en la base de suscriptores y, enseguida, manda el CoA para que la sesión abierta se entere. Cómo se arma y se manda un CoA desde un programa, y cómo se organiza ese servicio con sus colas y reintentos, es tema de <a href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG</a>; el formato del mensaje en bytes, de <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>.</p><p>Una precaución de seguridad: un CoA puede suspender a un cliente o regalarle 500 Mbps, así que el BNG no acepta órdenes de cualquiera. Tiene una lista corta de sistemas autorizados a mandarle CoA, cada uno con su secreto compartido, y descarta todo lo demás.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Busca los puertos de RADIUS en el registro oficial</h3></div><p>La <b>IANA</b> (<i>Internet Assigned Numbers Authority</i>, autoridad de números asignados de Internet) publica la lista oficial de puertos como un archivo de texto con columnas separadas por comas. Vas a descargarla y buscar los tres puertos de este capítulo y del anterior. Solo lees un archivo público.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -s https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv | Select-String ',1812,udp|,1813,udp|,3799,udp'</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -s https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.csv | grep -E ',(1812|1813|3799),udp'</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota el nombre de servicio de cada puerto (la primera columna) y el documento que lo respalda (la que dice <code>RFC</code>).</span></li><li><span>Fíjate cuál de los tres es el que escucha el BNG y cuáles escucha el servidor RADIUS.</span></li></ol><p><b>Qué observar:</b> aparecen <code>radius</code> (1812), <code>radius-acct</code> (1813) y <code>radius-dynauth</code> (3799), «autorización dinámica», el nombre técnico del CoA. Los dos primeros los escucha el servidor; el tercero, el BNG. El 3799 cita la <a href="https://www.rfc-editor.org/rfc/rfc3576" target="_blank" rel="noopener">RFC 3576</a>, la primera versión de CoA, que la <a href="https://www.rfc-editor.org/rfc/rfc5176" target="_blank" rel="noopener">RFC 5176</a> reemplazó en 2008. Algunos fabricantes usan por defecto otro puerto para recibir CoA, y hay que configurarlo igual en los dos lados.</p></div></section>
+<section><h2>Desconectar a pedido: cuándo hay que cerrar la sesión</h2><div class="prose"><p>La misma <a href="https://www.rfc-editor.org/rfc/rfc5176" target="_blank" rel="noopener">RFC 5176</a> define una segunda orden, más drástica: el <b>Disconnect-Request</b> (pedido de desconexión). No cambia nada: cierra la sesión. El BNG contesta <b>Disconnect-ACK</b> o <b>Disconnect-NAK</b>, y manda a la contabilidad un Stop con el motivo <code>Admin-Reset</code>, que dice «la cerró el operador a propósito».</p><p>Cerrar una sesión deja al cliente sin Internet hasta que abre otra, así que se usa solo en cuatro situaciones:</p><ul><li><b>El cambio no se puede hacer en caliente.</b> Es el plan B del CoA: si el BNG contesta NAK porque no sabe cambiar ese atributo, se cierra la sesión y la nueva entra con las condiciones nuevas. Pasa sobre todo con la dirección: cambiar la dirección de una sesión abierta, por ejemplo al activar una IP fija, casi siempre exige una sesión nueva.</li><li><b>La relación terminó.</b> Una baja definitiva, un fraude o un equipo que no es de nadie: no hay nada que mantener.</li><li><b>La sesión quedó colgada.</b> El BNG cree que la casa sigue ahí, pero la casa ya abrió otra por otro camino, o la sesión quedó en un estado raro. Cerrarla limpia el lugar.</li><li><b>Mantenimiento.</b> Para mover clientes de un BNG a otro antes de una ventana de trabajo, se cierran sus sesiones de a poco y cada una se vuelve a abrir en el otro equipo.</li></ul><p>Lo que vive el cliente depende del tipo de sesión. Con <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet), el BNG le avisa al router de la casa (la HGU, la ONT con router) con un <b>PADT</b> (<i>PPPoE Active Discovery Terminate</i>, fin de la sesión PPPoE) y el router vuelve a marcar en pocos segundos; si no tiene IP fija, puede volver con otra dirección. Con <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet) no hay ningún mensaje que avisarle a la casa: el router no se entera y sigue usando su dirección. Muchos BNG vuelven a crear la sesión en cuanto llega el siguiente pedido <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos) o el primer paquete de la casa, y eso puede tardar de segundos a un minuto. Si el BNG no está configurado para eso, la casa queda sin servicio hasta que renueve su dirección: con la concesión de una hora de Fibra Ejemplo, que se renueva a los 30 minutos, hasta media hora.</p></div><figure class="fig fig-comparacion" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:780px" role="img" aria-label="El mismo Disconnect en dos sesiones. A la izquierda, PPPoE: el servicio de órdenes pide la desconexión, el BNG cierra la sesión y le manda un PADT al router, el router vuelve a abrir una sesión en unos segundos y quizás recibe otra dirección. A la derecha, IPoE: el BNG cierra la sesión sin poder avisar a la casa; el router sigue mandando tráfico que se descarta hasta que un pedido DHCP o su primer paquete hace que el BNG cree una sesión nueva con la misma dirección. Abajo, el hueco sin servicio de cada caso: unos segundos en PPPoE, de segundos a un minuto en IPoE">
+  <defs>
+    <marker id="b62-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b62-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b62-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  
+  <rect x="8" y="8" width="464" height="300" rx="12" class="caja"/>
+  <text x="24" y="32" class="t t-b">PPPoE</text><text x="88" y="32" class="t t-s t-m">barrios antiguos</text>
+  <rect x="488" y="8" width="464" height="300" rx="12" class="caja"/>
+  <text x="504" y="32" class="t t-b">IPoE</text><text x="556" y="32" class="t t-s t-m">Las Acacias</text>
+
+  <g class="t t-s t-b" text-anchor="middle">
+    <text x="70" y="62">Órdenes</text><text x="240" y="62">BNG</text><text x="410" y="62">Router (HGU)</text>
+    <text x="550" y="62">Órdenes</text><text x="720" y="62">BNG</text><text x="890" y="62">Router (HGU)</text>
+  </g>
+  <g>
+    <line x1="70" y1="70" x2="70" y2="290" class="vida"/><line x1="240" y1="70" x2="240" y2="290" class="vida"/><line x1="410" y1="70" x2="410" y2="290" class="vida"/>
+    <line x1="550" y1="70" x2="550" y2="290" class="vida"/><line x1="720" y1="70" x2="720" y2="290" class="vida"/><line x1="890" y1="70" x2="890" y2="290" class="vida"/>
+  </g>
+
+  
+  <line x1="70" y1="104" x2="238" y2="104" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b62-fl-apl)"/>
+  <text x="78" y="96" class="t t-s">① Disconnect</text>
+  <line x1="240" y1="146" x2="408" y2="146" class="ln s-enl" style="stroke-width:2.2" marker-end="url(#b62-fl-enl)"/>
+  <text x="248" y="138" class="t t-s">② <tspan class="t-mono t-b">PADT</tspan> · se terminó</text>
+  <line x1="410" y1="196" x2="242" y2="196" class="ln s-enl" style="stroke-width:2.2" marker-end="url(#b62-fl-enl)"/>
+  <text x="250" y="188" class="t t-s">③ vuelve a marcar: <tspan class="t-mono">PADI</tspan>…</text>
+  <line x1="240" y1="246" x2="408" y2="246" class="ln s-enl" style="stroke-width:2.2" marker-end="url(#b62-fl-enl)"/>
+  <text x="248" y="238" class="t t-s">④ sesión nueva</text>
+  <text x="248" y="266" class="t t-s t-m">¿otra dirección? si no es fija, sí</text>
+
+  
+  <line x1="550" y1="104" x2="718" y2="104" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b62-fl-apl)"/>
+  <text x="558" y="96" class="t t-s">① Disconnect</text>
+  <text x="728" y="142" class="t t-s t-m">② no hay mensaje</text>
+  <text x="728" y="158" class="t t-s t-m">para avisarle a la casa</text>
+  <line x1="890" y1="196" x2="736" y2="196" class="ln ln-d" style="stroke-width:2" marker-end="url(#b62-fl)"/>
+  <text x="728" y="200" class="t t-b t-m">✕</text>
+  <text x="746" y="188" class="t t-s t-m">③ tráfico: se descarta</text>
+  <line x1="890" y1="240" x2="722" y2="240" class="ln s-enl" style="stroke-width:2.2" marker-end="url(#b62-fl-enl)"/>
+  <text x="730" y="232" class="t t-s">④ DHCP o primer paquete</text>
+  <text x="730" y="266" class="t t-s">⑤ sesión nueva</text>
+  <text x="730" y="282" class="t t-s t-m">con la misma dirección</text>
+
+  
+  <text x="24" y="346" class="t t-xs t-b t-m">LO QUE VIVE EL CLIENTE</text>
+  <rect x="24" y="360" width="150" height="30" rx="5" class="c-enl"/><text x="99" y="380" text-anchor="middle" class="t t-s">navega</text>
+  <rect x="174" y="360" width="60" height="30" rx="5" class="c-fis"/><text x="204" y="380" text-anchor="middle" class="t t-s t-b">≈ 5 s</text>
+  <rect x="234" y="360" width="222" height="30" rx="5" class="c-enl"/><text x="345" y="380" text-anchor="middle" class="t t-s">navega · quizás otra IP</text>
+  <text x="24" y="414" class="t t-s t-m">Corte corto; las conexiones abiertas se pierden si cambia la dirección.</text>
+
+  <rect x="504" y="360" width="100" height="30" rx="5" class="c-enl"/><text x="554" y="380" text-anchor="middle" class="t t-s">navega</text>
+  <rect x="604" y="360" width="200" height="30" rx="5" class="c-fis"/><text x="704" y="380" text-anchor="middle" class="t t-s t-b">segundos a 1 minuto</text>
+  <rect x="804" y="360" width="132" height="30" rx="5" class="c-enl"/><text x="870" y="380" text-anchor="middle" class="t t-s">navega · misma IP</text>
+  <text x="504" y="414" class="t t-s t-m">Si el BNG no recrea la sesión, el hueco dura</text>
+  <text x="504" y="430" class="t t-s t-m">hasta que la casa renueve su dirección: media hora.</text>
+  <text x="480" y="460" text-anchor="middle" class="t t-s t-m">Rosado: la orden. Verde: la casa y el BNG. Naranja: el hueco sin servicio.</text>
+</svg></div><figcaption><b>El mismo Disconnect, dos sesiones distintas.</b> Dos columnas, cada una con el servicio de órdenes, el BNG y el router de la casa (la HGU). A la izquierda, PPPoE: el BNG cierra la sesión, le manda un PADT al router y el router vuelve a abrir una sesión nueva en unos segundos, quizás con otra dirección. A la derecha, IPoE: el BNG cierra la sesión pero no tiene cómo avisarle a la casa; el router sigue mandando tráfico, que se descarta, hasta que su siguiente pedido DHCP o su primer paquete hace que el BNG cree una sesión nueva. Debajo de cada columna, una barra de tiempo con el hueco sin servicio que vive el cliente: corto y con posible cambio de dirección en PPPoE, más largo y con la misma dirección en IPoE (hasta media hora si el BNG espera la renovación).</figcaption></figure><div class="prose"><p>Eso es lo que le pasó a Lucía el viernes. El servicio de órdenes mandó un CoA con <code>PLAN-500</code> y <code>BNG-NORTE-1</code>, que tenía una versión de software vieja, contestó NAK con el código 401: no sabía cambiar ese perfil en caliente. El servicio de órdenes pasó al plan B, la desconexión, y la sesión IPoE de Lucía tardó un minuto en volver. Esa misma noche el área de red actualizó el equipo, y el lunes Ana, la vecina de la casa 52, subió de plan con un CoA limpio.</p></div></section>
+<section><h2>El portal de pago: solo se puede entrar a pagar</h2><div class="prose"><p>Cuando un cliente no paga, el BNG no lo corta: le cambia el perfil. Recibe, por CoA o en su próximo Access-Accept, el perfil <code>SUSPENDIDO</code>, que arma lo que se conoce como <b>portal cautivo</b> (<i>captive portal</i>) o <b>jardín amurallado</b> (<i>walled garden</i>): la sesión sigue abierta, la casa tiene dirección, pero solo puede llegar a unos pocos lugares, y todo lo demás la lleva a la página de pago. Por qué esto conviene más que cortar está en el capítulo 44 de <a href="https://aaramirez.github.io/telco/44-corte-y-reconexion.html" target="_blank" rel="noopener">Cómo funciona un telco</a>; aquí importa cómo lo hace el BNG.</p><p>El perfil <code>SUSPENDIDO</code> de Fibra Ejemplo, definido en los dos BNG, tiene cuatro piezas:</p><ol class="steps"><li><span><b>Una lista de destinos permitidos.</b> Los servidores <b>DNS</b> (<i>Domain Name System</i>, sistema de nombres de dominio), sin los cuales no se encuentra ni el portal; el portal de pago; las pasarelas de pago y los bancos con los que se puede pagar; y, por regulación, los servicios de emergencia.</span></li><li><span><b>Una regla de redirección.</b> Todo pedido web sin cifrar (<b>HTTP</b>, <i>Hypertext Transfer Protocol</i>, protocolo de transferencia de hipertexto, en el puerto 80) a un destino que no está en la lista se intercepta.</span></li><li><span><b>Un descarte para el resto.</b> Lo que no está permitido ni es web sin cifrar, simplemente no pasa.</span></li><li><span><b>Una velocidad baja</b>, por ejemplo 1 Mbps: suficiente para pagar, no para otra cosa.</span></li></ol><p>La redirección es un pequeño engaño. Cuando el navegador de una casa suspendida pide <code>http://www.example.com</code>, el BNG no deja que el pedido salga: lo contesta él mismo, haciéndose pasar por ese sitio, con un código <b>302</b> («lo que buscas está en otra dirección») que apunta al portal. El navegador obedece, pide el portal, y el portal sí está en la lista. Muchos BNG agregan a la dirección del portal datos de la sesión, como la línea o la dirección, para que el portal sepa quién llegó sin pedirle que inicie sesión.</p></div><figure class="fig fig-flujo" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 980 520" style="min-width:780px" role="img" aria-label="Flujo de la redirección al portal de pago. El navegador de la casa 37, suspendida, consulta el DNS y el BNG lo deja pasar. Pide una página por HTTP; el BNG retiene el pedido y contesta en nombre del sitio con un 302 que apunta al portal, sin que el sitio se entere. El navegador pide el portal y el BNG lo deja pasar; el portal muestra la deuda y el botón de pago. Abajo, un pedido cifrado HTTPS que el BNG no puede contestar sin que el navegador detecte el engaño, y que se descarta">
+  <defs>
+    <marker id="b63-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b63-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  <rect x="20" y="14" width="160" height="52" rx="10" class="caja"/>
+  <text x="100" y="37" text-anchor="middle" class="t t-b">Navegador</text><text x="100" y="55" text-anchor="middle" class="t t-s t-m">casa 37, suspendida</text>
+  <rect x="260" y="14" width="160" height="52" rx="10" class="c-red"/>
+  <text x="340" y="37" text-anchor="middle" class="t t-b">BNG-NORTE-1</text><text x="340" y="55" text-anchor="middle" class="t t-s">perfil SUSPENDIDO</text>
+  <rect x="490" y="14" width="160" height="52" rx="10" class="caja"/>
+  <text x="570" y="37" text-anchor="middle" class="t t-b">Sitio pedido</text><text x="570" y="55" text-anchor="middle" class="t t-s t-mono t-m">www.example.com</text>
+  <rect x="690" y="14" width="160" height="52" rx="10" class="d-sis"/>
+  <text x="770" y="37" text-anchor="middle" class="t t-b k-sis">Portal de pago</text><text x="770" y="55" text-anchor="middle" class="t t-s">permitido</text>
+  <line x1="100" y1="66" x2="100" y2="470" class="vida"/>
+  <line x1="340" y1="66" x2="340" y2="470" class="vida"/>
+  <line x1="570" y1="66" x2="570" y2="470" class="vida"/>
+  <line x1="770" y1="66" x2="770" y2="470" class="vida"/>
+
+  
+  <line x1="100" y1="112" x2="338" y2="112" class="ln s-apl" style="stroke-width:2" marker-end="url(#b63-fl-apl)"/>
+  <text x="110" y="104" class="t t-s">① DNS: ¿www.example.com?</text>
+  <text x="350" y="116" class="t t-s t-m">permitido: pasa al DNS y vuelve</text>
+  
+  <line x1="100" y1="170" x2="338" y2="170" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b63-fl-apl)"/>
+  <text x="110" y="162" class="t t-s">② <tspan class="t-mono t-b">GET http://www.example.com/</tspan></text>
+  <line x1="342" y1="170" x2="556" y2="170" class="ln ln-d" style="stroke-width:1.6"/>
+  <text x="560" y="174" class="t t-b t-m">✕</text>
+  <text x="350" y="190" class="t t-s t-m">retenido: no sale de la red</text>
+  
+  <line x1="340" y1="236" x2="102" y2="236" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b63-fl-apl)"/>
+  <text x="110" y="228" class="t t-s">③ <tspan class="t-mono t-b">302</tspan> · Location: portal de pago</text>
+  <text x="110" y="254" class="t t-s t-m">el BNG contesta en nombre del sitio</text>
+  
+  <line x1="100" y1="306" x2="768" y2="306" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b63-fl-apl)"/>
+  <text x="110" y="298" class="t t-s">④ <tspan class="t-mono t-b">GET</tspan> portal de pago · el BNG lo deja pasar</text>
+  
+  <line x1="770" y1="356" x2="102" y2="356" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b63-fl-apl)"/>
+  <text x="380" y="348" class="t t-s">⑤ página: deuda y botón de pago</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M880 96v24" class="ln s-apl" style="stroke-width:3"/><text x="892" y="106" class="k-apl">NOMBRE</text><text x="892" y="120" class="t-m">permitido</text>
+    <path d="M880 150v110" class="ln s-apl" style="stroke-width:3"/><text x="892" y="200" class="k-apl">ENGAÑO</text><text x="892" y="214" class="t-m">302 del BNG</text>
+    <path d="M880 290v74" class="ln s-apl" style="stroke-width:3"/><text x="892" y="324" class="k-apl">PORTAL</text><text x="892" y="338" class="t-m">permitido</text>
+  </g>
+
+  
+  <line x1="20" y1="392" x2="960" y2="392" class="ln ln-d"/>
+  <text x="20" y="414" class="t t-xs t-b t-m">LO QUE NO FUNCIONA</text>
+  <line x1="100" y1="446" x2="326" y2="446" class="ln ln-d" style="stroke-width:2" marker-end="url(#b63-fl)"/>
+  <text x="110" y="438" class="t t-s t-m"><tspan class="t-mono t-b">GET https://…</tspan> (cifrado)</text>
+  <text x="330" y="450" class="t t-b t-m">✕</text>
+  <text x="350" y="442" class="t t-s t-m">contestar rompería el certificado:</text>
+  <text x="350" y="458" class="t t-s t-m">el navegador vería un error, no el portal. Se descarta.</text>
+  <text x="490" y="504" text-anchor="middle" class="t t-s t-m">Todo es capa de aplicación (rosado). El sitio pedido nunca recibe nada.</text>
+</svg></div><figcaption><b>La redirección al portal, paso a paso.</b> Cuatro participantes: el navegador de la casa 37, suspendida; <code>BNG-NORTE-1</code>; el sitio que la casa quería ver; y el portal de pago. ① La casa pregunta al DNS por el sitio, y el BNG lo deja pasar: el DNS está permitido. ② La casa pide la página por HTTP. ③ El BNG retiene el pedido y contesta en nombre del sitio con un 302 que apunta al portal; el sitio nunca se entera. ④ El navegador pide el portal y esta vez el BNG lo deja pasar. ⑤ El portal muestra la deuda y el botón de pago. Abajo, en gris, el caso que no funciona: un pedido cifrado (HTTPS) que el BNG no puede contestar sin que el navegador detecte el engaño, y que simplemente se descarta.</figcaption></figure><div class="prose"><h3>Por qué la redirección ya casi nunca funciona sola</h3><p>El truco tiene un problema que crece cada año: hoy casi toda la web va cifrada con <b>HTTPS</b> (HTTP seguro, con <b>TLS</b>, <i>Transport Layer Security</i>, seguridad de la capa de transporte). Si el BNG intenta contestar un pedido cifrado en nombre de otro sitio, el navegador nota que el certificado no corresponde y muestra un error de seguridad, no el portal. Y muchos sitios le avisan al navegador, con un encabezado llamado <b>HSTS</b> (<i>HTTP Strict Transport Security</i>, seguridad de transporte estricta), que nunca los pida sin cifrar: para esos sitios el navegador ni siquiera intenta el HTTP que el BNG podría redirigir.</p><p>Por eso el portal cautivo de hoy se apoya en tres cosas más:</p><ul><li><b>La prueba de los sistemas operativos.</b> Celulares y computadoras piden, cada vez que se conectan, una página de prueba sin cifrar cuya respuesta conocen. Si reciben otra cosa, abren solos una ventana con lo que llegó, que es el portal.</li><li><b>El anuncio del portal.</b> La <b><a href="https://www.rfc-editor.org/rfc/rfc8910" target="_blank" rel="noopener">RFC 8910</a></b> permite que la red anuncie la dirección del portal dentro del mismo DHCP con que la casa pide su dirección, y la <b><a href="https://www.rfc-editor.org/rfc/rfc8908" target="_blank" rel="noopener">RFC 8908</a></b> define cómo el equipo consulta si está detrás de un portal. Los sistemas recientes de celulares ya lo entienden; los routers de las casas, todavía poco.</li><li><b>Los otros canales.</b> El mensaje al celular, la notificación de la aplicación y el correo avisan de la suspensión aunque el navegador no muestre nada. El capítulo 44 de Cómo funciona un telco los compara.</li></ul><p>Hay una variante suave del mismo mecanismo: la <b>redirección de una sola vez</b>. Antes de suspender, el BNG puede mostrar una única vez una página de aviso («tu factura vence mañana») y después dejar navegar normal. Algunos fabricantes tienen un atributo propio para eso.</p></div><figure class="fig fig-esquema" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 420" style="min-width:760px" role="img" aria-label="El perfil SUSPENDIDO por dentro. La sesión de la casa 37 en BNG-NORTE-1, limitada a 1 Mbps, reparte el tráfico que sale de la casa en tres caminos: pasa el DNS, el portal de pago, los bancos y pasarelas de pago y los servicios de emergencia; se redirige al portal toda página web sin cifrar; se descarta todo lo demás, incluidas las páginas cifradas, el video y los juegos. El perfil vive en el BNG y RADIUS solo manda su nombre">
+  <defs>
+    <marker id="b64-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  <rect x="16" y="150" width="150" height="70" rx="10" class="caja"/>
+  <text x="91" y="180" text-anchor="middle" class="t t-b">Casa 37</text><text x="91" y="200" text-anchor="middle" class="t t-s t-m">todo su tráfico</text>
+  <line x1="166" y1="185" x2="226" y2="185" class="ln" style="stroke-width:3" marker-end="url(#b64-fl)"/>
+
+  <rect x="230" y="60" width="330" height="250" rx="14" class="c-red"/>
+  <text x="395" y="88" text-anchor="middle" class="t t-b">BNG-NORTE-1</text>
+  <rect x="254" y="104" width="282" height="64" rx="8" class="caja"/>
+  <text x="395" y="128" text-anchor="middle" class="t t-b">Sesión de la casa 37</text>
+  <text x="395" y="148" text-anchor="middle" class="t t-s t-mono">perfil SUSPENDIDO · 1 Mbps</text>
+  <g class="t t-s">
+    <rect x="254" y="182" width="282" height="32" rx="6" class="c-enl"/><text x="268" y="203">① ¿destino en la lista? → pasa</text>
+    <rect x="254" y="220" width="282" height="32" rx="6" class="c-fis"/><text x="268" y="241">② ¿web sin cifrar? → 302</text>
+    <rect x="254" y="258" width="282" height="32" rx="6" class="caja" style="stroke-dasharray:5 4"/><text x="268" y="279">③ lo demás → se descarta</text>
+  </g>
+
+  <line x1="536" y1="198" x2="616" y2="100" class="ln s-enl" style="stroke-width:2" marker-end="url(#b64-fl)"/>
+  <line x1="536" y1="236" x2="616" y2="210" class="ln s-fis" style="stroke-width:2" marker-end="url(#b64-fl)"/>
+  <line x1="536" y1="274" x2="616" y2="318" class="ln ln-d" style="stroke-width:2" marker-end="url(#b64-fl)"/>
+
+  <rect x="620" y="40" width="324" height="116" rx="10" class="c-enl"/>
+  <text x="636" y="64" class="t t-xs t-b k-enl">PASA</text>
+  <text x="636" y="86" class="t t-s">DNS (sin él no se encuentra ni el portal)</text>
+  <text x="636" y="104" class="t t-s">portal de pago de Fibra Ejemplo</text>
+  <text x="636" y="122" class="t t-s">bancos y pasarelas de pago</text>
+  <text x="636" y="140" class="t t-s">emergencias, por regulación</text>
+
+  <rect x="620" y="170" width="324" height="84" rx="10" class="c-fis"/>
+  <text x="636" y="194" class="t t-xs t-b k-fis">SE REDIRIGE</text>
+  <text x="636" y="216" class="t t-s">cualquier página HTTP (puerto 80)</text>
+  <text x="636" y="234" class="t t-s">vuelve como un 302 al portal</text>
+
+  <rect x="620" y="268" width="324" height="84" rx="10" class="caja" style="stroke-dasharray:5 4"/>
+  <text x="636" y="292" class="t t-xs t-b t-m">SE DESCARTA</text>
+  <text x="636" y="314" class="t t-s t-m">páginas cifradas (HTTPS), video,</text>
+  <text x="636" y="332" class="t t-s t-m">juegos, todo lo demás</text>
+
+  <text x="395" y="340" text-anchor="middle" class="t t-s t-m">El perfil está definido en el BNG.</text>
+  <text x="395" y="358" text-anchor="middle" class="t t-s t-m">RADIUS o el CoA solo mandan su nombre:</text>
+  <text x="395" y="378" text-anchor="middle" class="t t-s t-mono">Perfil-Plan = "SUSPENDIDO"</text>
+</svg></div><figcaption><b>El perfil SUSPENDIDO por dentro.</b> En el centro, la sesión de la casa 37 dentro de <code>BNG-NORTE-1</code>, con una velocidad de 1 Mbps. Alrededor, el tráfico que sale de la casa se reparte en tres caminos, cada uno con su color. En verde, lo que pasa: DNS, portal de pago, bancos y pasarelas de pago, emergencias. En naranja, lo que se redirige: cualquier página web sin cifrar, que vuelve como un 302 al portal. En gris, lo que se descarta: el resto, incluidas las páginas cifradas, el video y los juegos. Abajo, una nota: el perfil vive en el BNG; RADIUS solo manda su nombre.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira por qué un portal no puede redirigir cualquier sitio</h3></div><p>Vas a pedir dos páginas: una que todavía se sirve sin cifrar y otra que exige cifrado. Solo miras los encabezados de la respuesta.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -sI http://example.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -sI http://es.wikipedia.org</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -sI https://es.wikipedia.org | Select-String strict</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -sI http://example.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -sI http://es.wikipedia.org</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -sI https://es.wikipedia.org | grep -i strict</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera, mira el código de la primera línea.</span></li><li><span>En la segunda, mira el código y la línea <code>location:</code>.</span></li><li><span>En la tercera, lee el encabezado <code>strict-transport-security</code> y su <code>max-age</code>, en segundos.</span></li></ol><p><b>Qué observar:</b> <code>example.com</code> contesta <code>200</code> sin cifrar: un BNG podría interceptar ese pedido y redirigirlo al portal. Wikipedia contesta al pedido sin cifrar con un <code>301</code> que manda a <code>https://</code>, y al cifrado con HSTS: le pide al navegador que durante más de tres años no vuelva a pedirla sin cifrar, y con <code>preload</code> figura además en una lista que traen los navegadores. Con ese sitio, el BNG ya no tiene ningún pedido sin cifrar que redirigir. Por eso los celulares abren el portal con su propia página de prueba, y no con el sitio que el cliente quería ver.</p></div><div class="prose"><h3>Corte y reconexión de punta a punta</h3><p>Junta las piezas. La casa 37, de Marcos Ibáñez, tiene una factura vencida. El sistema de facturación decide suspenderlo el día que vence el plazo de gracia; el servicio de órdenes cambia su ficha a <code>SUSPENDIDO</code> y manda un CoA; <code>BNG-NORTE-1</code> cambia el perfil sin cortar la sesión. Marcos abre una página y ve el portal. Paga con su tarjeta en el portal: el pago llega al sistema de facturación, el servicio de órdenes vuelve la ficha a <code>PLAN-500</code> y manda otro CoA. En unos segundos navega.</p><p>Cuánto tarda en volver depende menos del BNG que del canal de pago: el portal se entera en segundos; una agencia que manda un archivo diario, al día hábil siguiente.</p></div><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Corte y reconexión</h3></div><p class="hint">Avanza el mes de la casa 37 día por día: la factura, el vencimiento, la gracia y la suspensión. Mira qué ve Marcos en cada etapa. Luego elige por dónde paga y cómo se le avisa al BNG, registra el pago y mira cuánto tarda en volver a navegar y qué mensajes viajan.</p><style>
+[id="06-lab-1"] svg{min-width:540px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="06-lab-1"] svg .b6a-dia{fill:var(--muted);font-size:11px}
+[id="06-lab-1"] svg .b6a-fin{fill:var(--muted);font-size:11px;font-weight:700}
+[id="06-lab-1"] svg .b6a-seg{stroke-width:1.2}
+[id="06-lab-1"] svg .b6a-seg.normal{fill:var(--c-enl-s);stroke:var(--c-enl)}
+[id="06-lab-1"] svg .b6a-seg.gracia{fill:var(--c-fis-s);stroke:var(--c-fis)}
+[id="06-lab-1"] svg .b6a-seg.susp{fill:var(--warm-soft);stroke:var(--warm)}
+[id="06-lab-1"] svg .b6a-mk{stroke:var(--ink);stroke-width:1.5}
+[id="06-lab-1"] svg .b6a-ml{fill:var(--ink);font-size:11px}
+[id="06-lab-1"] svg .b6a-pago{fill:var(--accent)}
+[id="06-lab-1"] svg .b6a-cur{stroke:var(--accent);stroke-width:3}
+[id="06-lab-1"] svg .b6a-ley{fill:var(--muted);font-size:12px}
+[id="06-lab-1"] .b6a-pant{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);font:500 .9rem/1.45 var(--f-display);color:var(--ink)}
+[id="06-lab-1"] .b6a-pant b{display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+[id="06-lab-1"] .b6a-pant.susp{border-color:var(--warm);background:var(--warm-soft)}
+[id="06-lab-1"] .b6a-pasos{margin:0;padding-left:1.3em;font:500 .86rem/1.5 var(--f-display);color:var(--ink)}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="b6a-dia">Día del mes</label><output id="b6a-dia-o"></output><input type="range" id="b6a-dia" min="1" max="30" value="1" step="1"></div>
+</div>
+<div class="opciones">
+  <label>Por dónde paga Marcos
+    <select id="b6a-canal">
+      <option value="portal">En el portal de pago, con tarjeta</option>
+      <option value="banco">En la aplicación de su banco, con aviso inmediato</option>
+      <option value="agencia">En una agencia de cobro, que manda un archivo diario</option>
+    </select></label>
+  <label>A qué hora paga
+    <select id="b6a-hora">
+      <option value="21">21:00</option>
+      <option value="9">09:00</option>
+    </select></label>
+  <label>Cómo se le avisa al BNG
+    <select id="b6a-apl">
+      <option value="coa">CoA: cambiar el perfil de la sesión abierta</option>
+      <option value="disc">Disconnect: cerrar la sesión para que vuelva a abrirse</option>
+      <option value="nada">Ninguna orden: solo se cambia la ficha</option>
+    </select></label>
+</div>
+<div class="btns">
+  <button type="button" id="b6a-pagar" class="primary">Registrar el pago este día</button>
+  <button type="button" id="b6a-borrar">Borrar el pago</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b6a-svg" viewBox="0 0 660 190" role="img" aria-label="Línea de tiempo del mes de la casa 37: tramos de servicio normal, de gracia y de suspensión, con la factura, el vencimiento, la suspensión, el pago y la reconexión marcados, y el día elegido resaltado"></svg></div>
+<div class="b6a-pant" id="b6a-pant" aria-live="polite"></div>
+<div class="readout texto" id="b6a-out" aria-live="polite"></div></div></section>
+<section><h2>Cambio de plan de 200 a 500 Mbps sin reiniciar el equipo</h2><div class="prose"><p>El recorrido completo para la casa 52, la de Ana Torres, la vecina de Lucía:</p><ol class="steps"><li><span>Ana confirma la subida en la aplicación. El sistema comercial registra el plan nuevo y la fecha.</span></li><li><span>El servicio de órdenes cambia la ficha en la base de suscriptores: <code>PLAN-500</code>. También cambia el perfil de la línea en la OLT, como se ve más abajo.</span></li><li><span>Manda un CoA a <code>BNG-NORTE-1</code> con el identificador de la sesión y el perfil nuevo.</span></li><li><span>El BNG cambia las colas de esa sesión de 200 a 500 Mbps y contesta CoA-ACK.</span></li><li><span>El servicio de órdenes le confirma a la aplicación, y la aplicación al cliente.</span></li></ol><p>El orden de los pasos 2 y 3 no es casual. Primero se cambia la ficha y después se manda el CoA, para que, si la sesión se cae y vuelve a abrirse justo en ese momento, el Access-Accept ya traiga el plan nuevo. Al revés, la casa podría volver con el plan viejo y quedarse así hasta el próximo cambio.</p><p>La <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica) de la casa no se reinicia, la dirección es la misma y las conexiones abiertas siguen abiertas. Lo único que cambia además del BNG es la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio: el servicio de órdenes le cambia a la línea el perfil <code>LINEA-200</code> por <code>LINEA-500</code>, y el techo de la casa en la <b>PON</b> (<i>Passive Optical Network</i>, red óptica pasiva, la fibra compartida del barrio) sube de 220 a 550 Mbps. Ese cambio tampoco corta nada. Los dos equipos hacen trabajos distintos: el BNG aplica el plan; la OLT solo pone la baranda, un techo algo más alto para que la fibra compartida nunca sea el cuello de botella. El curso de <a href="https://aaramirez.github.io/olt/04-gem-y-t-cont.html" target="_blank" rel="noopener">OLT</a> explica esos techos. El capítulo 43 de <a href="https://aaramirez.github.io/telco/43-cambio-de-plan.html" target="_blank" rel="noopener">Cómo funciona un telco</a> cuenta el resto del proceso: la factura prorrateada, los servicios adicionales y las promociones.</p><p>Si el CoA falla, el servicio de órdenes tiene tres caminos, y conviene que estén escritos antes de que pase. Con un 506 (BNG ocupado), <b>reintentar</b> en unos segundos. Con un 503 (sesión no encontrada), <b>no hacer nada</b>: la casa no está conectada, y cuando vuelva recibirá el plan nuevo en su Access-Accept. Con un 401 o un 407 (el BNG no puede), <b>desconectar</b> como plan B o <b>dejar el cambio para la próxima sesión</b> y avisar al área de red, según cuánto moleste al cliente un corte.</p></div><div class="lab" id="06-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cambio de plan en caliente</h3></div><p class="hint">Sube a un cliente de 200 a 500 Mbps. Elige si su sesión es IPoE o PPPoE y si el cambio llega por CoA, por desconexión o por un CoA rechazado que termina en desconexión. Mueve el reloj y mira la velocidad, la videollamada, la descarga que estaba en curso y la dirección del cliente en cada segundo.</p><style>
+[id="06-lab-2"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="06-lab-2"] svg .b6b-eje{stroke:var(--line);stroke-width:1}
+[id="06-lab-2"] svg .b6b-grid{stroke:var(--grid);stroke-width:1}
+[id="06-lab-2"] svg .b6b-tx{fill:var(--muted);font-size:11px}
+[id="06-lab-2"] svg .b6b-vel{fill:none;stroke:var(--c-red);stroke-width:3;stroke-linejoin:round}
+[id="06-lab-2"] svg .b6b-area{fill:var(--c-red-s)}
+[id="06-lab-2"] svg .b6b-hueco{fill:var(--warm-soft)}
+[id="06-lab-2"] svg .b6b-ev{stroke:var(--c-apl);stroke-width:1.5;stroke-dasharray:4 3}
+[id="06-lab-2"] svg .b6b-evt{fill:var(--c-apl);font-size:11px;font-weight:700}
+[id="06-lab-2"] svg .b6b-cur{stroke:var(--accent);stroke-width:2.5}
+[id="06-lab-2"] svg .b6b-pt{fill:var(--accent)}
+[id="06-lab-2"] .b6b-est{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+[id="06-lab-2"] .b6b-est div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper);font:500 .86rem/1.4 var(--f-display);color:var(--ink);min-width:0}
+[id="06-lab-2"] .b6b-est b{display:block;font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+[id="06-lab-2"] .b6b-est .mal{border-color:var(--warm);background:var(--warm-soft)}
+[id="06-lab-2"] .b6b-est .bien{border-color:var(--good)}
+</style>
+<div class="opciones">
+  <label>Tipo de sesión
+    <select id="b6b-ses">
+      <option value="ipoe">IPoE · Lucía, casa 14, Las Acacias</option>
+      <option value="pppoe">PPPoE · lparedes@fibraejemplo, barrio antiguo</option>
+    </select></label>
+  <label>Cómo llega el cambio al BNG
+    <select id="b6b-met">
+      <option value="coa">CoA con PLAN-500</option>
+      <option value="disc">Disconnect: cerrar la sesión</option>
+      <option value="nak">CoA rechazado (NAK 401) y plan B</option>
+    </select></label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="b6b-t">Segundo</label><output id="b6b-t-o"></output><input type="range" id="b6b-t" min="0" max="90" value="30" step="1"></div>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b6b-svg" viewBox="0 0 640 230" role="img" aria-label="Velocidad de bajada de la clienta durante 90 segundos, con la compra del plan en el segundo 10, los mensajes al BNG y el hueco sin servicio si lo hay; una línea vertical marca el segundo elegido"></svg></div>
+<div class="b6b-est" id="b6b-est" aria-live="polite"></div>
+<div class="readout texto" id="b6b-out" aria-live="polite"></div></div></section>
+<section><h2>Prepago y postpago vistos desde el BNG</h2><div class="prose"><p>Para el BNG, prepago y postpago son casi lo mismo: dos perfiles, <code>PLAN-200</code> o <code>PLAN-500</code> cuando el cliente puede navegar y <code>SUSPENDIDO</code> cuando no, y órdenes que pasan de uno a otro. Lo que cambia es <b>quién decide el momento</b>.</p><p>En el <b>postpago</b> (<i>postpaid</i>), el cliente usa y paga después. El momento de suspender lo decide el sistema de facturación según sus fechas: vencimiento, días de gracia, suspensión. El BNG no sabe nada de fechas: recibe un CoA cuando hay que suspender y otro cuando hay que reconectar.</p><p>En el <b>prepago</b> (<i>prepaid</i>), el cliente compra días por adelantado y el servicio vence a una hora exacta. Ahí hay dos formas de hacerlo:</p><ul><li><b>Con una orden al vencer.</b> Un reloj en los sistemas del negocio dispara, a la hora exacta, el mismo CoA de suspensión que en el postpago. Es simple, pero depende de que ese reloj y el servicio de órdenes estén funcionando a esa hora.</li><li><b>Con un tiempo de sesión.</b> Al abrir la sesión, RADIUS manda <code>Session-Timeout</code> con los segundos que le quedan al cliente. Cuando se cumplen, el BNG cierra la sesión o, en algunos equipos, vuelve a preguntar; la casa vuelve a entrar y RADIUS, que ve la vigencia vencida, contesta con <code>SUSPENDIDO</code>. El vencimiento ocurre aunque los otros sistemas estén caídos. Cada recarga, a su vez, necesita un CoA que actualice el tiempo de la sesión abierta.</li></ul><p>En los dos casos, la recarga o el pago terminan igual: la ficha vuelve al plan y un CoA devuelve la sesión a la normalidad, sin que el cliente reinicie nada.</p></div><figure class="fig fig-comparacion" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 430" style="min-width:780px" role="img" aria-label="Postpago y prepago vistos desde el BNG, sobre una misma línea de tiempo de 30 días. Arriba, postpago: la sesión navega con PLAN-200 hasta el día 20, cuando un CoA la pasa a SUSPENDIDO; el día 22 el cliente paga y otro CoA devuelve el plan. Lo decide el sistema de facturación según sus fechas. Abajo, prepago: la sesión empieza con un Session-Timeout igual a los segundos de vigencia; el día 15 se cumple, la sesión se cierra, vuelve a abrirse y RADIUS contesta SUSPENDIDO; el día 17 el cliente recarga y un CoA trae el plan y el tiempo nuevo. Lo decide el reloj de la sesión">
+  
+  <g class="t t-xs t-m" text-anchor="middle">
+    <text x="160" y="30">día 1</text><text x="420" y="30">día 10</text><text x="680" y="30">día 20</text><text x="940" y="30" text-anchor="end">día 30</text>
+  </g>
+  <line x1="160" y1="38" x2="940" y2="38" class="ln"/>
+
+  
+  <text x="20" y="104" class="t t-b">Postpago</text>
+  <text x="20" y="122" class="t t-s t-m">paga después</text>
+  <rect x="160" y="88" width="520" height="36" rx="6" class="c-enl"/><text x="420" y="111" text-anchor="middle" class="t t-s t-mono">PLAN-200 · navega</text>
+  <rect x="680" y="88" width="54" height="36" rx="6" class="c-fis"/><text x="707" y="111" text-anchor="middle" class="t t-xs t-b">PORTAL</text>
+  <rect x="734" y="88" width="206" height="36" rx="6" class="c-enl"/><text x="837" y="111" text-anchor="middle" class="t t-s t-mono">PLAN-200</text>
+  <path d="M680 84v-24" class="ln s-apl" style="stroke-width:2"/><text x="674" y="58" text-anchor="end" class="t t-s k-apl">CoA SUSPENDIDO</text>
+  <path d="M734 128v22" class="ln s-apl" style="stroke-width:2"/><text x="740" y="152" class="t t-s k-apl">pago → CoA PLAN-200</text>
+  <text x="160" y="176" class="t t-s">Decide el momento: <tspan class="t-b">el sistema de facturación</tspan>, según vencimiento y gracia.</text>
+
+  
+  <text x="20" y="264" class="t t-b">Prepago</text>
+  <text x="20" y="282" class="t t-s t-m">paga antes</text>
+  <rect x="160" y="248" width="364" height="36" rx="6" class="c-enl"/><text x="342" y="271" text-anchor="middle" class="t t-s t-mono">Session-Timeout = 15 días</text>
+  <rect x="524" y="248" width="52" height="36" rx="6" class="c-fis"/><text x="550" y="271" text-anchor="middle" class="t t-xs t-b">PORTAL</text>
+  <rect x="576" y="248" width="364" height="36" rx="6" class="c-enl"/><text x="758" y="271" text-anchor="middle" class="t t-s t-mono">PLAN-200 · tiempo nuevo</text>
+  <path d="M524 244v-24" class="ln s-apl" style="stroke-width:2"/><text x="518" y="216" text-anchor="end" class="t t-s k-apl">vence: se cierra, vuelve a abrir → SUSPENDIDO</text>
+  <path d="M576 288v22" class="ln s-apl" style="stroke-width:2"/><text x="582" y="312" class="t t-s k-apl">recarga → CoA: plan y tiempo nuevo</text>
+  <text x="160" y="342" class="t t-s">Decide el momento: <tspan class="t-b">el reloj de la sesión</tspan>, que el BNG lleva aunque otros sistemas caigan.</text>
+
+  <line x1="20" y1="372" x2="940" y2="372" class="ln ln-d"/>
+  <text x="480" y="400" text-anchor="middle" class="t t-s t-m">Para el BNG son los mismos dos perfiles, el plan y SUSPENDIDO; cambia quién decide cuándo se pasa de uno a otro.</text>
+</svg></div><figcaption><b>Postpago y prepago, mirados desde el BNG.</b> Dos filas sobre una misma línea de tiempo. Arriba, postpago: la sesión navega con <code>PLAN-200</code> todo el mes; el día de la suspensión llega un CoA con <code>SUSPENDIDO</code> y la sesión pasa al portal; el día del pago llega otro CoA y vuelve el plan. Abajo, prepago: la sesión empieza con <code>Session-Timeout</code> igual a los segundos que quedan de vigencia; al cumplirse, la sesión se cierra, vuelve a abrirse y RADIUS contesta <code>SUSPENDIDO</code>; con la recarga llega un CoA con el plan y el tiempo nuevo. Debajo de cada fila, quién decide el momento: el sistema de facturación en el postpago, el reloj de la sesión en el prepago.</figcaption></figure></section>
+<section><h2>El proceso completo de corte y reconexión</h2><div class="prose"><p>Este capítulo mira el corte y la reconexión desde el BNG, que es el último eslabón. El proceso completo, con el ciclo de facturación, los días de gracia, los avisos antes de cortar, los modelos mixtos de cobro y la diferencia entre cortar en la sesión y cortar en la fibra, está en los capítulos <a href="https://aaramirez.github.io/telco/43-cambio-de-plan.html" target="_blank" rel="noopener">43</a> y <a href="https://aaramirez.github.io/telco/44-corte-y-reconexion.html" target="_blank" rel="noopener">44</a> de Cómo funciona un telco. Desde el BNG, todo eso se resume en una cadena de cinco eslabones, y cualquiera puede romperse.</p></div><figure class="fig fig-flujo" id="06-diagrama-6"><div class="lienzo"><svg viewBox="0 0 980 600" style="min-width:800px" role="img" aria-label="Flujo del corte y la reconexión de la casa 37. Corte: el BSS marca la cuenta en mora, el servicio de órdenes cambia la ficha a SUSPENDIDO en la base de suscriptores, manda un CoA a BNG-NORTE-1, el BNG contesta ACK y la casa queda en el portal. Reconexión: el pago llega al BSS, el BSS avisa al servicio de órdenes, la ficha vuelve a PLAN-500, sale otro CoA, el BNG contesta ACK y la casa navega. Los tramos de la red tardan segundos; el del pago, de segundos a días según el canal">
+  <defs>
+    <marker id="b66-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b66-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b66-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  <g class="t t-b" text-anchor="middle">
+    <rect x="30" y="14" width="120" height="48" rx="10" class="d-sis"/><text x="90" y="43" class="k-sis">BSS</text>
+    <rect x="200" y="14" width="140" height="48" rx="10" class="d-sis"/><text x="270" y="35" class="k-sis">Servicio</text><text x="270" y="52" class="k-sis">de órdenes</text>
+    <rect x="390" y="14" width="120" height="48" rx="10" class="caja"/><text x="450" y="35">Base de</text><text x="450" y="52">suscriptores</text>
+    <rect x="560" y="14" width="140" height="48" rx="10" class="c-red"/><text x="630" y="43">BNG-NORTE-1</text>
+    <rect x="740" y="14" width="120" height="48" rx="10" class="caja"/><text x="800" y="43">Casa 37</text>
+  </g>
+  <g>
+    <line x1="90" y1="62" x2="90" y2="580" class="vida"/><line x1="270" y1="62" x2="270" y2="580" class="vida"/><line x1="450" y1="62" x2="450" y2="580" class="vida"/><line x1="630" y1="62" x2="630" y2="580" class="vida"/><line x1="800" y1="62" x2="800" y2="580" class="vida"/>
+  </g>
+  <text x="20" y="86" class="t t-xs t-b t-m">CORTE</text>
+  <line x1="90" y1="114" x2="268" y2="114" class="ln" style="stroke-width:2" marker-end="url(#b66-fl)"/>
+  <text x="98" y="106" class="t t-s">① cuenta en mora</text>
+  <line x1="270" y1="156" x2="448" y2="156" class="ln" style="stroke-width:2" marker-end="url(#b66-fl)"/>
+  <text x="278" y="148" class="t t-s">② ficha: <tspan class="t-mono">SUSPENDIDO</tspan></text>
+  <line x1="270" y1="200" x2="628" y2="200" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b66-fl-apl)"/>
+  <text x="278" y="192" class="t t-s">③ <tspan class="t-mono t-b">CoA-Request</tspan> · SUSPENDIDO</text>
+  <line x1="630" y1="240" x2="272" y2="240" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b66-fl-apl)"/>
+  <text x="400" y="232" class="t t-s">④ <tspan class="t-mono t-b">CoA-ACK</tspan></text>
+  <line x1="632" y1="270" x2="796" y2="270" class="ln s-red" style="stroke-width:3.5" marker-end="url(#b66-fl-red)"/>
+  <text x="640" y="262" class="t t-s k-red">solo el portal</text>
+
+  <line x1="20" y1="300" x2="960" y2="300" class="ln ln-d"/>
+  <text x="20" y="322" class="t t-xs t-b t-m">RECONEXIÓN</text>
+  <line x1="800" y1="354" x2="92" y2="354" class="ln ln-d" style="stroke-width:2" marker-end="url(#b66-fl)"/>
+  <text x="300" y="346" class="t t-s">⑤ paga (portal, banco o agencia) y el pago llega al BSS</text>
+  <line x1="90" y1="396" x2="268" y2="396" class="ln" style="stroke-width:2" marker-end="url(#b66-fl)"/>
+  <text x="98" y="388" class="t t-s">⑥ cuenta al día</text>
+  <line x1="270" y1="436" x2="448" y2="436" class="ln" style="stroke-width:2" marker-end="url(#b66-fl)"/>
+  <text x="278" y="428" class="t t-s">⑦ ficha: <tspan class="t-mono">PLAN-500</tspan></text>
+  <line x1="270" y1="478" x2="628" y2="478" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b66-fl-apl)"/>
+  <text x="278" y="470" class="t t-s">⑧ <tspan class="t-mono t-b">CoA-Request</tspan> · PLAN-500</text>
+  <line x1="630" y1="518" x2="272" y2="518" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b66-fl-apl)"/>
+  <text x="400" y="510" class="t t-s">⑨ <tspan class="t-mono t-b">CoA-ACK</tspan></text>
+  <line x1="632" y1="548" x2="796" y2="548" class="ln s-red" style="stroke-width:3.5" marker-end="url(#b66-fl-red)" marker-start="url(#b66-fl-red)"/>
+  <text x="662" y="540" class="t t-s k-red">navega a 500</text>
+
+  <g class="t t-xs t-b">
+    <path d="M874 100v178" class="ln s-apl" style="stroke-width:3"/><text x="884" y="180" class="k-apl">CORTE</text><text x="884" y="194" class="t-m">segundos</text>
+    <path d="M874 336v30" class="ln" style="stroke-width:3"/><text x="884" y="346" class="t-b">PAGO</text><text x="884" y="360" class="t-m">segundos</text><text x="884" y="374" class="t-m">a días</text>
+    <path d="M874 384v170" class="ln s-apl" style="stroke-width:3"/><text x="884" y="460" class="k-apl">VUELVE</text><text x="884" y="474" class="t-m">segundos</text>
+  </g>
+</svg></div><figcaption><b>Corte y reconexión, del sistema de facturación al BNG.</b> Cinco participantes: el sistema de facturación, que forma parte del <b>BSS</b> (<i>Business Support Systems</i>, sistemas de soporte al negocio), el servicio de órdenes, la base de suscriptores, <code>BNG-NORTE-1</code> y la casa 37; el tiempo corre hacia abajo. Arriba, el corte: ① el BSS marca la cuenta en mora; ② el servicio de órdenes cambia la ficha a <code>SUSPENDIDO</code>; ③ manda el CoA; ④ el BNG contesta ACK y la casa queda en el portal. Abajo, la reconexión: ⑤ el pago llega al BSS; ⑥ el BSS avisa al servicio de órdenes; ⑦ la ficha vuelve a <code>PLAN-500</code>; ⑧ CoA; ⑨ ACK, y la casa navega. A la derecha, el tiempo de cada tramo: los tramos de la red se miden en segundos; el tramo del pago, según el canal, en segundos o en días.</figcaption></figure><div class="prose"><p>Un día de suspensiones masivas pone a prueba la cadena. Si el sistema de facturación decide suspender a varios miles de clientes a las ocho de la mañana y el servicio de órdenes manda todos los CoA a la vez, el BNG puede contestar NAK 506 a una parte, y esos clientes quedan sin suspender o, peor, sin reconectar cuando pagan. Por eso los CoA masivos se mandan con un ritmo controlado, en tandas, y cada NAK se reintenta.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región tenía un servicio de órdenes que mandaba un CoA y daba la tarea por cumplida sin mirar la respuesta. Durante meses funcionó, porque casi todas las respuestas eran ACK. Después de una actualización de sus BNG, los perfiles de suspensión quedaron con otro nombre en uno de los equipos, y los CoA a ese equipo empezaron a volver con NAK. Nadie los leía. Los clientes de esa zona que no pagaban seguían navegando, y los sistemas los mostraban como suspendidos. Lo descubrió el área de finanzas, semanas después, al ver que la cobranza de esa zona había caído. La corrección fue doble: registrar cada respuesta y tratar cada NAK como una alarma, y comparar cada noche el perfil que dice la ficha con el perfil que tiene de verdad cada sesión en el BNG.</p></div><div class="ml"><b>En la práctica</b><p>Ante un «pagué y sigo sin Internet», el orden de las preguntas ahorra tiempo. ¿El pago llegó al sistema de facturación? Si no, es un tema del canal de pago, y la conversación es sobre cuándo se acredita. ¿La ficha ya dice el plan? Si no, la orden no salió. ¿El CoA volvió con ACK? Si volvió con NAK, el problema está en el BNG o en la orden. ¿Qué perfil tiene la sesión en el BNG ahora? Esa es la verdad final. Reiniciar la ONT abre una sesión nueva que toma la ficha vigente, así que a veces lo resuelve, pero esconde el problema: el próximo cliente vivirá lo mismo.</p></div><div class="prose"><p>Lo que Fibra Ejemplo repite a cada equipo nuevo: <b>la red obedece al negocio en segundos: el corte, la reconexión y el cambio de plan son órdenes a una sesión abierta.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre un CoA y un Disconnect-Request?</summary><p>El CoA cambia las condiciones de una sesión abierta sin cerrarla; el Disconnect-Request la cierra, y el cliente queda sin servicio hasta que abre una sesión nueva, que toma la ficha vigente.</p></details><details><summary>En una orden de CoA, ¿quién es el servidor y en qué puerto escucha?</summary><p>El BNG, que la norma llama servidor de autorización dinámica (DAS), en el puerto UDP 3799. El que manda la orden es el cliente (DAC): el servidor RADIUS o el servicio de órdenes.</p></details><details><summary>Un CoA vuelve con NAK y <code>Error-Cause = 503</code>. ¿Qué pasó y qué conviene hacer?</summary><p>No hay ninguna sesión con esos datos: el cliente no está conectado o la orden fue al BNG equivocado. Si la ficha ya está actualizada, no hace falta más: cuando la casa se conecte, recibirá el perfil correcto en su Access-Accept.</p></details><details><summary>¿Por qué se cambia primero la ficha en la base y después se manda el CoA?</summary><p>Para que, si la sesión se cae y vuelve a abrirse en ese momento, el Access-Accept ya traiga el plan nuevo. Al revés, la sesión podría volver con el plan viejo y quedarse así.</p></details><details><summary>¿Por qué la redirección al portal no funciona con páginas cifradas?</summary><p>Porque el BNG tendría que contestar en nombre del sitio, y el navegador detecta que el certificado no corresponde y muestra un error. Por eso los equipos detectan el portal con una página de prueba sin cifrar.</p></details><details><summary>¿Por qué un Disconnect molesta más a una sesión IPoE que a una PPPoE?</summary><p>Porque en PPPoE el BNG avisa al router con un PADT y el router vuelve a marcar en segundos; en IPoE no hay cómo avisar, y la casa queda sin servicio hasta que su siguiente pedido DHCP o su primer paquete hacen que el BNG cree una sesión nueva.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un certificado digital y cómo detecta el navegador que quien contesta no es el sitio que pidió?<small>Pista: busca «certificado TLS autoridad de certificación cadena de confianza».</small></li><li>¿Qué es DNS sobre HTTPS y qué problema le trae a un perfil de suspensión que solo deja pasar los DNS del operador?<small>Pista: busca «DNS over HTTPS captive portal».</small></li><li>¿Qué es DHCP FORCERENEW y por qué casi ningún equipo lo usa para avisarle a una casa que su sesión cambió?<small>Pista: busca «<a href="https://www.rfc-editor.org/rfc/rfc3203" target="_blank" rel="noopener">RFC 3203</a> FORCERENEW».</small></li><li>¿Qué obligaciones tiene un operador de tu país antes de suspender un servicio por falta de pago: avisos, plazos o servicios que no se pueden cortar?<small>Pista: busca el reglamento de usuarios de tu regulador de telecomunicaciones.</small></li><li>¿Cómo hacen las redes móviles el equivalente del CoA, y qué es el protocolo Diameter Gx?<small>Pista: busca «PCRF Gx re-authorization request».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG: CoA desde el código y el servicio de órdenes <small>curso</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc5176" target="_blank" rel="noopener">RFC 5176: extensiones de autorización dinámica de RADIUS, CoA y Disconnect (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc8910" target="_blank" rel="noopener">RFC 8910: identificación del portal cautivo en DHCP y en los anuncios de router (inglés) <small>norma</small></a><a class="vid" href="https://aaramirez.github.io/telco/44-corte-y-reconexion.html" target="_blank" rel="noopener">Corte y reconexión, capítulo 44 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Captive_portal" target="_blank" rel="noopener">Captive portal (Wikipedia, inglés) <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const DS=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+  const SUSP=(20-1)*24+8, VENCE=(15-1)*24+23.99;
+  let pago=null; // {dia,hora}
+  const x=t=>30+t/(30*24)*610;
+  const sem=d=>DS[(d-1)%7];
+  function fmt(t){const d=Math.floor(t/24)+1,h=t-(d-1)*24,hh=Math.floor(h),mm=Math.round((h-hh)*60);return sem(d)+' '+d+', '+String(hh).padStart(2,'0')+':'+String(mm===60?59:mm).padStart(2,'0');}
+  function dur(s){if(s<90)return Math.round(s)+' segundos';if(s<5400)return Math.round(s/60)+' minutos';if(s<172800)return (s/3600).toLocaleString('es',{maximumFractionDigits:1})+' horas';return (s/86400).toLocaleString('es',{maximumFractionDigits:1})+' días';}
+  function calc(){
+    const canal=$('#b6a-canal').value, apl=$('#b6a-apl').value;
+    if(!pago) return {suspendido:true,tr:null};
+    const tp=(pago.dia-1)*24+pago.hora;
+    let tf, canalTxt;
+    if(canal==='portal'){tf=tp+5/3600;canalTxt='El portal confirma el pago al sistema de facturación en unos 5 segundos.';}
+    else if(canal==='banco'){tf=tp+60/3600;canalTxt='El banco avisa al sistema de facturación en alrededor de un minuto.';}
+    else{let d=pago.dia+1;while(((d-1)%7)>=5)d++;tf=(d-1)*24+6;canalTxt='La agencia junta los pagos del día y manda un archivo, que el sistema de facturación procesa a las 06:00 del siguiente día hábil: el '+sem(d)+' '+d+'.';}
+    const suspendido=tf>SUSP;
+    let tr=null, aplTxt;
+    if(apl==='coa'){aplTxt='El servicio de órdenes cambia la ficha a PLAN-500 y manda un CoA; BNG-NORTE-1 contesta ACK en un segundo y la sesión vuelve a su plan sin cortarse.';tr=tf+1/3600;}
+    else if(apl==='disc'){aplTxt='El servicio de órdenes cambia la ficha y manda un Disconnect: la sesión IPoE se cierra y tarda cerca de un minuto en volver a abrirse, ya con PLAN-500.';tr=tf+61/3600;}
+    else{aplTxt='La ficha ya dice PLAN-500, pero nadie le avisa al BNG: la sesión abierta sigue con el perfil SUSPENDIDO hasta que la casa se desconecte y vuelva a entrar por su cuenta, por un corte de luz o un reinicio.';tr=null;}
+    return {tp:tp,tf:tf,tr:suspendido?tr:null,suspendido:suspendido,canalTxt:canalTxt,aplTxt:aplTxt,apl:apl};
+  }
+  function dibujar(c,dia){
+    let s='';
+    const fin=c.suspendido?(c.tr===null?30*24:c.tr):null;
+    s+='<rect x="'+x(0)+'" y="40" width="'+(x(VENCE)-x(0))+'" height="30" rx="4" class="b6a-seg normal"/>';
+    if(c.suspendido){
+      s+='<rect x="'+x(VENCE)+'" y="40" width="'+(x(SUSP)-x(VENCE))+'" height="30" class="b6a-seg gracia"/>';
+      s+='<rect x="'+x(SUSP)+'" y="40" width="'+(x(fin)-x(SUSP))+'" height="30" class="b6a-seg susp"/>';
+      if(fin<30*24) s+='<rect x="'+x(fin)+'" y="40" width="'+(x(30*24)-x(fin))+'" height="30" rx="4" class="b6a-seg normal"/>';
+    }else{
+      const fg=Math.max(VENCE,Math.min(c.tf,SUSP));
+      if(c.tf>VENCE) s+='<rect x="'+x(VENCE)+'" y="40" width="'+(x(fg)-x(VENCE))+'" height="30" class="b6a-seg gracia"/>';
+      s+='<rect x="'+x(Math.max(VENCE,fg))+'" y="40" width="'+(x(30*24)-x(Math.max(VENCE,fg)))+'" height="30" rx="4" class="b6a-seg normal"/>';
+      if(c.tf<=VENCE) s='<rect x="'+x(0)+'" y="40" width="'+(x(30*24)-x(0))+'" height="30" rx="4" class="b6a-seg normal"/>';
+    }
+    for(let d=1;d<=30;d++){const cx=x((d-1)*24+12);s+='<text x="'+cx+'" y="88" text-anchor="middle" class="'+(((d-1)%7)>=5?'b6a-fin':'b6a-dia')+'">'+d+'</text>';}
+    const mk=(t,txt,y,anc)=>{s+='<line x1="'+x(t)+'" y1="'+(y<40?y+4:70)+'" x2="'+x(t)+'" y2="'+(y<40?40:y-12)+'" class="b6a-mk"/><text x="'+x(t)+'" y="'+y+'" text-anchor="'+(anc||'middle')+'" class="b6a-ml">'+txt+'</text>';};
+    mk(0,'factura',24,'start');mk(VENCE,'vence',24);mk(SUSP,'suspensión',24);
+    if(pago){s+='<circle cx="'+x(c.tp)+'" cy="55" r="6" class="b6a-pago"/>';mk(c.tp,'pago',122);}
+    if(c.suspendido&&c.tr!==null) mk(c.tr,'navega',150,'start');
+    const cur=x((dia-1)*24+12);s+='<line x1="'+cur+'" y1="34" x2="'+cur+'" y2="76" class="b6a-cur"/>';
+    s+='<text x="30" y="180" class="b6a-ley">Verde: navega · naranja: vencida, en gracia · rojo: en el portal · días en negrita: fin de semana</text>';
+    $('#b6a-svg').innerHTML=s;
+  }
+  function pantalla(c,dia){
+    const t=(dia-1)*24+12;let cls='',txt;
+    const enPortal=c.suspendido&&t>=SUSP&&(c.tr===null||t<c.tr);
+    if(enPortal){cls='susp';txt='Abre cualquier página y aparece el portal de Fibra Ejemplo: «Tu servicio está suspendido por una factura vencida. Paga aquí y se reactiva al instante». La sesión está abierta, con dirección, pero solo llega al portal, al DNS y a los bancos.';}
+    else if(pago&&t>=c.tp&&(!c.suspendido||c.tr!==null)&&t>=(c.tr||c.tf)) txt='Navega normal con su plan de 500 Mbps. La factura está pagada.';
+    else if(dia>=16&&dia<20&&!(pago&&t>=c.tf)) txt='Navega normal, pero la factura está vencida: le llegan avisos por mensaje y en la aplicación. Si no paga, el sábado 20 a las 08:00 pasa al portal.';
+    else if(dia===12) txt='Navega normal. Hoy recibe el recordatorio: «tu factura vence el lunes 15».';
+    else if(dia===15) txt='Navega normal. Hoy vence la factura.';
+    else txt='Navega normal con su plan de 500 Mbps.';
+    $('#b6a-pant').className='b6a-pant'+(cls?' '+cls:'');
+    $('#b6a-pant').innerHTML='<b>Lo que ve Marcos, el '+sem(dia)+' '+dia+' al mediodía</b>'+txt;
+  }
+  function mostrar(){
+    const dia=+$('#b6a-dia').value;
+    $('#b6a-dia-o').textContent=sem(dia)+' '+dia;
+    const c=calc();dibujar(c,dia);pantalla(c,dia);
+    let h;
+    if(!pago){
+      h='<span class="big">Sin pago registrado</span><span>Mueve los días: la factura sale el lunes 1, vence el lunes 15 y, tras cinco días de gracia, el sábado 20 a las 08:00 el servicio de órdenes manda un CoA con el perfil SUSPENDIDO.</span><span>Elige un día y aprieta «Registrar el pago este día».</span>';
+    }else if(!c.suspendido){
+      h='<span class="ok">Pagó el '+fmt(c.tp)+' y nunca llegó al portal</span><span>'+c.canalTxt+'</span><span>La ficha quedó al día antes del sábado 20 a las 08:00, así que no salió ninguna orden de suspensión: ningún mensaje viajó al BNG.</span>';
+    }else{
+      const pasos=['El sábado 20 a las 08:00, CoA con SUSPENDIDO: la sesión pasa al portal.','Marcos paga el '+fmt(c.tp)+'.',c.canalTxt,c.aplTxt];
+      const antes=c.tp<SUSP;
+      let tiempo;
+      if(c.tr===null) tiempo='<span class="warn">Sigue en el portal aunque pagó. El problema no está en el pago ni en la red: falta la orden al BNG. Atención recibirá su llamada.</span>';
+      else{const s=(c.tr-c.tp)*3600;tiempo='<span class="'+(s<120?'ok':'warn')+'">Del pago a navegar: '+dur(s)+'. Vuelve a navegar el '+fmt(c.tr)+'.</span>';}
+      h='<span class="big">'+(antes?'Pagó antes de la suspensión… y lo suspendieron igual':'Suspendido, y luego reconectado')+'</span><ol class="b6a-pasos">'+pasos.map(p=>'<li>'+p+'</li>').join('')+'</ol>'+tiempo+(antes?'<span>El pago existía, pero el sistema de facturación no lo conocía a las 08:00 del sábado. Para el BNG, la cuenta seguía en mora.</span>':'');
+    }
+    $('#b6a-out').innerHTML=h;
+  }
+  $('#b6a-dia').addEventListener('input',mostrar);
+  ['#b6a-canal','#b6a-hora','#b6a-apl'].forEach(id=>$(id).addEventListener('change',()=>{if(pago)pago.hora=+$('#b6a-hora').value;mostrar();}));
+  $('#b6a-pagar').addEventListener('click',()=>{pago={dia:+$('#b6a-dia').value,hora:+$('#b6a-hora').value};mostrar();});
+  $('#b6a-borrar').addEventListener('click',()=>{pago=null;mostrar();});
+  mostrar();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const X=s=>50+s/90*570, Y=v=>190-v/500*140;
+  function escenario(){
+    const ses=$('#b6b-ses').value, met=$('#b6b-met').value;
+    const ev=[{t:10,n:'compra en la app'}];
+    let corte=null, hueco=ses==='ipoe'?60:5;
+    if(met==='coa'){ev.push({t:11,n:'CoA → ACK'});}
+    else if(met==='disc'){ev.push({t:11,n:'Disconnect'});corte=11;}
+    else{ev.push({t:11,n:'CoA → NAK'});ev.push({t:13,n:'Disconnect'});corte=13;}
+    const vuelve=corte===null?null:corte+hueco;
+    const cambio=corte===null?11:vuelve;
+    return {ses,met,ev,corte,vuelve,cambio,hueco};
+  }
+  function vel(e,t){if(e.corte!==null&&t>=e.corte&&t<e.vuelve)return 0;return t>=e.cambio?500:200;}
+  function dibujar(e,t){
+    let s='';
+    [0,200,500].forEach(v=>{s+='<line x1="50" y1="'+Y(v)+'" x2="620" y2="'+Y(v)+'" class="b6b-grid"/><text x="44" y="'+(Y(v)+4)+'" text-anchor="end" class="b6b-tx">'+v+'</text>';});
+    s+='<text x="44" y="24" text-anchor="end" class="b6b-tx">Mbps</text>';
+    for(let k=0;k<=90;k+=15)s+='<text x="'+X(k)+'" y="208" text-anchor="middle" class="b6b-tx">'+k+' s</text>';
+    if(e.corte!==null)s+='<rect x="'+X(e.corte)+'" y="46" width="'+(X(e.vuelve)-X(e.corte))+'" height="144" class="b6b-hueco"/><text x="'+((X(e.corte)+X(e.vuelve))/2)+'" y="120" text-anchor="middle" class="b6b-tx">sin servicio</text>';
+    let pts=[];for(let k=0;k<=90;k+=0.5)pts.push(X(k).toFixed(1)+','+Y(vel(e,k)).toFixed(1));
+    s+='<polygon points="50,190 '+pts.join(' ')+' 620,190" class="b6b-area"/><polyline points="'+pts.join(' ')+'" class="b6b-vel"/>';
+    e.ev.forEach((v,i)=>{s+='<line x1="'+X(v.t)+'" y1="44" x2="'+X(v.t)+'" y2="190" class="b6b-ev"/><text x="'+(X(v.t)+4)+'" y="'+(14+i*12)+'" class="b6b-evt">'+v.n+'</text>';});
+    s+='<line x1="'+X(t)+'" y1="30" x2="'+X(t)+'" y2="190" class="b6b-cur"/><circle cx="'+X(t)+'" cy="'+Y(vel(e,t))+'" r="5" class="b6b-pt"/>';
+    s+='<line x1="50" y1="190" x2="620" y2="190" class="b6b-eje"/>';
+    $('#b6b-svg').innerHTML=s;
+  }
+  function estado(e,t){
+    const v=vel(e,t), sinServ=v===0, ipVieja='100.64.12.37', ipNueva=e.ses==='pppoe'?'100.64.19.204':'100.64.12.37';
+    const despues=e.corte!==null&&t>=e.vuelve;
+    let video,vc='bien';
+    if(e.corte===null) video='Sigue sin cortes. Nadie en la llamada notó nada.';
+    else if(t<e.corte) video='Sigue normal.';
+    else if(sinServ){video='Congelada: «reconectando…».';vc='mal';}
+    else if(t<e.vuelve+3){video='Vuelve a conectarse a la llamada.';vc='mal';}
+    else video='Volvió, después de un corte de '+Math.round(e.vuelve-e.corte)+' segundos.';
+    let desc,dc='bien';
+    if(e.corte===null) desc=t>=11?'Sigue, ahora más rápido: la misma conexión, con colas nuevas.':'Bajando a 200 Mbps.';
+    else if(t<e.corte) desc='Bajando a 200 Mbps.';
+    else if(sinServ){desc='Detenida: no pasa nada.';dc='mal';}
+    else if(e.ses==='pppoe'){desc='Cortada: la dirección cambió y la conexión se perdió. Hay que reanudarla.';dc='mal';}
+    else {desc='Se trabó un minuto; si el programa sabe reanudar, sigue, si no, empieza de nuevo.';dc='mal';}
+    let ip=despues?ipNueva:ipVieja, ipc=(despues&&ipNueva!==ipVieja)?'mal':'bien';
+    if(sinServ){ip='la sesión está cerrada';ipc='mal';}
+    let ses=e.corte===null?'La misma de siempre: '+(t>=11?'PLAN-500 desde el segundo 11.':'PLAN-200.'):(t<e.corte?'La de siempre, con PLAN-200.':(sinServ?'Cerrada (Admin-Reset en la contabilidad).':'Una nueva, que entró con PLAN-500.'));
+    $('#b6b-est').innerHTML='<div class="'+(sinServ?'mal':'bien')+'"><b>Velocidad</b>'+v+' Mbps</div><div class="'+vc+'"><b>Videollamada</b>'+video+'</div><div class="'+dc+'"><b>Descarga en curso</b>'+desc+'</div><div class="'+ipc+'"><b>Dirección</b>'+ip+'</div><div><b>Sesión en el BNG</b>'+ses+'</div>';
+  }
+  function mostrar(){
+    const e=escenario(), t=+$('#b6b-t').value;
+    $('#b6b-t-o').textContent=t+' s';
+    dibujar(e,t);estado(e,t);
+    let h;
+    if(e.met==='coa') h='<span class="ok">CoA: un segundo y ningún corte</span><span>El servicio de órdenes cambia la ficha y manda el CoA; el BNG cambia las colas de la sesión abierta y contesta ACK. La dirección, la sesión y las conexiones siguen iguales: solo cambia la velocidad.</span>';
+    else{
+      const base=e.met==='nak'?'El BNG contestó NAK con el código 401: no sabe cambiar ese perfil en caliente. El servicio de órdenes pasa al plan B y manda un Disconnect. ':'El cambio llega como un cierre de sesión. ';
+      const tipo=e.ses==='ipoe'?'Con IPoE no hay forma de avisarle a la casa: el router (la HGU) sigue mandando tráfico que se descarta hasta que el BNG crea una sesión nueva con su siguiente pedido o paquete, aquí unos 60 segundos. La dirección no cambia.':'Con PPPoE el BNG manda un PADT y el router (la HGU) vuelve a marcar en unos 5 segundos, pero sin IP fija vuelve con otra dirección, y todas las conexiones abiertas se pierden.';
+      h='<span class="warn">'+(e.met==='nak'?'CoA rechazado y desconexión':'Desconexión')+': '+e.hueco+' segundos sin servicio</span><span>'+base+tipo+'</span><span>'+(e.ses==='ipoe'&&e.met==='nak'?'Es lo que vivió Lucía el viernes a las 20:30.':'Compara con el CoA: mismo resultado final, 500 Mbps, pero con un corte que el cliente sí nota.')+'</span>';
+    }
+    $('#b6b-out').innerHTML=h;
+  }
+  ['#b6b-ses','#b6b-met'].forEach(id=>$(id).addEventListener('change',mostrar));
+  $('#b6b-t').addEventListener('input',mostrar);
+  mostrar();
+})();
+</script>
+</body>
+</html>

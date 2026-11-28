@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CGNAT · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="cgnat">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 11</span><h1>CGNAT: compartir direcciones públicas entre clientes</h1><p class="lede">Ya no quedan direcciones IPv4 para darle una a cada casa. Este capítulo muestra cómo el BNG hace que decenas de clientes salgan a Internet por la misma dirección pública, cuántos caben, qué servicios se rompen y qué registros hay que guardar para saber, meses después, quién era quién.</p></header>
+<section><div class="prose"><p>Es martes en el centro de atención de Fibra Ejemplo. Lucía Paredes, la clienta de la casa 14 de Las Acacias, compró dos cámaras para el patio, abrió un puerto en su router como decía el manual y desde afuera no las ve. «Mi Internet anda perfecto», dice, «pero las cámaras no aparecen».</p><p>El agente abre la sesión de Lucía en el <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo que abre la sesión de cada cliente, y ve la causa en una línea: el BNG le dio al router de la casa, la HGU (la ONT con router incluido), la dirección <code>100.64.12.37</code>, que no es pública. Lucía sale a Internet por <code>203.0.113.45</code>, la misma dirección que usan en ese momento decenas de vecinos. Lo que llega desde Internet se queda un piso más arriba, en el BNG, que no sabe a cuál de esas casas mandarlo.</p><p>Ese piso de más se llama <b>CGNAT</b> (<i>Carrier-Grade NAT</i>, traducción de direcciones de nivel de operador). Este capítulo cuenta por qué existe, cuántos clientes caben detrás de una dirección, qué se rompe, qué registros obliga a guardar y cómo se sale de él.</p></div></section>
+<section><h2>Por qué hace falta: no quedan direcciones IPv4</h2><div class="prose"><p>El capítulo 5 de <a href="https://aaramirez.github.io/telco/05-ip.html" target="_blank" rel="noopener">Cómo funciona un telco</a> explica las direcciones IP desde cero. En un párrafo: una dirección <b>IPv4</b> (<i>Internet Protocol version 4</i>, protocolo de Internet versión 4) tiene 32 bits, lo que da unos 4 300 millones de direcciones. Parecían infinitas en 1981; hoy hay más celulares que personas. Para estirarlas se inventaron las direcciones privadas, que se repiten en millones de casas, y el <b>NAT</b> (<i>Network Address Translation</i>, traducción de direcciones de red), el truco con el que el router de la casa saca a todos sus equipos por una sola dirección pública, distinguiendo cada conversación por su <b>puerto</b> (<i>port</i>), un número de 0 a 65 535 que identifica cada conexión dentro de una misma dirección.</p><p>El NAT de la casa no resolvió el problema del operador: cada router todavía necesita <b>una</b> dirección pública, y se acabaron. La <b>IANA</b> (<i>Internet Assigned Numbers Authority</i>, autoridad de números asignados de Internet), que reparte los bloques a los registros de cada región, entregó los últimos en febrero de 2011. <b>LACNIC</b> (<i>Latin America and Caribbean Network Information Centre</i>), el registro de direcciones de América Latina y el Caribe, entregó lo último de su reserva en 2020; desde entonces solo reparte direcciones recuperadas, en bloques chicos. Quien necesita más las compra en un mercado donde cada dirección cuesta decenas de dólares.</p><p>Fibra Ejemplo tiene unos cincuenta mil clientes en cada uno de sus dos BNG, <code>BNG-NORTE-1</code> y <code>BNG-NORTE-2</code>. Darle una dirección pública a cada uno significaría comprar decenas de miles. CGNAT le permite atenderlos con unas 1 600, unas 800 por BNG, como se calcula más abajo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en la central telefónica de un hotel grande. El hotel tiene seiscientas habitaciones, pero solo diez líneas hacia afuera. Cuando alguien quiere llamar a la calle, la central le presta una línea por un rato; quien contesta ve el número del hotel, no el de la habitación. Para no pelearse, a cada piso le reservan un grupo fijo de líneas. Si alguien de afuera llama al hotel sin decir a qué habitación, la telefonista no tiene a quién pasarle la llamada. Y la central anota en un cuaderno qué habitación usó cada línea y a qué hora, por si mañana alguien pregunta quién hizo una llamada.</p></div><div class="prose"><p>En la red, las líneas son las direcciones públicas, las habitaciones son las casas, el grupo de líneas de cada piso es el <b>bloque de puertos</b> de cada cliente, la llamada sin habitación es la conexión que no puede entrar y el cuaderno es el <b>registro</b> (<i>log</i>) del CGNAT.</p></div></section>
+<section><h2>Dos traducciones: la de la casa y la del operador</h2><div class="prose"><p>Con CGNAT, el paquete que sale del celular de Lucía cambia de dirección de origen <b>dos veces</b> antes de llegar a Internet.</p><p><b>La primera, en el router de la casa.</b> El router cambia la dirección privada del celular, <code>192.168.1.20</code>, por la de su lado <b>WAN</b> (<i>Wide Area Network</i>, red de área amplia, el lado que mira al operador). Sin CGNAT sería pública; con CGNAT, es <code>100.64.12.37</code>.</p><p><b>La segunda, en la red del operador.</b> Ese <code>100.64.12.37</code> solo existe dentro de Fibra Ejemplo. Al salir a Internet, el CGNAT lo cambia por <code>203.0.113.45</code> y un puerto del bloque de Lucía. A la vuelta se deshacen las dos en orden inverso.</p><p>Como el paquete pasa por tres «reinos» de direcciones IPv4, a esta arquitectura también se le dice <b>NAT444</b>.</p></div><figure class="fig fig-arquitectura" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 400" style="min-width:760px" role="img" aria-label="Las dos traducciones del CGNAT. Tres franjas: la casa de Lucía, la red de Fibra Ejemplo e Internet. En la casa, un celular con la dirección privada 192.168.1.20 manda un paquete al router de la casa (la HGU, la ONT con router incluido), que hace la primera traducción y lo saca con la dirección compartida 100.64.12.37. El paquete sube por la ONT, la OLT y la agregación hasta BNG-NORTE-1, donde el CGNAT hace la segunda traducción y lo saca a Internet con la dirección pública 203.0.113.45 y un puerto del bloque 12288 a 13311 que le tocó a Lucía. Debajo, tres reinos de direcciones: el privado de la casa, el compartido del operador y el público de Internet, y la frase: tres reinos, dos traducciones.">
+  <defs>
+    <marker id="b91-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <symbol id="b91-cel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></g></symbol>
+    <symbol id="b91-router" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 13 5.5 6M17 13l1.5-7"/><path d="M7 16.5h.01M10 16.5h.01"/><path d="M9.5 6.5a3.5 3.5 0 0 1 5 0M8 4.6a6 6 0 0 1 8 0"/></g></symbol>
+    <symbol id="b91-ont" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="10" rx="1.6"/><path d="M8 12h.01M11 12h.01M14 12h.01"/><path d="M12 18v3.5"/><circle cx="12" cy="4.5" r="1.6"/></g></symbol>
+    <symbol id="b91-olt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.6"/><path d="M3 9h18M3 15h18"/><path d="M6 6h.01M9 6h.01M6 12h.01M9 12h.01M6 18h.01M9 18h.01"/><path d="M14 6h4M14 12h4M14 18h4"/></g></symbol>
+    <symbol id="b91-core" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8M14.5 9.5 16 8M9.5 14.5 8 16"/></g></symbol>
+    <symbol id="b91-srv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01M12 6.5h5M12 17.5h5"/></g></symbol>
+  </defs>
+
+  
+  <rect x="10" y="10" width="250" height="250" rx="12" class="d-casa"/>
+  <text x="24" y="32" class="t t-xs t-b k-casa">CASA DE LUCÍA (CASA 14)</text>
+  <rect x="270" y="10" width="440" height="250" rx="12" class="d-oper"/>
+  <text x="284" y="32" class="t t-xs t-b k-oper">RED DE FIBRA EJEMPLO</text>
+  <rect x="720" y="10" width="230" height="250" rx="12" class="d-inet"/>
+  <text x="734" y="32" class="t t-xs t-b k-inet">INTERNET</text>
+
+  
+  <rect x="26" y="60" width="104" height="70" rx="10" class="caja"/>
+  <use href="#b91-cel" x="60" y="66" width="34" height="34" class="ico"/>
+  <text x="78" y="120" text-anchor="middle" class="t t-s t-b">Celular</text>
+  <text x="78" y="150" text-anchor="middle" class="t t-s t-mono">192.168.1.20</text>
+
+  
+  <rect x="148" y="60" width="104" height="70" rx="10" class="c-red"/>
+  <use href="#b91-router" x="182" y="66" width="34" height="34" class="ico"/>
+  <text x="200" y="120" text-anchor="middle" class="t t-s t-b">Router (HGU)</text>
+  <text x="200" y="150" text-anchor="middle" class="t t-s t-b k-red">traducción 1</text>
+
+  
+  <rect x="290" y="60" width="86" height="70" rx="10" class="caja"/>
+  <use href="#b91-ont" x="316" y="66" width="34" height="34" class="ico"/>
+  <text x="333" y="120" text-anchor="middle" class="t t-s t-b">ONT (HGU)</text>
+  <rect x="392" y="60" width="86" height="70" rx="10" class="caja"/>
+  <use href="#b91-olt" x="418" y="66" width="34" height="34" class="ico"/>
+  <text x="435" y="120" text-anchor="middle" class="t t-s t-b">OLT</text>
+  <rect x="494" y="60" width="86" height="70" rx="10" class="caja"/>
+  <use href="#b91-core" x="520" y="66" width="34" height="34" class="ico"/>
+  <text x="537" y="120" text-anchor="middle" class="t t-s t-b">Agregación</text>
+
+  
+  <rect x="596" y="52" width="104" height="86" rx="10" class="c-red" style="stroke-width:2.4"/>
+  <use href="#b91-core" x="631" y="58" width="34" height="34" class="ico"/>
+  <text x="648" y="108" text-anchor="middle" class="t t-s t-b">BNG-NORTE-1</text>
+  <text x="648" y="126" text-anchor="middle" class="t t-s">con CGNAT</text>
+  <text x="648" y="156" text-anchor="middle" class="t t-s t-b k-red">traducción 2</text>
+
+  
+  <rect x="790" y="60" width="120" height="70" rx="10" class="caja"/>
+  <use href="#b91-srv" x="833" y="66" width="34" height="34" class="ico"/>
+  <text x="850" y="120" text-anchor="middle" class="t t-s t-b">www.example.com</text>
+
+  
+  <line x1="130" y1="95" x2="146" y2="95" class="ln" style="stroke-width:2"/>
+  <line x1="252" y1="95" x2="288" y2="95" class="ln" style="stroke-width:2"/>
+  <line x1="376" y1="95" x2="390" y2="95" class="ln s-fis" style="stroke-width:3"/>
+  <line x1="478" y1="95" x2="492" y2="95" class="ln" style="stroke-width:2"/>
+  <line x1="580" y1="95" x2="594" y2="95" class="ln" style="stroke-width:2"/>
+  <line x1="700" y1="95" x2="788" y2="95" class="ln" style="stroke-width:2"/>
+
+  
+  <text x="24" y="196" class="t t-xs t-b t-m">ORIGEN DEL PAQUETE EN CADA TRAMO</text>
+  <line x1="30" y1="222" x2="244" y2="222" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b91-fl-red)"/>
+  <text x="30" y="244" class="t t-s t-mono">192.168.1.20:51000</text>
+  <line x1="262" y1="222" x2="690" y2="222" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b91-fl-red)"/>
+  <text x="290" y="244" class="t t-s t-mono">100.64.12.37:40112</text>
+  <line x1="708" y1="222" x2="930" y2="222" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b91-fl-red)"/>
+  <text x="734" y="244" class="t t-s t-mono">203.0.113.45:12345</text>
+
+  
+  <rect x="10" y="280" width="250" height="96" rx="10" class="caja"/>
+  <text x="24" y="304" class="t t-b">Privado de la casa</text>
+  <text x="24" y="324" class="t t-s t-mono">192.168.0.0/16 (RFC 1918)</text>
+  <text x="24" y="344" class="t t-s t-m">lo eligió el router; se repite</text>
+  <text x="24" y="362" class="t t-s t-m">en millones de casas</text>
+  <rect x="270" y="280" width="440" height="96" rx="10" class="caja"/>
+  <text x="284" y="304" class="t t-b">Compartido del operador</text>
+  <text x="284" y="324" class="t t-s t-mono">100.64.0.0/10 (RFC 6598)</text>
+  <text x="284" y="344" class="t t-s t-m">lo da el BNG; solo existe dentro de la red de Fibra Ejemplo,</text>
+  <text x="284" y="362" class="t t-s t-m">y no choca con las direcciones que el cliente use en su casa</text>
+  <rect x="720" y="280" width="230" height="96" rx="10" class="caja"/>
+  <text x="734" y="304" class="t t-b">Público</text>
+  <text x="734" y="324" class="t t-s t-mono">203.0.113.0/24</text>
+  <text x="734" y="344" class="t t-s t-m">lo ve todo Internet;</text>
+  <text x="734" y="362" class="t t-s t-m">lo comparten hasta 63 casas</text>
+
+  <text x="480" y="394" text-anchor="middle" class="t t-s t-b">Tres reinos de direcciones, dos traducciones: por eso se le dice NAT444</text>
+</svg></div><figcaption><b>Las dos traducciones.</b> Tres franjas: la casa de Lucía, la red de Fibra Ejemplo e Internet. El router (la HGU, que en Las Acacias es ONT y router en un solo equipo) hace la primera traducción y <code>BNG-NORTE-1</code>, con su CGNAT, la segunda. En la fila de flechas, el origen del paquete en cada tramo. Abajo, los tres reinos de direcciones, con su rango y quién lo maneja.</figcaption></figure><div class="prose"><h3>Por qué 100.64.0.0/10 y no una dirección privada cualquiera</h3><p>El rango del medio no es casual. En 2012, la <b><a href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598</a></b> (<i>Request for Comments</i>, el formato de las normas de Internet que publica la <b>IETF</b>, <i>Internet Engineering Task Force</i>, el grupo que las escribe) reservó <code>100.64.0.0/10</code>, unos cuatro millones de direcciones, como <b>espacio de direcciones compartido</b> (<i>Shared Address Space</i>) para el CGNAT de los operadores. Va de <code>100.64.0.0</code> a <code>100.127.255.255</code>.</p><p>¿Por qué no usar las privadas de siempre, como <code>10.0.0.0/8</code>? Porque esas ya las usan los clientes en sus casas y oficinas. Si el router recibiera la dirección WAN <code>10.1.2.3</code> y la red de la casa fuera también <code>10.0.0.0/8</code>, no sabría si un paquete a <code>10.1.2.3</code> es para un equipo de adentro o para el operador. Ningún router doméstico usa <code>100.64.x.x</code> para su red interna, así que ese choque no ocurre.</p><h3>Dónde vive el CGNAT</h3><p>Los fabricantes del mercado ofrecen dos lugares:</p><ul><li><b>Dentro del BNG</b>, en una tarjeta de servicios o en su software. Es lo que hace Fibra Ejemplo: <code>BNG-NORTE-1</code> abre la sesión de Lucía, le da <code>100.64.12.37</code> y él mismo la traduce a la salida. El equipo que conoce la sesión es el mismo que traduce.</li><li><b>En un equipo aparte</b>, después del BNG. Sirve a varios BNG y crece por separado, a cambio de un equipo más que dimensionar, duplicar y vigilar.</li></ul><p>La <b><a href="https://www.rfc-editor.org/rfc/rfc6888" target="_blank" rel="noopener">RFC 6888</a></b>, que reúne los requisitos de un CGNAT, pide entre otras cosas que cada cliente salga <b>siempre por la misma dirección pública</b> mientras tenga conexiones abiertas (<i>paired pooling</i>, agrupación emparejada): un banco en línea que ve cambiar la dirección a mitad de la sesión puede creer que es un ataque. También pide que dos clientes del mismo CGNAT puedan hablarse por sus direcciones públicas, dando la vuelta en el mismo equipo (<i>hairpinning</i>, horquilla).</p><p>Así se ve una conexión completa a través del CGNAT, de ida, de vuelta y desde afuera.</p></div><figure class="fig fig-flujo" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 620" style="min-width:760px" role="img" aria-label="Flujo de una conexión a través del CGNAT. Cinco participantes: el celular de Lucía, el router de la casa, BNG-NORTE-1 con el CGNAT, el servidor web y el colector de registros. De ida: el celular manda el pedido desde 192.168.1.20 puerto 51000 al servidor 192.0.2.80 puerto 443; el router lo traduce a 100.64.12.37 puerto 40112; como es la primera conexión de Lucía, el CGNAT le asigna el bloque de puertos 12288 a 13311 de la dirección 203.0.113.45 y manda una sola línea de registro al colector; luego saca el paquete con origen 203.0.113.45 puerto 12345. De vuelta: el servidor responde a 203.0.113.45 puerto 12345, el CGNAT lo devuelve a 100.64.12.37 puerto 40112 y el router al celular. Al final, una conexión que llega desde Internet sin que nadie la pidiera, al puerto 8080, es descartada por el CGNAT porque no sabe de quién es.">
+  <defs>
+    <marker id="b92-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b92-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b92-fl-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker>
+  </defs>
+
+  
+  <rect x="10" y="14" width="140" height="52" rx="10" class="caja"/>
+  <text x="80" y="36" text-anchor="middle" class="t t-b">Celular</text><text x="80" y="54" text-anchor="middle" class="t t-s t-mono">192.168.1.20</text>
+  <rect x="190" y="14" width="140" height="52" rx="10" class="caja"/>
+  <text x="260" y="36" text-anchor="middle" class="t t-b">Router (HGU)</text><text x="260" y="54" text-anchor="middle" class="t t-s t-mono">100.64.12.37</text>
+  <rect x="380" y="14" width="160" height="52" rx="10" class="c-red"/>
+  <text x="460" y="36" text-anchor="middle" class="t t-b">BNG-NORTE-1</text><text x="460" y="54" text-anchor="middle" class="t t-s">CGNAT</text>
+  <rect x="590" y="14" width="140" height="52" rx="10" class="caja"/>
+  <text x="660" y="36" text-anchor="middle" class="t t-b">Servidor web</text><text x="660" y="54" text-anchor="middle" class="t t-s t-mono">192.0.2.80</text>
+  <rect x="790" y="14" width="160" height="52" rx="10" class="c-apl"/>
+  <text x="870" y="36" text-anchor="middle" class="t t-b">Registros</text><text x="870" y="54" text-anchor="middle" class="t t-s">colector del operador</text>
+  <line x1="80" y1="66" x2="80" y2="600" class="vida"/>
+  <line x1="260" y1="66" x2="260" y2="600" class="vida"/>
+  <line x1="460" y1="66" x2="460" y2="600" class="vida"/>
+  <line x1="660" y1="66" x2="660" y2="600" class="vida"/>
+  <line x1="870" y1="66" x2="870" y2="600" class="vida"/>
+
+  <text x="10" y="94" class="t t-xs t-b t-m">IDA</text>
+  
+  <line x1="80" y1="126" x2="258" y2="126" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b92-fl-red)"/>
+  <text x="90" y="116" class="t t-s">① de <tspan class="t-mono">192.168.1.20:51000</tspan></text>
+  <text x="90" y="142" class="t t-s t-m">a <tspan class="t-mono">192.0.2.80:443</tspan></text>
+  
+  <line x1="260" y1="182" x2="458" y2="182" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b92-fl-red)"/>
+  <text x="270" y="172" class="t t-s">② de <tspan class="t-mono">100.64.12.37:40112</tspan></text>
+  <text x="270" y="198" class="t t-s t-m">traducción 1, en el router</text>
+  
+  <rect x="330" y="214" width="300" height="46" rx="8" class="c-red"/>
+  <text x="480" y="234" text-anchor="middle" class="t t-s t-b">primera conexión de Lucía: le toca el bloque</text>
+  <text x="480" y="251" text-anchor="middle" class="t t-s t-mono">203.0.113.45 · puertos 12288–13311</text>
+  
+  <line x1="460" y1="290" x2="868" y2="290" class="ln s-apl ln-d" style="stroke-width:2.2" marker-end="url(#b92-fl-apl)"/>
+  <text x="472" y="282" class="t t-s">③ una línea de registro por bloque, no por conexión</text>
+  
+  <line x1="460" y1="342" x2="658" y2="342" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b92-fl-red)"/>
+  <text x="470" y="332" class="t t-s">④ de <tspan class="t-mono">203.0.113.45:12345</tspan></text>
+  <text x="470" y="358" class="t t-s t-m">traducción 2, en el CGNAT</text>
+
+  <text x="10" y="392" class="t t-xs t-b t-m">VUELTA</text>
+  
+  <line x1="660" y1="416" x2="462" y2="416" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b92-fl-red)"/>
+  <text x="474" y="406" class="t t-s">⑤ a <tspan class="t-mono">203.0.113.45:12345</tspan></text>
+  
+  <line x1="460" y1="464" x2="262" y2="464" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b92-fl-red)"/>
+  <text x="272" y="454" class="t t-s">⑥ a <tspan class="t-mono">100.64.12.37:40112</tspan></text>
+  <text x="272" y="480" class="t t-s t-m">busca el puerto en su tabla</text>
+  
+  <line x1="260" y1="512" x2="82" y2="512" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b92-fl-red)"/>
+  <text x="92" y="502" class="t t-s">⑦ a <tspan class="t-mono">192.168.1.20:51000</tspan></text>
+
+  <text x="10" y="546" class="t t-xs t-b t-m">DESDE AFUERA</text>
+  
+  <line x1="660" y1="578" x2="476" y2="578" class="ln ln-d" style="stroke:var(--warm);stroke-width:2.4" marker-end="url(#b92-fl-w)"/>
+  <text x="560" y="568" class="t t-s">⑧ a <tspan class="t-mono">203.0.113.45:8080</tspan></text>
+  <text x="560" y="596" class="t t-s t-m">nadie lo pidió</text>
+  <path d="M452 570 l16 16 M468 570 l-16 16" style="stroke:var(--warm);stroke-width:3;fill:none"/>
+  <text x="440" y="583" text-anchor="end" class="t t-s t-b" style="fill:var(--warm)">descartado: ¿de quién es?</text>
+</svg></div><figcaption><b>Una conexión a través del CGNAT.</b> Cinco participantes; el tiempo corre hacia abajo. De ida (① a ④): el router hace la primera traducción; como es la primera conexión de Lucía, el CGNAT le asigna un bloque de <code>203.0.113.45</code>, manda una sola línea al colector de registros (③, punteada) y hace la segunda traducción. De vuelta (⑤ a ⑦), cada equipo busca el puerto en su tabla y deshace su cambio. Desde afuera (⑧), una conexión que nadie pidió muere en el CGNAT. Las flechas azules son paquetes IP; la rosada, el registro.</figcaption></figure></section>
+<section><h2>Bloques de puertos por cliente: cuántos clientes por dirección pública</h2><div class="prose"><p>Una dirección pública tiene 65 536 puertos. El CGNAT los reparte entre los clientes que la comparten, y la forma más común de hacerlo es la <b>asignación por bloques de puertos</b> (<i>Port Block Allocation</i>, PBA): en la primera conexión de un cliente, el CGNAT le presta un bloque fijo de puertos consecutivos, y todas las conexiones de ese cliente salen por puertos de su bloque.</p><p>En Fibra Ejemplo, el bloque es de <b>1 024 puertos</b>. Los primeros 1 024 de cada dirección, del 0 al 1023, no se prestan: son los <b>puertos bien conocidos</b> (<i>well-known ports</i>) de servicios como la web o el correo, y muchas aplicaciones desconfían de una conexión que sale de uno de ellos. Quedan 64 512 puertos, del 1024 al 65535, que divididos en bloques de 1 024 dan <b>63 bloques</b>. Es decir: <b>hasta 63 clientes por dirección pública.</b></p><p>A Lucía le tocó el bloque que va del puerto 12288 al 13311 de <code>203.0.113.45</code>. Mientras lo tenga, cada conexión de su casa (el celular, la computadora, el televisor, las cámaras) sale por uno de esos 1 024 puertos.</p></div><figure class="fig fig-esquema" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 420" style="min-width:760px" role="img" aria-label="El espacio de puertos de una dirección pública, 203.0.113.45, dibujado como una cuadrícula de 64 casillas de 1 024 puertos cada una. La primera casilla, de 0 a 1023, queda reservada. Las otras 63 son bloques que el CGNAT presta, uno por cliente; la casilla que empieza en 12288 es el bloque de Lucía, de 12288 a 13311. Muchas casillas están ocupadas por vecinos y algunas libres. A la derecha, la cuenta: 65 536 puertos menos 1 024 reservados son 64 512, que divididos en bloques de 1 024 dan 63 clientes por dirección; con bloques de 512 serían 126 clientes, con 2 048 serían 31 y con 4 096, 15.">
+  <text x="20" y="32" class="t t-b">Los puertos de <tspan class="t-mono">203.0.113.45</tspan>, en bloques de 1 024</text>
+  <rect x="20" y="56" width="64" height="38" rx="5" class="caja" style="fill:var(--grid)"/>
+  <text x="52" y="72" text-anchor="middle" class="t t-s t-mono">0–1023</text>
+  <text x="52" y="87" text-anchor="middle" class="t t-xs t-m">reservado</text>
+  <rect x="88" y="56" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="120" y="72" text-anchor="middle" class="t t-s t-mono">1024</text>
+  <text x="120" y="87" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="156" y="56" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="188" y="72" text-anchor="middle" class="t t-s t-mono">2048</text>
+  <text x="188" y="87" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="224" y="56" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="256" y="72" text-anchor="middle" class="t t-s t-mono">3072</text>
+  <text x="256" y="87" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="292" y="56" width="64" height="38" rx="5" class="caja"/>
+  <text x="324" y="72" text-anchor="middle" class="t t-s t-mono">4096</text>
+  <text x="324" y="87" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="360" y="56" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="392" y="72" text-anchor="middle" class="t t-s t-mono">5120</text>
+  <text x="392" y="87" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="428" y="56" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="460" y="72" text-anchor="middle" class="t t-s t-mono">6144</text>
+  <text x="460" y="87" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="496" y="56" width="64" height="38" rx="5" class="caja"/>
+  <text x="528" y="72" text-anchor="middle" class="t t-s t-mono">7168</text>
+  <text x="528" y="87" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="20" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="52" y="114" text-anchor="middle" class="t t-s t-mono">8192</text>
+  <text x="52" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="88" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="120" y="114" text-anchor="middle" class="t t-s t-mono">9216</text>
+  <text x="120" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="156" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="188" y="114" text-anchor="middle" class="t t-s t-mono">10240</text>
+  <text x="188" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="224" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="256" y="114" text-anchor="middle" class="t t-s t-mono">11264</text>
+  <text x="256" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="292" y="98" width="64" height="38" rx="5" class="c-red" style="stroke-width:3"/>
+  <text x="324" y="114" text-anchor="middle" class="t t-s t-mono">12288</text>
+  <text x="324" y="129" text-anchor="middle" class="t t-xs t-m">Lucía</text>
+  <rect x="360" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="392" y="114" text-anchor="middle" class="t t-s t-mono">13312</text>
+  <text x="392" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="428" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="460" y="114" text-anchor="middle" class="t t-s t-mono">14336</text>
+  <text x="460" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="496" y="98" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="528" y="114" text-anchor="middle" class="t t-s t-mono">15360</text>
+  <text x="528" y="129" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="20" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="52" y="156" text-anchor="middle" class="t t-s t-mono">16384</text>
+  <text x="52" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="88" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="120" y="156" text-anchor="middle" class="t t-s t-mono">17408</text>
+  <text x="120" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="156" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="188" y="156" text-anchor="middle" class="t t-s t-mono">18432</text>
+  <text x="188" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="224" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="256" y="156" text-anchor="middle" class="t t-s t-mono">19456</text>
+  <text x="256" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="292" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="324" y="156" text-anchor="middle" class="t t-s t-mono">20480</text>
+  <text x="324" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="360" y="140" width="64" height="38" rx="5" class="caja"/>
+  <text x="392" y="156" text-anchor="middle" class="t t-s t-mono">21504</text>
+  <text x="392" y="171" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="428" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="460" y="156" text-anchor="middle" class="t t-s t-mono">22528</text>
+  <text x="460" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="496" y="140" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="528" y="156" text-anchor="middle" class="t t-s t-mono">23552</text>
+  <text x="528" y="171" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="20" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="52" y="198" text-anchor="middle" class="t t-s t-mono">24576</text>
+  <text x="52" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="88" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="120" y="198" text-anchor="middle" class="t t-s t-mono">25600</text>
+  <text x="120" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="156" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="188" y="198" text-anchor="middle" class="t t-s t-mono">26624</text>
+  <text x="188" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="224" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="256" y="198" text-anchor="middle" class="t t-s t-mono">27648</text>
+  <text x="256" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="292" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="324" y="198" text-anchor="middle" class="t t-s t-mono">28672</text>
+  <text x="324" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="360" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="392" y="198" text-anchor="middle" class="t t-s t-mono">29696</text>
+  <text x="392" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="428" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="460" y="198" text-anchor="middle" class="t t-s t-mono">30720</text>
+  <text x="460" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="496" y="182" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="528" y="198" text-anchor="middle" class="t t-s t-mono">31744</text>
+  <text x="528" y="213" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="20" y="224" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="52" y="240" text-anchor="middle" class="t t-s t-mono">32768</text>
+  <text x="52" y="255" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="88" y="224" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="120" y="240" text-anchor="middle" class="t t-s t-mono">33792</text>
+  <text x="120" y="255" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="156" y="224" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="188" y="240" text-anchor="middle" class="t t-s t-mono">34816</text>
+  <text x="188" y="255" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="224" y="224" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="256" y="240" text-anchor="middle" class="t t-s t-mono">35840</text>
+  <text x="256" y="255" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="292" y="224" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="324" y="240" text-anchor="middle" class="t t-s t-mono">36864</text>
+  <text x="324" y="255" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="360" y="224" width="64" height="38" rx="5" class="caja"/>
+  <text x="392" y="240" text-anchor="middle" class="t t-s t-mono">37888</text>
+  <text x="392" y="255" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="428" y="224" width="64" height="38" rx="5" class="caja"/>
+  <text x="460" y="240" text-anchor="middle" class="t t-s t-mono">38912</text>
+  <text x="460" y="255" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="496" y="224" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="528" y="240" text-anchor="middle" class="t t-s t-mono">39936</text>
+  <text x="528" y="255" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="20" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="52" y="282" text-anchor="middle" class="t t-s t-mono">40960</text>
+  <text x="52" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="88" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="120" y="282" text-anchor="middle" class="t t-s t-mono">41984</text>
+  <text x="120" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="156" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="188" y="282" text-anchor="middle" class="t t-s t-mono">43008</text>
+  <text x="188" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="224" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="256" y="282" text-anchor="middle" class="t t-s t-mono">44032</text>
+  <text x="256" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="292" y="266" width="64" height="38" rx="5" class="caja"/>
+  <text x="324" y="282" text-anchor="middle" class="t t-s t-mono">45056</text>
+  <text x="324" y="297" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="360" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="392" y="282" text-anchor="middle" class="t t-s t-mono">46080</text>
+  <text x="392" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="428" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="460" y="282" text-anchor="middle" class="t t-s t-mono">47104</text>
+  <text x="460" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="496" y="266" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="528" y="282" text-anchor="middle" class="t t-s t-mono">48128</text>
+  <text x="528" y="297" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="20" y="308" width="64" height="38" rx="5" class="c-enl"/>
+  <text x="52" y="324" text-anchor="middle" class="t t-s t-mono">49152</text>
+  <text x="52" y="339" text-anchor="middle" class="t t-xs t-m">ocupado</text>
+  <rect x="88" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="120" y="324" text-anchor="middle" class="t t-s t-mono">50176</text>
+  <text x="120" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="156" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="188" y="324" text-anchor="middle" class="t t-s t-mono">51200</text>
+  <text x="188" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="224" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="256" y="324" text-anchor="middle" class="t t-s t-mono">52224</text>
+  <text x="256" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="292" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="324" y="324" text-anchor="middle" class="t t-s t-mono">53248</text>
+  <text x="324" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="360" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="392" y="324" text-anchor="middle" class="t t-s t-mono">54272</text>
+  <text x="392" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="428" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="460" y="324" text-anchor="middle" class="t t-s t-mono">55296</text>
+  <text x="460" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="496" y="308" width="64" height="38" rx="5" class="caja"/>
+  <text x="528" y="324" text-anchor="middle" class="t t-s t-mono">56320</text>
+  <text x="528" y="339" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="20" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="52" y="366" text-anchor="middle" class="t t-s t-mono">57344</text>
+  <text x="52" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="88" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="120" y="366" text-anchor="middle" class="t t-s t-mono">58368</text>
+  <text x="120" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="156" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="188" y="366" text-anchor="middle" class="t t-s t-mono">59392</text>
+  <text x="188" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="224" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="256" y="366" text-anchor="middle" class="t t-s t-mono">60416</text>
+  <text x="256" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="292" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="324" y="366" text-anchor="middle" class="t t-s t-mono">61440</text>
+  <text x="324" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="360" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="392" y="366" text-anchor="middle" class="t t-s t-mono">62464</text>
+  <text x="392" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="428" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="460" y="366" text-anchor="middle" class="t t-s t-mono">63488</text>
+  <text x="460" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="496" y="350" width="64" height="38" rx="5" class="caja"/>
+  <text x="528" y="366" text-anchor="middle" class="t t-s t-mono">64512</text>
+  <text x="528" y="381" text-anchor="middle" class="t t-xs t-m">libre</text>
+  <rect x="590" y="56" width="350" height="164" rx="10" class="caja"/>
+  <text x="608" y="82" class="t t-b">La cuenta</text>
+  <text x="608" y="108" class="t t-s"><tspan class="t-mono">65 536</tspan> puertos por dirección</text>
+  <text x="608" y="130" class="t t-s">− <tspan class="t-mono">1 024</tspan> reservados (del 0 al 1023)</text>
+  <text x="608" y="152" class="t t-s">= <tspan class="t-mono">64 512</tspan> para prestar</text>
+  <text x="608" y="174" class="t t-s">÷ <tspan class="t-mono">1 024</tspan> por cliente</text>
+  <text x="608" y="202" class="t t-b k-red">= 63 clientes por dirección pública</text>
+
+  <rect x="590" y="236" width="350" height="156" rx="10" class="caja"/>
+  <text x="608" y="262" class="t t-b">Otro tamaño de bloque</text>
+  <text x="608" y="288" class="t t-s t-mono">  512 puertos → 126 clientes</text>
+  <text x="608" y="310" class="t t-s t-mono k-red">1 024 puertos →  63 clientes</text>
+  <text x="608" y="332" class="t t-s t-mono">2 048 puertos →  31 clientes</text>
+  <text x="608" y="354" class="t t-s t-mono">4 096 puertos →  15 clientes</text>
+  <text x="608" y="378" class="t t-s t-m">más puertos por casa, menos casas por dirección</text>
+
+  <rect x="20" y="400" width="14" height="12" rx="3" class="c-enl"/><text x="40" y="410" class="t t-s">bloque de un vecino</text>
+  <rect x="180" y="400" width="14" height="12" rx="3" class="c-red"/><text x="200" y="410" class="t t-s">bloque de Lucía (12288–13311)</text>
+  <rect x="420" y="400" width="14" height="12" rx="3" class="caja"/><text x="440" y="410" class="t t-s">libre</text>
+</svg></div><figcaption><b>Los puertos de una dirección pública.</b> Una cuadrícula de 64 casillas, cada una de 1 024 puertos; el número de cada casilla es su primer puerto. La primera, del 0 al 1023, queda reservada (gris). Las otras 63 son bloques que el CGNAT presta, uno por cliente: en verde, los de los vecinos; en azul, el de Lucía, del 12288 al 13311; en blanco, los libres. A la derecha, la cuenta de los 63 clientes por dirección y cómo cambia con otro tamaño de bloque.</figcaption></figure><div class="prose"><p>Con esos números se ve el ahorro. Las Acacias tiene 512 casas; con el 60 % de ellas conectadas, son unos 307 clientes. A 63 por dirección, <b>todo el barrio sale a Internet por cinco direcciones públicas</b>. <code>BNG-NORTE-1</code>, con sus cincuenta mil clientes, necesita unas 800, poco más de tres bloques <code>/24</code> como <code>203.0.113.0/24</code>, en lugar de cincuenta mil.</p><h3>El tamaño del bloque es un equilibrio</h3><p>Elegir el tamaño del bloque es decidir entre dos costos.</p><p><b>Un bloque chico</b> ahorra direcciones: con 512 puertos caben 126 clientes por dirección. Pero cada conexión abierta ocupa un puerto, y una casa abre más de las que parece: cada pestaña, cada aplicación que se actualiza, cada televisor que pide video. Si el bloque se llena, la conexión siguiente no se abre, y el cliente ve una página que carga a medias o una videollamada que se corta, aunque su plan de 500 Mbps esté libre. Es el <b>agotamiento de puertos</b> (<i>port exhaustion</i>).</p><p><b>Un bloque grande</b> casi nunca se llena, pero gasta direcciones: con 4 096 puertos caben solo 15 clientes por dirección.</p><p>Muchos CGNAT prestan un <b>segundo bloque</b> al cliente que llena el primero, a costa de dejar bloques libres en cada dirección. Y conviene vigilar cuántos clientes topan con su bloque: un aumento brusco suele ser un equipo infectado que abre miles de conexiones.</p><p>Mueve los números y mira las dos caras.</p></div><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Reparte los puertos</h3></div><p class="hint">Elige cuántos clientes hay detrás del CGNAT y cuántos puertos recibe cada uno. Mira cuántos clientes caben por dirección pública, cuántas direcciones necesitas y cuántas ahorras. Después cambia lo que hace la casa de Lucía en su peor minuto y mira si su bloque alcanza o si se queda sin puertos.</p><style>
+[id="09-lab-1"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="09-lab-1"] svg .b9a-tx{fill:var(--muted);font-size:12px}
+[id="09-lab-1"] svg .b9a-tb{fill:var(--ink);font-size:12px;font-weight:700}
+[id="09-lab-1"] svg .b9a-tm{fill:var(--ink);font:600 12px var(--f-mono)}
+[id="09-lab-1"] svg .b9a-res{fill:var(--grid);stroke:var(--line)}
+[id="09-lab-1"] svg .b9a-blk{fill:var(--c-enl-s);stroke:var(--c-enl);stroke-width:.6}
+[id="09-lab-1"] svg .b9a-blk.par{opacity:.55}
+[id="09-lab-1"] svg .b9a-sob{fill:var(--paper);stroke:var(--line)}
+[id="09-lab-1"] svg .b9a-luc{fill:var(--c-red-s);stroke:var(--c-red);stroke-width:2}
+[id="09-lab-1"] svg .b9a-uso{fill:var(--c-red)}
+[id="09-lab-1"] svg .b9a-uso.lleno{fill:var(--warm)}
+[id="09-lab-1"] svg .b9a-over{fill:var(--warm-soft);stroke:var(--warm);stroke-width:1.5;stroke-dasharray:4 3}
+[id="09-lab-1"] svg .b9a-bar0{fill:var(--grid)}
+[id="09-lab-1"] svg .b9a-bar1{fill:var(--accent)}
+[id="09-lab-1"] svg .b9a-zoom{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;fill:none}
+[id="09-lab-1"] .opciones{grid-template-columns:minmax(0,460px)}
+[id="09-lab-1"] .opciones select{width:100%}
+</style>
+<div class="ctls">
+  <label class="ctl">Clientes detrás de CGNAT <output id="b9a-nv">50 000</output><input type="range" id="b9a-n" min="0" max="4" step="1" value="3" aria-label="Número de clientes detrás de CGNAT"></label>
+  <label class="ctl">Puertos por cliente <output id="b9a-bv">1 024</output><input type="range" id="b9a-b" min="0" max="5" step="1" value="2" aria-label="Tamaño del bloque de puertos por cliente"></label>
+</div>
+<div class="opciones">
+  <label>Qué hace la casa de Lucía en su peor minuto (conexiones abiertas)
+    <select id="b9a-perfil">
+      <option value="250">Navega y ve series (250)</option>
+      <option value="700" selected>Familia con muchos equipos (700)</option>
+      <option value="1800">Juegos y descargas P2P (1 800)</option>
+      <option value="6000">Un equipo infectado (6 000)</option>
+    </select></label>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b9a-svg" viewBox="0 0 640 300" role="img" aria-label="Arriba, los puertos de una dirección pública divididos en bloques, con el bloque de Lucía resaltado y cuánto de él usa. Abajo, cuántas direcciones públicas hacen falta con y sin CGNAT"></svg></div>
+<div class="readout texto" id="b9a-out" aria-live="polite"></div>
+<p class="hint">Los perfiles de uso y el precio de 40 dólares por dirección son valores de ejemplo. Los puertos del 0 al 1023 no se prestan. Muchos CGNAT prestan un segundo bloque al cliente que llena el primero, a costa de dejar libres algunos bloques en cada dirección. El bloque de Lucía es siempre el que contiene el puerto 12288.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>¿Cuántos puertos usa tu computadora?</h3></div><p>Vas a contar las conexiones que tu computadora tiene abiertas en este momento. Cada una ocupa un puerto en el router de tu casa y, si estás detrás de CGNAT, otro del bloque que te prestó tu operador. Solo cuenta: no cambia nada.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>(Get-NetTCPConnection -State Established).Count</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>netstat -an -p tcp | grep -c ESTABLISHED</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>ss -tn state established | tail -n +2 | wc -l</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Ejecuta el comando con el navegador cerrado y anota el número.</span></li><li><span>Abre diez pestañas de sitios distintos y ejecútalo otra vez.</span></li><li><span>Multiplica el segundo número por los equipos encendidos en tu casa en la hora de más uso.</span></li></ol><p><b>Qué observar:</b> una computadora en reposo tiene unas decenas de conexiones <b>TCP</b> (<i>Transmission Control Protocol</i>, protocolo de control de transmisión, el que garantiza que los datos lleguen completos); con el navegador cargado, puede pasar de cien. El comando cuenta solo TCP, y las videollamadas y el video también usan <b>UDP</b> (<i>User Datagram Protocol</i>, protocolo de datagramas de usuario, el que manda sin esperar confirmación), que también gasta puertos. Multiplicado por los equipos de una familia, son varios cientos: por eso un bloque de 1 024 puertos es razonable y uno de 256 se queda corto.</p></div></section>
+<section><h2>Lo que se rompe: cámaras, juegos, servidores en casa y acceso remoto</h2><div class="prose"><p>Para navegar, ver series o hacer videollamadas, el cliente no nota nada: esas conexiones <b>empiezan desde adentro</b>. Se rompe todo lo que necesita que <b>alguien de afuera empiece la conexión</b> hacia la casa.</p><p><b>Cámaras y grabadores de video.</b> Es el reclamo de Lucía. El manual le pidió un <b>reenvío de puertos</b> (<i>port forwarding</i>) en su router: «lo que llegue al puerto 8080 de mi dirección pública, mándalo a la cámara». Pero la dirección pública es del CGNAT, que no tiene esa regla, y la conexión muere en el BNG (la flecha ⑧ del diagrama de flujo). Las cámaras con aplicación del fabricante sí funcionan: la cámara abre una conexión de salida hacia un servidor en la nube, y el celular la encuentra ahí.</p><p><b>Juegos en línea.</b> Las consolas muestran un «NAT estricto» o «moderado» cuando detectan dos traducciones. Jugar suele funcionar, porque casi todo pasa por los servidores del juego, pero el chat de voz o ser anfitrión de una partida pueden fallar.</p><p><b>Servidores en casa.</b> Una página propia, el servidor de un juego para los amigos o un disco de red (<i>NAS</i>, <i>Network Attached Storage</i>, almacenamiento conectado a la red) esperan conexiones que llegan, y ninguna llega.</p><p><b>Acceso remoto.</b> Entrar desde la oficina a la computadora de la casa falla por la misma razón, salvo con aplicaciones que pasan por un servidor intermedio.</p><p>Compartir trae dos efectos más. Si uno de los 63 vecinos de <code>203.0.113.45</code> manda correo basura, un sitio puede <b>bloquear la dirección</b>, y los otros 62 pagan con él: ven pruebas <b>CAPTCHA</b> (las de «no soy un robot», con las que un sitio distingue personas de programas) o no entran. Y los sitios que limitan los pedidos por dirección cuentan a todos los vecinos como uno solo.</p></div><figure class="fig fig-comparacion" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 442" style="min-width:760px" role="img" aria-label="Qué funciona y qué se rompe detrás de CGNAT, comparado con una IP pública y con IPv6. Navegar, ver video, redes sociales, videollamadas y las cámaras que usan la app del fabricante en la nube funcionan en los tres casos. Los juegos en línea funcionan con límites detrás de CGNAT, con NAT estricto. La cámara o DVR por reenvío de puerto, el servidor en casa y el escritorio remoto entrante no funcionan detrás de CGNAT, funcionan con IP pública y con IPv6 funcionan si el equipo tiene IPv6. Los sitios que bloquean por dirección afectan a todos los que comparten la dirección, y quien abre miles de conexiones a la vez topa con su bloque de puertos.">
+  <text x="24" y="28" class="t t-xs t-b t-m">SERVICIO</text>
+  <text x="391" y="28" class="t t-xs t-b k-red">DETRÁS DE CGNAT</text>
+  <text x="561" y="28" class="t t-xs t-b t-m">CON IP PÚBLICA</text>
+  <text x="731" y="28" class="t t-xs t-b t-m">CON IPV6</text>
+  <rect x="10" y="46" width="940" height="38" rx="4" style="fill:var(--paper)"/>
+  <text x="24" y="70" class="t">Navegar, ver series y video</text>
+  <circle cx="400" cy="65" r="9" style="fill:var(--good)"/><text x="400" y="69" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="416" y="70" class="t t-s t-m">funciona</text>
+  <circle cx="570" cy="65" r="9" style="fill:var(--good)"/><text x="570" y="69" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="70" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="65" r="9" style="fill:var(--good)"/><text x="740" y="69" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="756" y="70" class="t t-s t-m">funciona</text>
+  <text x="24" y="108" class="t">Redes sociales y videollamadas</text>
+  <circle cx="400" cy="103" r="9" style="fill:var(--good)"/><text x="400" y="107" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="416" y="108" class="t t-s t-m">funciona</text>
+  <circle cx="570" cy="103" r="9" style="fill:var(--good)"/><text x="570" y="107" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="108" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="103" r="9" style="fill:var(--good)"/><text x="740" y="107" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="756" y="108" class="t t-s t-m">funciona</text>
+  <rect x="10" y="122" width="940" height="38" rx="4" style="fill:var(--paper)"/>
+  <text x="24" y="146" class="t">Juegos en línea</text>
+  <circle cx="400" cy="141" r="9" style="fill:var(--c-fis)"/><text x="400" y="145" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">~</text>
+  <text x="416" y="146" class="t t-s t-m">«NAT estricto»</text>
+  <circle cx="570" cy="141" r="9" style="fill:var(--good)"/><text x="570" y="145" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="146" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="141" r="9" style="fill:var(--good)"/><text x="740" y="145" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="756" y="146" class="t t-s t-m">funciona</text>
+  <text x="24" y="184" class="t">Cámara con la app del fabricante (nube)</text>
+  <circle cx="400" cy="179" r="9" style="fill:var(--good)"/><text x="400" y="183" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="416" y="184" class="t t-s t-m">funciona</text>
+  <circle cx="570" cy="179" r="9" style="fill:var(--good)"/><text x="570" y="183" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="184" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="179" r="9" style="fill:var(--good)"/><text x="740" y="183" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="756" y="184" class="t t-s t-m">funciona</text>
+  <rect x="10" y="198" width="940" height="38" rx="4" style="fill:var(--paper)"/>
+  <text x="24" y="222" class="t">Cámara o DVR por reenvío de puerto</text>
+  <circle cx="400" cy="217" r="9" style="fill:var(--warm)"/><text x="400" y="221" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✗</text>
+  <text x="416" y="222" class="t t-s t-m">no funciona</text>
+  <circle cx="570" cy="217" r="9" style="fill:var(--good)"/><text x="570" y="221" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="222" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="217" r="9" style="fill:var(--c-fis)"/><text x="740" y="221" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">~</text>
+  <text x="756" y="222" class="t t-s t-m">si el equipo tiene IPv6</text>
+  <text x="24" y="260" class="t">Servidor en casa (web, juegos, archivos)</text>
+  <circle cx="400" cy="255" r="9" style="fill:var(--warm)"/><text x="400" y="259" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✗</text>
+  <text x="416" y="260" class="t t-s t-m">no funciona</text>
+  <circle cx="570" cy="255" r="9" style="fill:var(--good)"/><text x="570" y="259" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="260" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="255" r="9" style="fill:var(--c-fis)"/><text x="740" y="259" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">~</text>
+  <text x="756" y="260" class="t t-s t-m">si el equipo tiene IPv6</text>
+  <rect x="10" y="274" width="940" height="38" rx="4" style="fill:var(--paper)"/>
+  <text x="24" y="298" class="t">Escritorio remoto que entra a la casa</text>
+  <circle cx="400" cy="293" r="9" style="fill:var(--warm)"/><text x="400" y="297" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✗</text>
+  <text x="416" y="298" class="t t-s t-m">no funciona</text>
+  <circle cx="570" cy="293" r="9" style="fill:var(--good)"/><text x="570" y="297" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="298" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="293" r="9" style="fill:var(--c-fis)"/><text x="740" y="297" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">~</text>
+  <text x="756" y="298" class="t t-s t-m">si el equipo tiene IPv6</text>
+  <text x="24" y="336" class="t">Sitios que bloquean por dirección</text>
+  <circle cx="400" cy="331" r="9" style="fill:var(--c-fis)"/><text x="400" y="335" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">~</text>
+  <text x="416" y="336" class="t t-s t-m">pagan todos</text>
+  <circle cx="570" cy="331" r="9" style="fill:var(--good)"/><text x="570" y="335" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="336" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="331" r="9" style="fill:var(--good)"/><text x="740" y="335" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="756" y="336" class="t t-s t-m">funciona</text>
+  <rect x="10" y="350" width="940" height="38" rx="4" style="fill:var(--paper)"/>
+  <text x="24" y="374" class="t">Miles de conexiones a la vez</text>
+  <circle cx="400" cy="369" r="9" style="fill:var(--c-fis)"/><text x="400" y="373" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">~</text>
+  <text x="416" y="374" class="t t-s t-m">topa el bloque</text>
+  <circle cx="570" cy="369" r="9" style="fill:var(--good)"/><text x="570" y="373" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="586" y="374" class="t t-s t-m">funciona</text>
+  <circle cx="740" cy="369" r="9" style="fill:var(--good)"/><text x="740" y="373" text-anchor="middle" class="t t-s t-b" style="fill:var(--card)">✓</text>
+  <text x="756" y="374" class="t t-s t-m">funciona</text>
+  <circle cx="30" cy="428" r="6" style="fill:var(--good)"/><text x="42" y="432" class="t">funciona</text>
+  <circle cx="130" cy="428" r="6" style="fill:var(--c-fis)"/><text x="142" y="432" class="t">con límites</text>
+  <circle cx="250" cy="428" r="6" style="fill:var(--warm)"/><text x="262" y="432" class="t">no funciona: la conexión tiene que empezar afuera</text>
+</svg></div><figcaption><b>Qué funciona y qué se rompe.</b> Una fila por servicio y tres columnas: detrás de CGNAT, con IP pública y con IPv6. Verde funciona, naranja funciona con límites, rojo no funciona. Lo que se rompe detrás de CGNAT tiene algo en común: la conexión empieza afuera.</figcaption></figure><div class="prose"><p>Existe un protocolo pensado para abrir puertos en el CGNAT a pedido del cliente, el <b>PCP</b> (<i>Port Control Protocol</i>, protocolo de control de puertos, <a href="https://www.rfc-editor.org/rfc/rfc6887" target="_blank" rel="noopener">RFC 6887</a>), pero pocos routers domésticos y pocos operadores lo usan. En la práctica, al cliente que necesita recibir conexiones se le ofrece salir del CGNAT, como muestra la última sección.</p></div><div class="ml"><b>En la práctica</b><p>Ante «no veo mis cámaras desde afuera», «mi consola dice NAT estricto» o «no entro a mi computadora desde la oficina», la primera pregunta es si el cliente está detrás de CGNAT. La sesión del BNG lo dice en un segundo: si la dirección empieza con <code>100.</code> y el segundo número va de 64 a 127, lo está, y no sirve pedirle que revise su router. Las salidas son tres: la aplicación en la nube del fabricante, IPv6 si su equipo lo soporta, o una IP pública. Si en cambio se queja de páginas que cargan a medias, conviene mirar si su bloque de puertos se llenó.</p></div></section>
+<section><h2>Registros para la justicia: saber quién usaba una dirección y un puerto a una hora</h2><div class="prose"><p>Cuando cada casa tenía su dirección pública, responder «¿quién usaba esta dirección el martes a las 21:47?» era simple: se buscaba en la contabilidad de <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios, el servidor que autoriza cada sesión y guarda sus registros) qué sesión la tenía. Con CGNAT, a esa hora hay hasta 63 casas detrás de la misma dirección, y la dirección sola ya no identifica a nadie.</p><p>Por eso los operadores guardan un registro de las traducciones, y en muchos países la ley lo exige: cuando una fiscalía investiga un fraude o una amenaza, pide identificar al titular de la línea que usaba cierta dirección a cierta hora. El plazo de guarda, los datos que se entregan y el tipo de orden los fija la regulación de cada país.</p><h3>Los tres datos que hacen falta</h3><p>Para encontrar a un cliente detrás de CGNAT hacen falta <b>tres datos juntos</b>: la <b>dirección pública</b>, el <b>puerto de origen</b> y la <b>hora exacta</b>, con su zona horaria. Si falta el puerto, el operador solo puede decir «era una de estas 63 casas», y no debe adivinar. Si la hora viene en <b>UTC</b> (<i>Coordinated Universal Time</i>, tiempo universal coordinado, la hora de referencia mundial) y los registros están en hora local, olvidar la conversión lleva a la fila equivocada, y a una persona inocente.</p><p>Con esos tres datos, la búsqueda tiene <b>dos uniones</b>:</p><ol class="steps"><li><span><b>Del registro del CGNAT a la dirección compartida.</b> Se busca el bloque de esa dirección pública que contiene el puerto y que estaba prestado a esa hora. La fila dice a qué dirección compartida, por ejemplo <code>100.64.12.90</code>, se le prestó.</span></li><li><span><b>De la contabilidad de RADIUS a la línea.</b> Se busca qué sesión tenía esa dirección compartida a esa hora. Los registros de inicio y fin de sesión de la <b>contabilidad</b> (<i>accounting</i>) de RADIUS dicen la cuenta y la línea, gracias a la identificación que agrega la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio. En las sesiones <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet) de Las Acacias, esa identificación es la opción 82 con el circuito, por ejemplo <code>OLT-NORTE-1 xpon 0/5/4:11</code>. El capítulo 5 muestra esos registros por dentro.</span></li></ol><p>Con la cuenta, los sistemas del negocio dan el titular. La hora se mira en las dos uniones: la misma <code>100.64.x.x</code> pudo ser de una casa a las nueve y de otra a las nueve y diez.</p></div><figure class="fig fig-flujo" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 600" style="min-width:760px" role="img" aria-label="Flujo de un pedido judicial con CGNAT. Cinco participantes: la autoridad, el área legal del operador, los registros del CGNAT, la contabilidad de RADIUS y los sistemas del negocio. La autoridad pregunta quién usaba la dirección 203.0.113.45, puerto 20500, el 15 de noviembre a las 01:47:12 UTC. El área legal convierte la hora a la local, 14 de noviembre a las 21:47:12, y busca en los registros del CGNAT el bloque de esa dirección que contiene el puerto 20500 a esa hora: es el bloque 20480 a 21503, prestado a la dirección compartida 100.64.12.90. Luego pregunta a la contabilidad de RADIUS qué sesión tenía esa dirección a esa hora: la de la línea OLT-NORTE-1 xpon 0/5/4:11, con su cuenta. Los sistemas del negocio dicen el titular de la cuenta, y el área legal responde a la autoridad solo lo que la orden pide. Sin el puerto, la misma dirección a la misma hora tendría hasta 63 candidatos.">
+  <defs>
+    <marker id="b95-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+  </defs>
+
+  <rect x="10" y="14" width="150" height="52" rx="10" class="caja"/>
+  <text x="85" y="36" text-anchor="middle" class="t t-b">Autoridad</text><text x="85" y="54" text-anchor="middle" class="t t-s t-m">orden judicial</text>
+  <rect x="200" y="14" width="150" height="52" rx="10" class="d-sis"/>
+  <text x="275" y="36" text-anchor="middle" class="t t-b">Área legal</text><text x="275" y="54" text-anchor="middle" class="t t-s">del operador</text>
+  <rect x="400" y="14" width="160" height="52" rx="10" class="c-red"/>
+  <text x="480" y="36" text-anchor="middle" class="t t-b">Registros CGNAT</text><text x="480" y="54" text-anchor="middle" class="t t-s">bloques de puertos</text>
+  <rect x="600" y="14" width="160" height="52" rx="10" class="c-apl"/>
+  <text x="680" y="36" text-anchor="middle" class="t t-b">RADIUS</text><text x="680" y="54" text-anchor="middle" class="t t-s">contabilidad</text>
+  <rect x="800" y="14" width="150" height="52" rx="10" class="d-sis"/>
+  <text x="875" y="36" text-anchor="middle" class="t t-b">BSS</text><text x="875" y="54" text-anchor="middle" class="t t-s">cuentas y titulares</text>
+  <line x1="85" y1="66" x2="85" y2="580" class="vida"/>
+  <line x1="275" y1="66" x2="275" y2="580" class="vida"/>
+  <line x1="480" y1="66" x2="480" y2="580" class="vida"/>
+  <line x1="680" y1="66" x2="680" y2="580" class="vida"/>
+  <line x1="875" y1="66" x2="875" y2="580" class="vida"/>
+
+  
+  <line x1="85" y1="118" x2="273" y2="118" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="95" y="96" class="t t-s">① ¿quién usaba</text>
+  <text x="95" y="110" class="t t-s t-mono">203.0.113.45:20500</text>
+  <text x="95" y="136" class="t t-s t-mono">15/11 01:47:12 UTC?</text>
+  
+  <rect x="200" y="152" width="150" height="46" rx="8" class="caja"/>
+  <text x="275" y="171" text-anchor="middle" class="t t-s t-b">hora local (UTC−4)</text>
+  <text x="275" y="188" text-anchor="middle" class="t t-s t-mono">14/11 21:47:12</text>
+  
+  <line x1="275" y1="232" x2="478" y2="232" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="285" y="222" class="t t-s">② ¿qué bloque de <tspan class="t-mono">.45</tspan> tiene</text>
+  <text x="285" y="248" class="t t-s t-m">el puerto 20500 a esa hora?</text>
+  
+  <line x1="480" y1="290" x2="277" y2="290" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="287" y="280" class="t t-s">③ <tspan class="t-mono">20480–21503</tspan> → <tspan class="t-mono">100.64.12.90</tspan></text>
+  
+  <line x1="275" y1="344" x2="678" y2="344" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="285" y="334" class="t t-s">④ ¿qué sesión tenía <tspan class="t-mono">100.64.12.90</tspan> a las 21:47?</text>
+  
+  <line x1="680" y1="398" x2="277" y2="398" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="287" y="388" class="t t-s">⑤ línea <tspan class="t-mono">OLT-NORTE-1 xpon 0/5/4:11</tspan> · su cuenta</text>
+  
+  <line x1="275" y1="448" x2="873" y2="448" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="285" y="438" class="t t-s">⑥ ¿de quién es esa cuenta?</text>
+  <line x1="875" y1="494" x2="277" y2="494" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="287" y="484" class="t t-s">⑦ titular de la cuenta</text>
+  
+  <line x1="275" y1="544" x2="87" y2="544" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b95-fl-apl)"/>
+  <text x="97" y="534" class="t t-s">⑧ solo lo que pide</text>
+  <text x="97" y="562" class="t t-s t-m">la orden</text>
+
+  <rect x="560" y="520" width="390" height="56" rx="8" class="caja" style="stroke:var(--warm)"/>
+  <text x="755" y="543" text-anchor="middle" class="t t-s t-b" style="fill:var(--warm)">Sin el puerto, la misma dirección a la misma hora</text>
+  <text x="755" y="562" text-anchor="middle" class="t t-s" style="fill:var(--warm)">tiene hasta 63 candidatos</text>
+</svg></div><figcaption><b>Un pedido judicial con CGNAT.</b> El pedido llega con dirección, puerto y hora en UTC (①); el área legal convierte la hora, busca el bloque en el registro del CGNAT (② y ③) y obtiene la dirección compartida; con ella busca la sesión en la contabilidad de RADIUS (④ y ⑤) y obtiene la línea y la cuenta; los sistemas del negocio dan el titular (⑥ y ⑦), y la respuesta lleva solo lo que la orden pide (⑧). Abajo, el aviso: sin el puerto hay hasta 63 candidatos.</figcaption></figure><div class="prose"><h3>Cuánto se registra: por conexión, por bloque o con una fórmula</h3><p>Anotar <b>cada conexión</b> (quién, a qué destino, por qué puerto, cuándo) sería lo más directo, pero cincuenta mil casas abren cientos de millones de conexiones por día. Guardarlas meses es caro, y se anota mucho más de lo necesario sobre cada cliente, incluidos los destinos.</p><p>Por eso casi todos los operadores registran <b>por bloque</b>. El CGNAT escribe una línea cuando presta un bloque y otra cuando lo libera: «<code>100.64.12.37</code> recibió <code>203.0.113.45</code>, puertos 12288 a 13311, a las 06:12» y «lo devolvió a las 23:58». Dos líneas al día, sin destinos. Es la flecha ③ del diagrama de flujo: el CGNAT de Fibra Ejemplo manda cada línea a un <b>colector de registros</b> (<i>log collector</i>) central, con <b>syslog</b> o con <b>IPFIX</b> (<i>IP Flow Information Export</i>, exportación de información de flujos IP), dos formatos estándar para enviar eventos de red a un servidor que los guarda.</p><p>Un tercer camino elimina casi todo el registro: el <b>NAT determinista</b> (<i>deterministic NAT</i>) de la <b><a href="https://www.rfc-editor.org/rfc/rfc7422" target="_blank" rel="noopener">RFC 7422</a></b>. El CGNAT asigna los bloques con una <b>fórmula fija</b>: a cada dirección compartida le corresponde siempre la misma dirección pública y el mismo bloque. Para saber quién usaba un puerto basta con hacer la cuenta al revés. El costo es la rigidez: cada bloque queda reservado aunque no se use, y no hay segundo bloque.</p><p>Con cualquier método, todo depende de <b>los relojes</b>. Si el del CGNAT, el de RADIUS y el del sitio que reportó el caso no coinciden, la hora cae en la fila equivocada. Por eso los equipos se sincronizan con servidores de hora y los registros guardan su zona horaria.</p></div><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>¿Quién era?</h3></div><p class="hint">Elige un pedido de la fiscalía. Con la dirección pública, el puerto y la hora, busca en el registro del CGNAT la fila correcta y, con la dirección compartida que encuentres, la sesión en la contabilidad de RADIUS. Cuidado con la zona horaria, con las direcciones que se reasignan y con el pedido que no trae puerto.</p><style>
+[id="09-lab-2"] .b9b-caso{background:var(--paper);border-radius:8px;padding:10px 12px;font:500 .9rem var(--f-display);display:grid;gap:4px}
+[id="09-lab-2"] .b9b-caso code{font-family:var(--f-mono);font-size:.86rem}
+[id="09-lab-2"] .b9b-paso{font:700 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+[id="09-lab-2"] .b9b-tw{overflow-x:auto}
+[id="09-lab-2"] table{border-collapse:collapse;width:100%;min-width:500px;font:500 .8rem var(--f-mono);font-variant-numeric:tabular-nums}
+[id="09-lab-2"] th{font:700 .74rem var(--f-display);text-align:left;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}
+[id="09-lab-2"] td{padding:0;border-bottom:1px solid var(--grid)}
+[id="09-lab-2"] td button{all:unset;box-sizing:border-box;display:block;width:100%;padding:6px;cursor:pointer;color:var(--ink)}
+[id="09-lab-2"] tr:hover td{background:var(--accent-soft)}
+[id="09-lab-2"] tr td button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+[id="09-lab-2"] tr.b9b-ok td{background:var(--good-soft)}
+[id="09-lab-2"] tr.b9b-mal td{background:var(--warm-soft)}
+[id="09-lab-2"] tr.b9b-off td{opacity:.45}
+[id="09-lab-2"] .opciones{grid-template-columns:minmax(0,460px)}
+[id="09-lab-2"] .opciones select{width:100%}
+</style>
+<div class="opciones">
+  <label>Pedido que llega
+    <select id="b9b-caso">
+      <option value="a">Caso 1: dirección, puerto y hora en UTC</option>
+      <option value="c">Caso 2: dirección, puerto y hora local</option>
+      <option value="b">Caso 3: dirección y hora, sin puerto</option>
+    </select></label>
+</div>
+<div class="b9b-caso" id="b9b-pedido" aria-live="polite"></div>
+<div class="b9b-paso">Paso 1 · Registro del CGNAT (hora local, UTC−4): toca la fila que contiene el puerto a esa hora</div>
+<div class="b9b-tw"><table id="b9b-t1"><thead><tr><th>Desde</th><th>Hasta</th><th>IP pública</th><th>Bloque</th><th>IP compartida</th></tr></thead><tbody></tbody></table></div>
+<div class="btns" style="margin-top:6px"><button type="button" id="b9b-nose">No alcanza para saber quién era</button></div>
+<div class="b9b-paso">Paso 2 · Contabilidad de RADIUS (hora local): toca la sesión que tenía esa IP compartida a esa hora</div>
+<div class="b9b-tw"><table id="b9b-t2"><thead><tr><th>Inicio</th><th>Fin</th><th>IP compartida</th><th>Línea (opción 82)</th><th>Cuenta</th></tr></thead><tbody></tbody></table></div>
+<div class="btns" style="margin-top:6px"><button type="button" id="b9b-rei">Empezar de nuevo</button></div>
+<div class="readout texto" id="b9b-out" aria-live="polite"></div>
+<p class="hint">Registros inventados y recortados: un CGNAT real escribe millones de líneas por día. Las cuentas son números de ejemplo; el nombre del titular lo daría después el sistema de clientes.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>La cuenta del NAT determinista</h3></div><p>Vas a calcular con Python el bloque que una fórmula determinista le daría a Lucía, y la cuenta al revés. Supón que Las Acacias usara NAT determinista: las direcciones de <code>100.64.12.0</code> a <code>100.64.12.255</code> se reparten desde <code>203.0.113.40</code>, 63 clientes por dirección, en bloques de 1 024 puertos a partir del 1024.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python -c "i=37; print(f'203.0.113.{40+i//63} puertos {1024+(i%63)*1024}-{2047+(i%63)*1024}')"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "ip=40; p=39000; print(f'100.64.12.{(ip-40)*63+(p-1024)//1024}')"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "i=37; print(f'203.0.113.{40+i//63} puertos {1024+(i%63)*1024}-{2047+(i%63)*1024}')"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "ip=40; p=39000; print(f'100.64.12.{(ip-40)*63+(p-1024)//1024}')"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primer comando toma la dirección de Lucía, <code>100.64.12.37</code> (la número 37 del bloque), y calcula su dirección pública y su bloque de puertos.</span></li><li><span>El segundo hace la cuenta al revés: con la dirección pública <code>203.0.113.40</code> y el puerto <code>39000</code>, calcula qué dirección compartida era.</span></li><li><span>Cambia <code>i=37</code> por <code>i=100</code> en el primero, y <code>p=39000</code> por otro puerto en el segundo, y mira cómo cambia el resultado.</span></li></ol><p><b>Qué observar:</b> el primer comando imprime <code>203.0.113.40 puertos 38912-39935</code> y el segundo, <code>100.64.12.37</code>: la ida y la vuelta coinciden sin ningún registro de traducciones. Es otro bloque que el que Lucía tiene hoy (12288 a 13311 de <code>203.0.113.45</code>), porque la fórmula no depende de quién llegó primero. La vuelta todavía necesita un paso que la fórmula no resuelve: averiguar en la contabilidad de RADIUS qué casa tenía <code>100.64.12.37</code> a esa hora.</p></div></section>
+<section><h2>La IP pública como producto y IPv6 como salida</h2><div class="prose"><p>CGNAT compra tiempo, pero tiene dos salidas: una que se vende y otra que se construye.</p><h3>La IP pública como producto</h3><p>Al cliente que necesita recibir conexiones, el operador le ofrece salir del CGNAT con una <b>IP pública</b>, casi siempre con un cargo mensual:</p><ul><li><b>IP pública dinámica.</b> La sesión recibe una dirección pública de un pool, sin CGNAT, que puede cambiar al reabrirse la sesión. Alcanza para un juego, o para las cámaras con un servicio de <b>DNS dinámico</b> (<i>dynamic DNS</i>; el <b>DNS</b>, <i>Domain Name System</i>, es la guía que traduce nombres en direcciones), que mantiene un nombre fijo apuntando a la dirección del momento.</li><li><b>IP fija.</b> Siempre la misma dirección, por ejemplo <code>198.51.100.25</code>. La necesitan un servidor, una central telefónica o una empresa con acceso remoto.</li></ul><p>Para el BNG es una orden más de RADIUS. Cuando Lucía contrata la IP pública, el sistema de clientes (<a href="https://aaramirez.github.io/bss/temario.html" target="_blank" rel="noopener">BSS</a>) la marca en su cuenta, y en la próxima sesión la respuesta de RADIUS trae la dirección pública o un pool público en lugar del pool <code>100.64</code>. Una dirección no se cambia con la sesión abierta: como cuenta el capítulo 6, el sistema manda un Disconnect y la sesión vuelve a abrirse, ya con la dirección nueva, en cerca de un minuto. El capítulo 7 cuenta cómo se arman esos pools. Los atributos de RADIUS por dentro están en el curso <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>.</p><h3>IPv6: la salida de fondo</h3><p>La solución definitiva es no necesitar NAT. <b>IPv6</b> (<i>Internet Protocol version 6</i>, protocolo de Internet versión 6) tiene direcciones de 128 bits, tantas que cada casa recibe un bloque enorme sin compartir nada. El BNG le delega a cada casa un prefijo <code>/56</code> por <b>DHCPv6-PD</b> (<i>DHCPv6 Prefix Delegation</i>, delegación de prefijos por DHCP para IPv6): el de Lucía es <code>2001:db8:1200:3100::/56</code>, que el router reparte en hasta 256 redes <code>/64</code>. Cada equipo tiene su propia dirección pública IPv6.</p><p>Lo que va por IPv6 <b>no pasa por el CGNAT</b>: sale directo, sin ocupar puertos del bloque ni dejar línea en el registro. Según las estadísticas públicas de Google, alrededor de la mitad de sus usuarios ya llegan por IPv6, y los grandes sitios de video y redes sociales responden por los dos protocolos. Cuanto más tráfico va por IPv6, menos carga tiene el CGNAT.</p><p>IPv6 también devuelve lo que el CGNAT rompe: una cámara con dirección IPv6 se alcanza desde afuera si el cortafuegos del router lo permite. Ese cortafuegos sigue protegiendo la casa: bloquea lo que llega sin ser pedido, y el cliente abre solo lo que quiere.</p><p>La salida es lenta. Mientras quede un sitio o un equipo que solo hable IPv4, el operador sigue dando IPv4, y la <b>doble pila</b> (<i>dual stack</i>), la convivencia de los dos protocolos, dura años. El CGNAT no se apaga cuando llega IPv6: se va achicando.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>¿Tu conexión tiene IPv6?</h3></div><p>Vas a comprobar si tu operador te da IPv6 y qué dirección IPv4 pública ves. Necesitas solo el navegador. Si puedes, hazlo dos veces: con el Wi-Fi de tu casa y con los datos móviles del celular.</p><ol class="steps"><li><span>Abre <a href="https://test-ipv6.com/" target="_blank" rel="noopener">test-ipv6.com</a>, un sitio público y gratuito que prueba tu conexión, y espera a que termine.</span></li><li><span>Anota tu dirección IPv4, tu dirección IPv6 (si aparece) y la nota final, de 0 a 10.</span></li><li><span>Abre el <a href="https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml" target="_blank" rel="noopener">registro de direcciones de uso especial de IANA</a> y busca la fila de <code>100.64.0.0/10</code>: mira qué RFC la define y qué dice la columna <i>Globally Reachable</i> (alcanzable desde todo Internet).</span></li></ol><p><b>Qué observar:</b> si aparece una dirección IPv6 que empieza con <code>2</code>, tu operador ya te da IPv6, y el tráfico a sitios que lo soportan no pasa por ningún CGNAT. Muchas redes móviles dan IPv6 aunque el Wi-Fi de la casa no lo tenga. En el registro de IANA, <code>100.64.0.0/10</code> figura con la <a href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598</a> y como no alcanzable desde Internet: por eso una conexión que llega desde afuera no puede encontrar a una casa que solo tiene esa dirección. Si usas una <b>VPN</b> (<i>Virtual Private Network</i>, red privada virtual, un túnel cifrado hacia otra red), verás las direcciones de la VPN.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región que crecía rápido puso a sus clientes residenciales nuevos detrás de CGNAT, con bloques chicos para estirar sus direcciones. Meses después llegaron los reclamos de páginas que cargaban a medias en horas pico, siempre de casas con muchos equipos: el CGNAT mostraba miles de clientes topando con su bloque cada noche. Agrandaron el bloque y activaron el segundo bloque a pedido. Luego llegó un pedido judicial con solo la dirección y la hora: no pudieron identificar a nadie y tuvieron que explicar por qué hacía falta el puerto. Desde entonces acuerdan con el área legal el formato de los pedidos, registran por bloque con la hora sincronizada y empujan IPv6, que cada año le quita tráfico al CGNAT.</p></div><div class="prose"><p>La regla con la que Fibra Ejemplo decide cuánto CGNAT usar, y con la que cierra este capítulo, es esta: <b>CGNAT compra tiempo frente a la falta de direcciones, a cambio de servicios que se rompen y registros que hay que guardar.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué un operador pone a sus clientes detrás de CGNAT?</summary><p>Porque las direcciones IPv4 públicas se agotaron y comprarlas es caro. Con CGNAT, decenas de clientes comparten una misma dirección pública, cada uno con su bloque de puertos.</p></details><details><summary>¿Por qué el CGNAT usa el rango 100.64.0.0/10 y no una dirección privada como 10.0.0.0/8?</summary><p>Porque las privadas ya las usan los clientes dentro de sus casas y oficinas; si la dirección WAN del router fuera del mismo rango que su red interna, el router no sabría hacia dónde mandar los paquetes. El rango 100.64.0.0/10 está reservado solo para operadores (<a href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598</a>).</p></details><details><summary>Con bloques de 1 024 puertos y los puertos del 0 al 1023 reservados, ¿cuántos clientes caben por dirección pública? ¿Y con bloques de 2 048?</summary><p>64 512 ÷ 1 024 = 63 clientes. Con bloques de 2 048, 64 512 ÷ 2 048 = 31,5, es decir 31 clientes.</p></details><details><summary>Un cliente dice que abrió un puerto en su router y no puede ver sus cámaras desde afuera. Su sesión tiene la dirección 100.64.12.37. ¿Qué pasa y qué le ofreces?</summary><p>Está detrás de CGNAT: la conexión que viene de Internet muere en el CGNAT, que no tiene ninguna regla para esa casa. Se le ofrece usar la aplicación en la nube del fabricante, usar IPv6 si su equipo lo soporta o contratar una IP pública.</p></details><details><summary>Llega un pedido judicial con una dirección pública y una hora, sin puerto. ¿Se puede identificar al cliente?</summary><p>No con certeza: a esa hora pudo haber hasta 63 clientes detrás de esa dirección. Hay que pedir el puerto de origen; contestar con uno solo sería adivinar.</p></details><details><summary>¿Qué ventaja tiene registrar por bloque y no por conexión?</summary><p>Se escriben dos líneas por cliente cuando recibe y devuelve un bloque, en lugar de una por cada una de sus miles de conexiones diarias; el registro es muchísimo más chico y no guarda los destinos que visitó.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Cómo funciona el mercado de transferencias de direcciones IPv4 y qué reglas pone LACNIC para vender o comprar un bloque?<small>Pista: busca «política de transferencias LACNIC IPv4».</small></li><li>¿Qué mensajes intercambian un router y un CGNAT con PCP para abrir un puerto, y por qué el protocolo no se popularizó?<small>Pista: busca «Port Control Protocol <a href="https://www.rfc-editor.org/rfc/rfc6887" target="_blank" rel="noopener">RFC 6887</a>».</small></li><li>¿Qué son DS-Lite y 464XLAT, y en qué se diferencian del NAT444 de este capítulo?<small>Pista: busca «DS-Lite <a href="https://www.rfc-editor.org/rfc/rfc6333" target="_blank" rel="noopener">RFC 6333</a>» y «464XLAT <a href="https://www.rfc-editor.org/rfc/rfc6877" target="_blank" rel="noopener">RFC 6877</a>».</small></li><li>¿Qué campos lleva un registro IPFIX de un evento de NAT y en qué se diferencia de un mensaje syslog?<small>Pista: busca «IPFIX NAT logging <a href="https://www.rfc-editor.org/rfc/rfc8158" target="_blank" rel="noopener">RFC 8158</a>».</small></li><li>¿Cuánto tiempo mantiene abierta un CGNAT una conexión TCP o UDP que no tiene tráfico, y quién decide ese valor?<small>Pista: busca «NAT timeout <a href="https://www.rfc-editor.org/rfc/rfc4787" target="_blank" rel="noopener">RFC 4787</a> <a href="https://www.rfc-editor.org/rfc/rfc5382" target="_blank" rel="noopener">RFC 5382</a>».</small></li><li>¿Cómo sincronizan la hora los equipos de una red con NTP, y qué precisión se consigue?<small>Pista: busca «Network Time Protocol estratos».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/telco/05-ip.html" target="_blank" rel="noopener">IP: direcciones, subredes, ARP, NAT e IPv6, capítulo 5 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598: IANA-Reserved IPv4 Prefix for Shared Address Space (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc6888" target="_blank" rel="noopener">RFC 6888: Common Requirements for Carrier-Grade NATs (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc7422" target="_blank" rel="noopener">RFC 7422: Deterministic Address Mapping to Reduce Logging in Carrier-Grade NAT Deployments (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc6269" target="_blank" rel="noopener">RFC 6269: Issues with IP Address Sharing (inglés) <small>norma</small></a><a class="vid" href="https://www.google.com/intl/en/ipv6/statistics.html" target="_blank" rel="noopener">Estadísticas de IPv6 de Google (inglés) <small>datos</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const NS=[307,5000,20000,50000,100000];
+  const NL=['307 (Las Acacias)','5 000','20 000','50 000 (BNG-NORTE-1)','100 000 (los dos BNG)'];
+  const BS=[256,512,1024,2048,4096,8192];
+  const PRECIO=40;
+  const f=(x,d)=>{const m=Math.pow(10,d||0), r=Math.round(x*m)/m, p=String(r).split('.');
+    return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(p[1]?','+p[1]:'');};
+  const pt=x=>String(x);
+  function calc(){
+    const N=NS[+$('#b9a-n').value], B=BS[+$('#b9a-b').value], uso=+$('#b9a-perfil').value;
+    $('#b9a-nv').textContent=NL[+$('#b9a-n').value];
+    $('#b9a-bv').textContent=f(B);
+    const porIP=Math.floor(64512/B), ips=Math.ceil(N/porIP), ahorro=N-ips, nb=65536/B;
+    // 1) espacio de puertos de 203.0.113.45
+    const X0=20,W=600,px=p=>X0+p/65536*W;
+    let h='<text x="20" y="20" class="b9a-tb">Puertos de 203.0.113.45</text>';
+    const k0=Math.max(1,Math.ceil(1024/B));
+    h+='<rect x="'+X0+'" y="32" width="'+(px(k0*B)-X0)+'" height="34" class="b9a-res"/>';
+    const lucIdx=Math.floor(12288/B);
+    for(let k=k0;k<nb;k++){
+      const x=px(k*B), w=px((k+1)*B)-x;
+      if(k===lucIdx){h+='<rect x="'+x+'" y="32" width="'+w+'" height="34" class="b9a-luc"/>';continue;}
+      const libre=(k>=k0+porIP);
+      h+='<rect x="'+x+'" y="32" width="'+w+'" height="34" class="'+(libre?'b9a-sob':'b9a-blk'+(k%2?'':' par'))+'"/>';
+    }
+    const lx=px(lucIdx*B), lw=Math.max(2,px((lucIdx+1)*B)-lx);
+    h+='<text x="620" y="20" text-anchor="end" class="b9a-tx">gris: 0 a '+(k0*B-1)+(k0*B>1024?', sin prestar':', reservados')+' · '+porIP+' bloques para '+porIP+' clientes</text>';
+    // 2) zoom al bloque de Lucía
+    h+='<path d="M'+lx+' 66 L20 112 M'+(lx+lw)+' 66 L620 112" class="b9a-zoom"/>';
+    h+='<rect x="20" y="112" width="600" height="30" rx="4" class="b9a-luc"/>';
+    const frac=Math.min(1,uso/B), lleno=uso>B;
+    h+='<rect x="20" y="112" width="'+(600*frac)+'" height="30" rx="4" class="b9a-uso'+(lleno?' lleno':'')+'"/>';
+    h+='<text x="20" y="160" class="b9a-tb">Bloque de Lucía: puertos '+pt(lucIdx*B)+' a '+pt(lucIdx*B+B-1)+'</text>';
+    h+='<text x="620" y="160" text-anchor="end" class="b9a-tm">'+f(Math.min(uso,B))+' de '+f(B)+' en uso</text>';
+    if(lleno)h+='<text x="20" y="178" class="b9a-tx" style="fill:var(--warm);font-weight:700">le faltan '+f(uso-B)+' puertos: esas conexiones no se abren</text>';
+    // 3) barras de direcciones
+    const mx=N, bw=v=>Math.max(2,v/mx*440);
+    h+='<text x="20" y="208" class="b9a-tb">Direcciones públicas que hacen falta</text>';
+    h+='<text x="20" y="236" class="b9a-tx">sin CGNAT</text><rect x="110" y="224" width="'+bw(N)+'" height="18" rx="3" class="b9a-bar0"/><text x="'+(Math.min(110+bw(N),560)+6)+'" y="238" class="b9a-tm">'+f(N)+'</text>';
+    h+='<text x="20" y="270" class="b9a-tx">con CGNAT</text><rect x="110" y="258" width="'+bw(ips)+'" height="18" rx="3" class="b9a-bar1"/><text x="'+(110+bw(ips)+6)+'" y="272" class="b9a-tm">'+f(ips)+'</text>';
+    $('#b9a-svg').innerHTML=h;
+    const bloques24=ips/256;
+    let o='<span class="big">'+porIP+' clientes por dirección pública · '+f(ips)+' direcciones para '+f(N)+' clientes</span>';
+    o+='<span>Ahorras '+f(ahorro)+' direcciones ('+f(100*ahorro/N,1)+' %), unos '+f(ahorro*PRECIO)+' dólares al precio de ejemplo. Hacen falta '+(bloques24<1?'menos de un bloque /24 (256 direcciones)':f(bloques24,1)+' bloques /24 de 256 direcciones')+'.</span>';
+    if(lleno)o+='<span class="warn">Lucía se queda sin puertos: le faltan '+f(uso-B)+'. Verá páginas que cargan a medias, videos que no arrancan o una videollamada que se corta, aunque su plan de 500 Mbps esté libre.</span>';
+    else o+='<span class="ok">A Lucía le alcanza: usa el '+f(100*uso/B)+' % de su bloque.</span>';
+    if(B>=4096)o+='<span>Con bloques tan grandes casi nadie se queda sin puertos, pero cada dirección atiende a pocos clientes y necesitas muchas más.</span>';
+    if(B<=256)o+='<span>Con bloques tan chicos ahorras muchas direcciones, pero cualquier casa con varios equipos activos toca el techo.</span>';
+    $('#b9a-out').innerHTML=o;
+  }
+  ['#b9a-n','#b9a-b','#b9a-perfil'].forEach(s=>$(s).addEventListener('input',calc));
+  $('#b9a-perfil').addEventListener('change',calc);
+  calc();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  // minutos desde el 13/11 00:00, hora local
+  const T=(d,h,m)=>(d-13)*1440+h*60+m;
+  const fh=t=>{const d=13+Math.floor(t/1440), r=t%1440;return d+'/11 '+String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0');};
+  const CG=[
+    {a:T(14,5,10),b:T(14,9,0),pub:'203.0.113.46',p:3072,ip:'100.64.12.201'},
+    {a:T(14,6,12),b:T(14,23,58),pub:'203.0.113.45',p:12288,ip:'100.64.12.37'},
+    {a:T(14,7,40),b:T(14,9,6),pub:'203.0.113.46',p:9216,ip:'100.64.13.5'},
+    {a:T(14,9,8),b:T(14,10,20),pub:'203.0.113.46',p:3072,ip:'100.64.13.5'},
+    {a:T(14,19,40),b:T(14,22,10),pub:'203.0.113.45',p:19456,ip:'100.64.12.66'},
+    {a:T(14,20,15),b:T(15,0,30),pub:'203.0.113.45',p:21504,ip:'100.64.12.140'},
+    {a:T(14,21,2),b:T(14,23,40),pub:'203.0.113.45',p:20480,ip:'100.64.12.90'},
+    {a:T(15,1,30),b:T(15,2,10),pub:'203.0.113.45',p:20480,ip:'100.64.12.113'}
+  ];
+  const RA=[
+    {a:T(13,23,10),b:null,ip:'100.64.12.37',l:'0/5/3:1',c:'C-10301'},
+    {a:T(14,4,50),b:T(14,9,2),ip:'100.64.12.201',l:'0/5/7:40',c:'C-10740'},
+    {a:T(14,6,0),b:T(14,9,5),ip:'100.64.13.5',l:'0/5/6:20',c:'C-10620'},
+    {a:T(14,9,7),b:null,ip:'100.64.13.5',l:'0/5/1:33',c:'C-10133'},
+    {a:T(14,18,15),b:null,ip:'100.64.12.90',l:'0/5/4:11',c:'C-10411'},
+    {a:T(14,19,30),b:T(14,22,20),ip:'100.64.12.66',l:'0/5/0:9',c:'C-10009'},
+    {a:T(14,20,0),b:null,ip:'100.64.12.140',l:'0/5/5:18',c:'C-10518'},
+    {a:T(14,22,30),b:null,ip:'100.64.12.113',l:'0/5/2:7',c:'C-10207'}
+  ];
+  const CASOS={
+    a:{pub:'203.0.113.45',port:20500,t:T(14,21,47),txt:'15/11 01:47:12 UTC',utc:true},
+    c:{pub:'203.0.113.46',port:3333,t:T(14,9,15),txt:'14/11 09:15:40, hora local',utc:false},
+    b:{pub:'203.0.113.45',port:null,t:T(14,21,47),txt:'14/11 21:47:12, hora local',utc:false}
+  };
+  let caso, paso, ipBuscada;
+  const out=$('#b9b-out');
+  function pinta(){
+    const k=CASOS[caso];
+    $('#b9b-pedido').innerHTML='<span><b>Pedido de la fiscalía:</b> ¿quién usaba <code>'+k.pub+'</code>'+(k.port?', puerto <code>'+k.port+'</code>':'')+' el <code>'+k.txt+'</code>?</span>'+
+      (k.utc?'<span>Ojo: la hora viene en UTC y los registros están en hora local, cuatro horas menos.</span>':'')+
+      (k.port?'':'<span>El sitio que reportó el caso no guardó el puerto de origen.</span>');
+    let h='';
+    CG.forEach((r,i)=>{h+='<tr data-i="'+i+'"><td><button type="button">'+fh(r.a)+'</button></td><td><button type="button" tabindex="-1">'+fh(r.b)+'</button></td><td><button type="button" tabindex="-1">'+r.pub+'</button></td><td><button type="button" tabindex="-1">'+r.p+'–'+(r.p+1023)+'</button></td><td><button type="button" tabindex="-1">'+r.ip+'</button></td></tr>';});
+    $('#b9b-t1 tbody').innerHTML=h;
+    h='';
+    RA.forEach((r,i)=>{h+='<tr data-i="'+i+'"><td><button type="button">'+fh(r.a)+'</button></td><td><button type="button" tabindex="-1">'+(r.b===null?'activa':fh(r.b))+'</button></td><td><button type="button" tabindex="-1">'+r.ip+'</button></td><td><button type="button" tabindex="-1">'+r.l+'</button></td><td><button type="button" tabindex="-1">'+r.c+'</button></td></tr>';});
+    $('#b9b-t2 tbody').innerHTML=h;
+    $('#b9b-t2').closest('.b9b-tw').style.opacity='.5';
+    out.innerHTML='<span>Paso 1: busca en el registro del CGNAT una fila de <code>'+k.pub+'</code> cuyo bloque contenga el puerto y que esté vigente a la hora del pedido.</span>';
+  }
+  function reset(){caso=$('#b9b-caso').value;paso=1;ipBuscada=null;pinta();}
+  const activos=(k)=>CG.filter(r=>r.pub===k.pub&&r.a<=k.t&&k.t<=r.b);
+  function marca(tb,i,cls){tb.querySelectorAll('tr').forEach(tr=>tr.classList.remove('b9b-ok','b9b-mal'));const tr=tb.querySelector('tr[data-i="'+i+'"]');if(tr)tr.classList.add(cls);}
+  $('#b9b-t1').addEventListener('click',e=>{
+    const tr=e.target.closest('tr[data-i]');if(!tr||paso!==1)return;
+    const r=CG[+tr.dataset.i], k=CASOS[caso], tb=$('#b9b-t1 tbody');
+    if(!k.port){
+      const n=activos(k).length;
+      marca(tb,tr.dataset.i,'b9b-mal');
+      if(r.pub!==k.pub){out.innerHTML='<span class="warn">No es esa.</span><span>Esa fila es de otra dirección pública ('+r.pub+').</span>';return;}
+      if(k.t<r.a||k.t>r.b){out.innerHTML='<span class="warn">No es esa.</span><span>A las 21:47 ese bloque no estaba prestado: la fila va de '+fh(r.a)+' a '+fh(r.b)+'.</span>';return;}
+      out.innerHTML='<span class="warn">Esa fila puede ser, pero no es la única.</span><span>A las 21:47 hay '+n+' bloques vigentes de '+k.pub+' en este registro recortado; en uno real, hasta 63. Sin el puerto no se puede elegir entre ellos.</span>';return;
+    }
+    let msg='';
+    if(r.pub!==k.pub)msg='Esa fila es de otra dirección pública ('+r.pub+').';
+    else if(k.port<r.p||k.port>r.p+1023)msg='El bloque '+r.p+'–'+(r.p+1023)+' no contiene el puerto '+k.port+'.';
+    else if(k.t<r.a||k.t>r.b){
+      msg='El bloque es el correcto, pero a la hora del pedido no estaba prestado a '+r.ip+': esa fila va de '+fh(r.a)+' a '+fh(r.b)+'.';
+      if(k.utc&&r.a<=k.t+240&&k.t+240<=r.b)msg+=' Es la fila que encuentra quien olvida pasar la hora de UTC a la hora local: una persona inocente.';
+    }
+    if(msg){marca(tb,tr.dataset.i,'b9b-mal');out.innerHTML='<span class="warn">No es esa.</span><span>'+msg+'</span>';return;}
+    marca(tb,tr.dataset.i,'b9b-ok');paso=2;ipBuscada=r.ip;
+    $('#b9b-t2').closest('.b9b-tw').style.opacity='1';
+    out.innerHTML='<span class="ok">Paso 1 resuelto: el puerto '+k.port+' de '+k.pub+' estaba prestado a la dirección compartida '+r.ip+'.</span><span>Paso 2: '+r.ip+' no es una persona, es una sesión. Busca en la contabilidad de RADIUS qué sesión tenía esa dirección a las '+fh(k.t).slice(6)+' del '+fh(k.t).slice(0,5)+'.</span>';
+  });
+  $('#b9b-t2').addEventListener('click',e=>{
+    const tr=e.target.closest('tr[data-i]');if(!tr)return;
+    const tb=$('#b9b-t2 tbody');
+    if(paso!==2){out.innerHTML='<span>Primero resuelve el paso 1: sin la dirección compartida no sabes qué sesión buscar.</span>';return;}
+    const r=RA[+tr.dataset.i], k=CASOS[caso];
+    let msg='';
+    if(r.ip!==ipBuscada)msg='Esa sesión tenía otra dirección compartida ('+r.ip+').';
+    else if(k.t<r.a||(r.b!==null&&k.t>r.b))msg='Es la misma dirección, pero esa sesión '+(r.b!==null&&k.t>r.b?'terminó a las '+fh(r.b).slice(6)+', antes de la hora del pedido':'empezó después')+'. Las direcciones compartidas se reasignan: después de esa sesión, la misma IP le tocó a otra casa.';
+    if(msg){marca(tb,tr.dataset.i,'b9b-mal');out.innerHTML='<span class="warn">No es esa.</span><span>'+msg+'</span>';return;}
+    marca(tb,tr.dataset.i,'b9b-ok');paso=3;
+    out.innerHTML='<span class="big">Era la línea OLT-NORTE-1 xpon '+r.l+', cuenta '+r.c+'.</span><span>Dos uniones: el registro del CGNAT pasó de la dirección pública y el puerto a la IP compartida, y la contabilidad de RADIUS pasó de la IP compartida a la línea, gracias a la opción 82 que agrega la OLT. Con la cuenta, el sistema de clientes da el titular, y el área legal responde solo lo que la orden pide.</span>';
+  });
+  $('#b9b-nose').addEventListener('click',()=>{
+    const k=CASOS[caso];
+    if(!k.port){paso=3;const n=activos(k);
+      $('#b9b-t1 tbody').querySelectorAll('tr').forEach(tr=>{const r=CG[+tr.dataset.i];tr.classList.toggle('b9b-ok',n.includes(r));tr.classList.toggle('b9b-off',!n.includes(r));});
+      out.innerHTML='<span class="big">Correcto: con lo que llegó no se puede saber.</span><span>A esa hora '+n.length+' casas usaban '+k.pub+' (en verde). Contestar con una sola sería acusar al azar. La respuesta honesta es pedir el puerto de origen: los sitios que registran solo la dirección no sirven cuando hay CGNAT.</span>';}
+    else out.innerHTML='<span class="warn">Este pedido sí alcanza.</span><span>Trae dirección, puerto y hora: con eso hay una sola fila posible en el registro del CGNAT. Búscala.</span>';
+  });
+  $('#b9b-caso').addEventListener('change',reset);
+  $('#b9b-rei').addEventListener('click',reset);
+  reset();
+})();
+</script>
+</body>
+</html>

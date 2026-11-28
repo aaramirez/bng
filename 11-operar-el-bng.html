@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Operar el BNG · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="operar-el-bng">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 11</span><h1>Operar el BNG: sesiones, diagnóstico y «conecta pero no navega»</h1><p class="lede">Todo lo que le pasó a la conexión de un cliente queda escrito en el BNG y en RADIUS: cuándo entró, con qué dirección, con qué plan y por qué se cerró. Este capítulo enseña a leerlo, a diagnosticar el clásico «conecta pero no navega» sin mandar a nadie y a vigilar los números que dicen, cada día, si el BNG está sano.</p></header>
+<section><div class="prose"><p>Lunes, nueve de la mañana, en el centro de atención de Fibra Ejemplo. Entra una llamada de Lucía Paredes, de la casa 14 de Las Acacias: «El router dice que está conectado, tiene todas las luces bien, pero no abre ninguna página». La agente tiene dos caminos. Uno es el de siempre: pedirle que reinicie el router, esperar, y si no funciona, agendar una visita para el jueves. El otro toma treinta segundos: buscar la sesión de Lucía en el <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo que abre la conexión de cada cliente, y leer lo que dice.</p><p>La sesión dice que Lucía está conectada desde hace tres días, con su dirección y su prefijo IPv6, pero con la política <code>SUSPENDIDO</code>. Su factura venció el viernes. El router no miente: está conectado. Lo que pasa es que el BNG solo la deja llegar al portal de pago. La agente se lo explica, Lucía paga desde el celular con datos móviles y, un minuto después, navega. Nadie fue a su casa.</p><p>Ese es el oficio de este capítulo: <b>leer la sesión antes de mandar a nadie</b>. Lo usan atención, el <b>NOC</b> (<i>Network Operations Center</i>, centro de operaciones de red), cobranza y quien diseña la red. Se trata de saber dónde mirar, qué significa cada dato y qué números vigilar para enterarse de un problema antes que los clientes.</p></div></section>
+<section><h2>Buscar a un cliente: su sesión, su dirección, su perfil y desde cuándo está conectado</h2><div class="prose"><p>El BNG guarda, para cada sesión abierta, una ficha con todo lo que sabe del cliente. Cada fabricante la muestra con sus comandos y sus pantallas, pero el contenido es casi el mismo en todas las marcas, porque sale de las mismas cuatro tareas del capítulo 1: abrir la sesión, preguntar a <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios), el servidor que sabe quién es cliente y qué plan tiene, dar la dirección y aplicar la política.</p><p>Así se vería la ficha de Lucía. La salida es inventada y simplificada para el curso; un equipo real muestra más líneas y con otros nombres.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">BNG-NORTE-1&gt; mostrar suscriptor circuito "OLT-NORTE-1 xpon 0/5/3:1"</span>
+<span class="ln">Suscriptor        : OLT-NORTE-1 xpon 0/5/3:1  (IPoE, usuario = circuito)</span>
+<span class="ln">Interfaz          : lag-1:2010.1301  (S-VLAN 2010, C-VLAN 1301)</span>
+<span class="ln">MAC de la ONT     : 00:00:5e:00:53:14</span>
+<span class="ln">Circuito (op. 82) : OLT-NORTE-1 xpon 0/5/3:1</span>
+<span class="ln">Remoto (op. 82)   : EJMP0001A2B3</span>
+<span class="ln">Dirección IPv4    : 100.64.12.37        pool ACACIAS-CGN</span>
+<span class="ln">Prefijo IPv6      : 2001:db8:1200:3100::/56   (DHCPv6-PD)</span>
+<span class="ln">Política          : SUSPENDIDO  (antes PLAN-500; cambiada por CoA el 2026-11-28 00:05)</span>
+<span class="ln">Estado            : activa desde 2026-11-27 07:12:40  (3 d 01:47)</span>
+<span class="ln">RADIUS            : radius-1   Acct-Session-Id 0A1B2C3D-0007F2</span>
+<span class="ln">Contadores        : bajada 41,2 GB   subida 3,8 GB</span>
+<span class="ln">CGNAT             : 203.0.113.45   puertos 12288 a 13311</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada línea responde una pregunta distinta, y vale la pena saber de dónde sale:</p><ul><li><b>Quién es.</b> La interfaz con sus dos <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual), las etiquetas de zona y de casa, el circuito y el remoto los pone la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio: son la identificación de línea con la <b>opción 82</b> (<i>DHCP option 82</i>, la información que el equipo de acceso agrega a los pedidos DHCP), que el capítulo 4 explica y que el curso de <a href="https://aaramirez.github.io/olt/temario.html" target="_blank" rel="noopener">OLT</a> configura. En una sesión <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet) como la de Lucía, el usuario ante RADIUS es el circuito, y el número de serie de la <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica), la caja de fibra de la casa, va como remoto. La <b>MAC</b> (<i>Media Access Control address</i>, dirección de control de acceso al medio) es la dirección de fábrica de esa ONT, que en casa de Lucía también hace de router. En una sesión <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet), en lugar del circuito aparece el usuario, por ejemplo <code>jgomez@fibraejemplo</code>.</li><li><b>Con qué dirección.</b> La IPv4 sale del pool (capítulo 7) y es compartida, del rango <code>100.64.0.0/10</code>; el prefijo IPv6, que llega por <b>DHCPv6-PD</b> (<i>DHCPv6 Prefix Delegation</i>, delegación de prefijo por DHCP para IPv6), es el <code>/56</code> de toda la casa. La línea de <b>CGNAT</b> (<i>Carrier-Grade NAT</i>, traducción de direcciones de nivel de operador) dice con qué dirección pública y qué bloque de 1 024 puertos sale a Internet (capítulo 9).</li><li><b>Con qué plan.</b> La política es lo que RADIUS mandó, o lo que un cambio en caliente, un <b>CoA</b> (<i>Change of Authorization</i>, cambio de autorización), puso después (capítulo 6). Aquí está la respuesta al reclamo de Lucía.</li><li><b>Desde cuándo.</b> La hora de inicio y el tiempo conectado. Una sesión de tres días dice que la conexión es estable; una de cuatro minutos, en alguien que reclama cortes, dice que algo la está tirando.</li><li><b>Cuánto usó.</b> Los contadores de bytes, que también viajan a RADIUS en la contabilidad.</li></ul></div><figure class="fig fig-esquema" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:780px" role="img" aria-label="La ficha de la sesión de Lucía en BNG-NORTE-1, en cinco bloques: quién es, con qué dirección, con qué plan, desde cuándo y cuánto usó. Alrededor, la fuente de cada dato: la OLT aporta las VLAN 2010 y 1301 y la opción 82; la ONT de la casa, su MAC; el pool y DHCPv6, la dirección 100.64.12.37 y el prefijo 2001:db8:1200:3100::/56; RADIUS y los cambios en caliente, la política; el CGNAT, la dirección pública 203.0.113.45 y los puertos 12288 a 13311; el propio BNG, la hora de inicio y los contadores. Abajo, cualquiera de esos datos sirve para buscar la sesión.">
+  <defs><marker id="b111-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="fl-muted"/></marker></defs>
+  
+  <rect x="300" y="20" width="360" height="430" rx="12" class="c-red"/>
+  <text x="480" y="46" text-anchor="middle" class="t t-b">Sesión de Lucía · BNG-NORTE-1</text>
+  <g class="t t-s">
+    <rect x="316" y="60" width="328" height="76" rx="6" class="caja"/>
+    <text x="328" y="80" class="t-b">QUIÉN ES</text>
+    <text x="328" y="98" class="t-mono">S-VLAN 2010 · C-VLAN 1301</text>
+    <text x="328" y="114" class="t-mono">OLT-NORTE-1 xpon 0/5/3:1</text>
+    <text x="328" y="130" class="t-mono">MAC 00:00:5e:00:53:14</text>
+
+    <rect x="316" y="146" width="328" height="76" rx="6" class="caja"/>
+    <text x="328" y="166" class="t-b">CON QUÉ DIRECCIÓN</text>
+    <text x="328" y="184" class="t-mono">100.64.12.37</text>
+    <text x="328" y="200" class="t-mono">2001:db8:1200:3100::/56</text>
+    <text x="328" y="216" class="t-mono">sale como 203.0.113.45 :12288-13311</text>
+
+    <rect x="316" y="232" width="328" height="60" rx="6" class="caja"/>
+    <text x="328" y="252" class="t-b">CON QUÉ PLAN</text>
+    <text x="328" y="270" class="t-mono k-warm">SUSPENDIDO</text>
+    <text x="328" y="286" class="t-m">antes PLAN-500, cambiado por CoA</text>
+
+    <rect x="316" y="302" width="328" height="60" rx="6" class="caja"/>
+    <text x="328" y="322" class="t-b">DESDE CUÁNDO</text>
+    <text x="328" y="340" class="t-mono">2026-11-27 07:12:40</text>
+    <text x="328" y="356" class="t-m">3 días conectada</text>
+
+    <rect x="316" y="372" width="328" height="60" rx="6" class="caja"/>
+    <text x="328" y="392" class="t-b">CUÁNTO USÓ</text>
+    <text x="328" y="410" class="t-mono">bajada 41,2 GB · subida 3,8 GB</text>
+    <text x="328" y="426" class="t-m">también va a RADIUS</text>
+  </g>
+  
+  <g class="t t-s">
+    <rect x="20" y="66" width="200" height="54" rx="8" class="c-enl"/><text x="32" y="88" class="t-b">OLT</text><text x="32" y="106">VLAN y opción 82</text>
+    <rect x="20" y="134" width="200" height="44" rx="8" class="caja"/><text x="32" y="161" class="t-b">ONT de la casa: su MAC</text>
+    <rect x="20" y="194" width="200" height="54" rx="8" class="c-red"/><text x="32" y="216" class="t-b">Pool y DHCPv6</text><text x="32" y="234">dirección y prefijo</text>
+  </g>
+  <path d="M220 93 H312" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  <path d="M220 156 C270 156 270 125 312 125" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  <path d="M220 221 C270 221 270 192 312 192" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  
+  <g class="t t-s">
+    <rect x="740" y="190" width="200" height="54" rx="8" class="c-apl"/><text x="752" y="212" class="t-b">CGNAT</text><text x="752" y="230">dirección pública y puertos</text>
+    <rect x="740" y="252" width="200" height="54" rx="8" class="c-apl"/><text x="752" y="274" class="t-b">RADIUS y CoA</text><text x="752" y="292">la política</text>
+    <rect x="740" y="330" width="200" height="54" rx="8" class="caja"/><text x="752" y="352" class="t-b">El propio BNG</text><text x="752" y="370">hora y contadores</text>
+  </g>
+  <path d="M740 214 C700 214 700 212 648 212" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  <path d="M740 276 C700 276 700 268 648 268" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  <path d="M740 352 C700 352 700 336 648 336" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  <path d="M740 362 C700 362 700 404 648 404" class="ln" style="stroke-width:1.6" marker-end="url(#b111-a)"/>
+  
+  <rect x="20" y="474" width="920" height="66" rx="10" class="caja" style="stroke-dasharray:4 4"/>
+  <text x="36" y="498" class="t t-b">Para buscar la sesión sirve cualquier dato:</text>
+  <text x="36" y="522" class="t t-s">número de cliente → circuito o usuario · serie de la ONT · MAC · dirección IPv4 o prefijo IPv6 · dirección pública + puerto + hora (registros de CGNAT)</text>
+</svg></div><figcaption><b>La ficha de una sesión y de dónde sale cada dato.</b> En el centro, la ficha de la sesión de Lucía en <code>BNG-NORTE-1</code>, dividida en cinco bloques: quién es, con qué dirección, con qué plan, desde cuándo y cuánto usó. Alrededor, las fuentes de cada bloque, unidas por flechas: la OLT aporta las VLAN y la opción 82; la ONT de la casa, su MAC; el pool y el servidor DHCPv6, las direcciones; RADIUS y los cambios en caliente, la política; el CGNAT, la dirección pública y el bloque de puertos; el propio BNG, la hora y los contadores. Abajo, las llaves para buscar: cualquiera de esos datos sirve para encontrar la sesión.</figcaption></figure><div class="prose"><h3>Buscar por cualquier dato</h3><p>Lo práctico es que <b>cualquiera de esos datos sirve para encontrar la sesión</b>. Atención busca por el número de cliente, que los sistemas del negocio traducen al circuito o al usuario. El técnico de campo busca por el número de serie de la ONT. Quien recibe un reclamo de abuso busca por la dirección. Y quien recibe un pedido de la justicia con una dirección pública, un puerto y una hora busca en los registros de CGNAT, como enseña el capítulo 9.</p><p>Hay una diferencia importante entre el BNG y RADIUS. <b>El BNG sabe lo que pasa ahora</b>: solo tiene las sesiones abiertas. <b>RADIUS sabe lo que pasó</b>: guarda la contabilidad de cada sesión, con su inicio, sus avances y su fin, por semanas o meses. Si Lucía dice «ayer en la noche se me cortó tres veces», el BNG ya no lo sabe; los registros de RADIUS, sí. Por eso un buen diagnóstico mira las dos cosas, y por eso las herramientas de atención las juntan en una sola pantalla.</p></div></section>
+<section><h2>Los motivos de cierre de sesión y lo que dice cada uno</h2><div class="prose"><p>Cada vez que una sesión se cierra, el BNG le avisa a RADIUS con un último registro de contabilidad, el de fin (<i>Accounting-Request</i> con <i>Acct-Status-Type = Stop</i>). Ese registro lleva un dato que vale oro para el diagnóstico: el <b>motivo de cierre</b> (<i>Acct-Terminate-Cause</i>), un número definido en la <a href="https://www.rfc-editor.org/rfc/rfc2866" target="_blank" rel="noopener">RFC 2866</a> que dice por qué terminó la sesión.</p><p>La norma define dieciocho motivos, pensados en la época de los módems. En un BNG aparecen casi siempre los mismos siete u ocho, y cada fabricante decide cuál anota en cada situación, así que conviene leerlos con la documentación del equipo a mano. Estas son las lecturas más comunes:</p><div class="tbl"><table><thead><tr><th>Motivo (número)</th><th>Qué suele significar en un BNG</th><th>Qué se hace</th></tr></thead><tbody><tr><td><i>User-Request</i> (1)</td><td>El router cerró la sesión de forma ordenada: mandó un <b>PADT</b> (<i>PPPoE Active Discovery Terminate</i>, aviso de fin de sesión PPPoE) o liberó su dirección en DHCP. Alguien lo reinició desde su menú o lo apagó con el botón</td><td>Nada, si es ocasional. Si se repite, preguntar quién toca el router</td></tr><tr><td><i>Lost-Carrier</i> (2)</td><td>El BNG dejó de oír al cliente: los ecos <b>LCP</b> (<i>Link Control Protocol</i>, protocolo de control del enlace) no tuvieron respuesta (PPPoE) o la concesión venció sin renovarse (IPoE). Se fue la luz en la casa, se desenchufó la ONT o se cortó la fibra</td><td>Mirar la OLT: si la ONT cayó, el problema es de energía o de fibra</td></tr><tr><td><i>Idle-Timeout</i> (4)</td><td>La sesión estuvo sin tráfico más del tiempo permitido</td><td>Raro en fibra residencial; revisar si se configuró por error</td></tr><tr><td><i>Session-Timeout</i> (5)</td><td>Venció el tiempo máximo que RADIUS le dio a la sesión, por ejemplo en un prepago o en una renovación diaria</td><td>Normal si es el diseño; el cliente vuelve a entrar solo</td></tr><tr><td><i>Admin-Reset</i> (6)</td><td>Alguien o algún sistema cerró la sesión a propósito: un operador, o una orden de desconexión desde RADIUS (<i>Disconnect-Request</i>, <a href="https://www.rfc-editor.org/rfc/rfc5176" target="_blank" rel="noopener">RFC 5176</a>)</td><td>Ver quién: un cambio de plan con desconexión, una suspensión, un técnico</td></tr><tr><td><i>NAS-Request</i> (10) y <i>NAS-Error</i> (9)</td><td>El propio BNG decidió cerrarla, por un error interno o por una regla propia</td><td>Si son pocos, mirar el caso; si son miles a la vez, mirar el BNG</td></tr><tr><td><i>NAS-Reboot</i> (11)</td><td>El BNG se reinició</td><td>Es una falla del BNG o una actualización: capítulo 10</td></tr></tbody></table></div><p>El motivo de una sesión aislada dice poco; el patrón dice mucho. Tres cierres por <i>Lost-Carrier</i> en una noche, en una casa, suelen ser un enchufe flojo, una ONT que se reinicia por calor o un corte de luz del barrio. Doscientos cierres por <i>Lost-Carrier</i> en el mismo minuto, todos de clientes del mismo puerto de la OLT, son un corte de fibra o de energía en la calle: lo atiende quien cuida la planta, no atención. Y una ola de <i>Admin-Reset</i> a la medianoche del día de corte es, simplemente, cobranza trabajando.</p></div><figure class="fig fig-flujo" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 600" style="min-width:780px" role="img" aria-label="Flujo de tres maneras de cerrar una sesión. Cierre ordenado: el router manda un PADT; el BNG cierra y manda a RADIUS un Accounting-Request Stop con motivo User-Request. Pérdida: el BNG manda ecos LCP que no reciben respuesta; al tercero cierra y avisa con motivo Lost-Carrier. Cierre a pedido: RADIUS manda un Disconnect-Request; el BNG responde Disconnect-ACK, cierra y avisa con motivo Admin-Reset.">
+  <defs>
+    <marker id="b112-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b112-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+  </defs>
+  <rect x="40" y="14" width="180" height="50" rx="10" class="caja"/><text x="130" y="36" text-anchor="middle" class="t t-b">Router de la casa</text><text x="130" y="54" text-anchor="middle" class="t t-s t-m">PPPoE</text>
+  <rect x="320" y="14" width="180" height="50" rx="10" class="c-red"/><text x="410" y="44" text-anchor="middle" class="t t-b">BNG</text>
+  <rect x="600" y="14" width="180" height="50" rx="10" class="c-apl"/><text x="690" y="36" text-anchor="middle" class="t t-b">RADIUS</text><text x="690" y="54" text-anchor="middle" class="t t-s">guarda el registro</text>
+  <line x1="130" y1="64" x2="130" y2="560" class="vida"/><line x1="410" y1="64" x2="410" y2="560" class="vida"/><line x1="690" y1="64" x2="690" y2="560" class="vida"/>
+
+  
+  <line x1="20" y1="80" x2="800" y2="80" class="ln" style="stroke-dasharray:2 5"/>
+  <line x1="130" y1="114" x2="408" y2="114" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b112-enl)"/>
+  <text x="140" y="106" class="t t-s">① <tspan class="t-mono t-b">PADT</tspan> · «cierro la sesión»</text>
+  <line x1="410" y1="160" x2="688" y2="160" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b112-apl)"/>
+  <text x="420" y="152" class="t t-s">② <tspan class="t-mono t-b">Accounting-Request Stop</tspan></text>
+  <text x="420" y="178" class="t t-s t-mono k-apl">motivo: User-Request (1)</text>
+
+  
+  <line x1="20" y1="208" x2="800" y2="208" class="ln" style="stroke-dasharray:2 5"/>
+  <line x1="410" y1="240" x2="134" y2="240" class="ln s-enl ln-d" style="stroke-width:2" marker-end="url(#b112-enl)"/>
+  <text x="300" y="232" text-anchor="end" class="t t-s">③ eco LCP · sin respuesta</text>
+  <line x1="410" y1="270" x2="134" y2="270" class="ln s-enl ln-d" style="stroke-width:2" marker-end="url(#b112-enl)"/>
+  <text x="300" y="262" text-anchor="end" class="t t-s t-m">eco LCP · sin respuesta</text>
+  <line x1="410" y1="300" x2="134" y2="300" class="ln s-enl ln-d" style="stroke-width:2" marker-end="url(#b112-enl)"/>
+  <text x="300" y="292" text-anchor="end" class="t t-s t-m">eco LCP · sin respuesta</text>
+  <text x="142" y="322" class="t t-s k-warm t-b">✕ sin luz en la casa</text>
+  <line x1="410" y1="346" x2="688" y2="346" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b112-apl)"/>
+  <text x="420" y="338" class="t t-s">④ <tspan class="t-mono t-b">Accounting-Request Stop</tspan></text>
+  <text x="420" y="364" class="t t-s t-mono k-apl">motivo: Lost-Carrier (2)</text>
+
+  
+  <line x1="20" y1="394" x2="800" y2="394" class="ln" style="stroke-dasharray:2 5"/>
+  <line x1="690" y1="426" x2="412" y2="426" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b112-apl)"/>
+  <text x="680" y="418" text-anchor="end" class="t t-s">⑤ <tspan class="t-mono t-b">Disconnect-Request</tspan></text>
+  <line x1="410" y1="466" x2="688" y2="466" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b112-apl)"/>
+  <text x="420" y="458" class="t t-s">⑥ <tspan class="t-mono t-b">Disconnect-ACK</tspan></text>
+  <line x1="410" y1="506" x2="688" y2="506" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b112-apl)"/>
+  <text x="420" y="498" class="t t-s"><tspan class="t-mono t-b">Accounting-Request Stop</tspan></text>
+  <text x="420" y="524" class="t t-s t-mono k-apl">motivo: Admin-Reset (6)</text>
+
+  <g class="t t-xs t-b">
+    <path d="M830 96v86" class="ln s-enl" style="stroke-width:3"/><text x="842" y="130" class="k-enl">CIERRE</text><text x="842" y="144" class="k-enl">ORDENADO</text><text x="842" y="158" class="t-m">el router avisa</text>
+    <path d="M830 224v146" class="ln s-warm" style="stroke-width:3"/><text x="842" y="290" class="k-warm">PÉRDIDA</text><text x="842" y="304" class="t-m">nadie avisa:</text><text x="842" y="318" class="t-m">el BNG lo nota</text>
+    <path d="M830 410v118" class="ln s-apl" style="stroke-width:3"/><text x="842" y="460" class="k-apl">A PEDIDO</text><text x="842" y="474" class="t-m">un sistema o</text><text x="842" y="488" class="t-m">un operador</text>
+  </g>
+  <text x="480" y="586" text-anchor="middle" class="t t-s t-m">El último mensaje es siempre el mismo registro de fin; lo que cambia es el motivo, y el motivo dice dónde buscar.</text>
+</svg></div><figcaption><b>Tres maneras de cerrar una sesión y lo que queda escrito.</b> Tres participantes: el router de la casa, el BNG y RADIUS; el tiempo corre hacia abajo, en tres franjas. Arriba, el cierre ordenado: ① el router manda un PADT; ② el BNG cierra y avisa a RADIUS con un <i>Accounting-Request Stop</i> con motivo <i>User-Request</i>. En el medio, la pérdida: ③ el BNG manda ecos LCP que no reciben respuesta; ④ al tercero cierra y avisa con motivo <i>Lost-Carrier</i>. Abajo, el cierre a pedido: ⑤ RADIUS manda un <i>Disconnect-Request</i>; ⑥ el BNG confirma con un <i>Disconnect-ACK</i>, cierra y avisa con motivo <i>Admin-Reset</i>. En las tres franjas, el último mensaje es el mismo registro de fin; solo cambia el motivo.</figcaption></figure><div class="prose"><h3>Cuando la sesión ni siquiera se abre</h3><p>Los motivos de cierre sirven para sesiones que existieron. Si el cliente no logra entrar, no hay sesión ni motivo de cierre: lo que hay son <b>rechazos</b>. Cada vez que RADIUS responde con un <i>Access-Reject</i> (capítulo 5), lo anota en su propio registro con el motivo, y algunos servidores se lo cuentan al cliente en un atributo de texto (<i>Reply-Message</i>). Los más comunes son cuatro: usuario o línea desconocida, que suele ser un alta que todavía no llegó a RADIUS; clave incorrecta, que en PPPoE casi siempre es un router cambiado o reseteado; sesión duplicada, cuando las mismas credenciales ya tienen una sesión abierta en otra parte; y cuenta dada de baja.</p><p>Del lado del BNG hay un caso más que no pasa por RADIUS: RADIUS acepta al cliente, pero <b>el pool no tiene direcciones libres</b> y el BNG no puede dársela. El cliente queda sin sesión aunque todo lo demás esté bien. El capítulo 7 cuenta cómo se evita; aquí importa saber que el registro del BNG lo dice con todas las letras.</p><p>Ahora te toca a ti. Llegan cinco reclamos al mismo tiempo.</p></div><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Diagnostica la sesión</h3></div><p class="hint">Elige uno de los cinco clientes que reclaman. Lee lo que dice el BNG de su sesión y lo que registró RADIUS, y decide si el problema es la clave, la cuenta, el pool o el equipo. Cada respuesta trae la explicación de qué línea delataba el problema. Intenta resolver los cinco sin mandar a nadie a la casa.</p><style>
+[id="11-lab-1"] .b11a-clientes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:6px}
+[id="11-lab-1"] .b11a-clientes button{text-align:left;font:500 .86rem var(--f-display);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+[id="11-lab-1"] .b11a-clientes button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+[id="11-lab-1"] .b11a-clientes button b{display:block}
+[id="11-lab-1"] .b11a-clientes .b11a-ok{color:var(--good);font-weight:700}
+[id="11-lab-1"] .b11a-clientes .b11a-mal{color:var(--warm);font-weight:700}
+[id="11-lab-1"] .b11a-rec{border-left:4px solid var(--warm);background:var(--warm-soft);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.95rem}
+[id="11-lab-1"] .b11a-pant{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+[id="11-lab-1"] .b11a-pant div{min-width:0}
+[id="11-lab-1"] .b11a-pant h4{font:700 .74rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+[id="11-lab-1"] .b11a-pant pre{margin:0;font:500 .78rem/1.45 var(--f-mono);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre}
+[id="11-lab-1"] .b11a-pant pre .w{color:var(--warm);font-weight:700}
+</style>
+<div class="b11a-clientes" id="b11a-lista" role="group" aria-label="Clientes que reclaman"></div>
+<div class="b11a-rec" id="b11a-rec"></div>
+<div class="b11a-pant">
+  <div><h4>Lo que dice el BNG</h4><pre id="b11a-bng"></pre></div>
+  <div><h4>Lo que registraron RADIUS y la OLT</h4><pre id="b11a-rad"></pre></div>
+</div>
+<div class="btns" role="group" aria-label="¿Dónde está el problema?">
+  <button type="button" data-d="clave">La clave</button>
+  <button type="button" data-d="cuenta">La cuenta</button>
+  <button type="button" data-d="pool">El pool</button>
+  <button type="button" data-d="equipo">El equipo</button>
+</div>
+<div class="readout texto" id="b11a-out" aria-live="polite"></div>
+<p class="hint">Las pantallas son inventadas y simplificadas; cada fabricante muestra estos datos con sus propios comandos. Las líneas importantes no están resaltadas: encontrarlas es parte del ejercicio.</p></div></section>
+<section><h2>«Conecta pero no navega»: dirección, DNS, perfil de portal o CGNAT</h2><div class="prose"><p>«El router dice que está conectado, pero no navega» es quizás el reclamo más común y el que más visitas inútiles genera. La palabra «conectado» confunde: para el router puede significar que tiene luz, que tiene sesión PPPoE o que recibió una dirección, y ninguna de las tres garantiza que el cliente llegue a una página web. El diagnóstico se hace en un orden fijo, de lo más básico a lo más fino, y casi todo se puede ver desde el BNG y desde la casa sin mover a nadie.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en alguien que llega a un edificio de oficinas con su credencial nueva. La credencial abre el torniquete de la entrada, así que «está adentro». Pero puede que la tarjeta no tenga cargado su piso, y el ascensor solo lo lleve a recepción; o que el directorio del lobby esté desactualizado y no encuentre la oficina que busca; o que la recepción de su piso esté llena y lo hagan esperar. Estar adentro no es lo mismo que llegar a donde uno va.</p></div><div class="prose"><p><b>1. ¿La sesión tiene dirección?</b> Una sesión PPPoE puede quedar a medias: el enlace se negoció y la clave se aceptó, pero la dirección no llegó, por ejemplo porque el pool está lleno. El router muestra «conectado» y no tiene con qué hablar. En la ficha se ve de inmediato: falta la línea de la dirección IPv4, o falta el prefijo IPv6 y la casa solo tiene una de las dos.</p><p><b>2. ¿Qué política tiene?</b> Si la política es <code>SUSPENDIDO</code>, el BNG solo deja llegar al portal de pago, el <b>jardín amurallado</b> (<i>walled garden</i>) del capítulo 6. El síntoma es característico: casi ninguna página carga, porque las páginas cifradas no pueden redirigirse al portal sin que el navegador muestre un error de seguridad, y de vez en cuando aparece la página de pago. Es el caso de Lucía. También puede ser una política equivocada: un <code>PLAN-200</code> donde debía haber <code>PLAN-500</code> no impide navegar, pero genera el reclamo de velocidad del capítulo 8.</p><p><b>3. ¿Funcionan los DNS?</b> El BNG le entrega al router, junto con la dirección, la dirección de los servidores <b>DNS</b> (<i>Domain Name System</i>, sistema de nombres de dominio) que traducen nombres a direcciones. Si esos servidores no responden, o si alguien configuró en el router unos DNS que no existen, todo lo que usa nombres falla, que es casi todo. La prueba clásica es la de la práctica de abajo: si llegar a una dirección numérica funciona y llegar a un nombre no, el problema es el DNS.</p><p><b>4. ¿Y el CGNAT?</b> Con CGNAT, la navegación común funciona, pero algunas cosas no. Una cámara a la que el cliente quiere entrar desde afuera, un juego en línea que necesita recibir conexiones o una <b>VPN</b> (<i>Virtual Private Network</i>, red privada virtual) de trabajo pueden fallar, como cuenta el capítulo 9. Hay además dos fallas propias del CGNAT que se ven en sus registros: un cliente que <b>agota su bloque de puertos</b>, porque tiene muchos aparatos o un programa que abre miles de conexiones, y deja de poder abrir conexiones nuevas a ratos; y una dirección pública que algún sitio bloqueó porque otro cliente que la comparte hizo algo indebido.</p><p><b>5. Si todo está bien en el BNG</b>, el problema está dentro de la casa: el <b>Wi-Fi</b> (<i>wireless network</i>, red inalámbrica), el aparato del cliente o la configuración del router. Ahí el diagnóstico pasa a la gestión remota del equipo, en el curso de <a href="https://aaramirez.github.io/gestion-remota-de-equipos/temario.html" target="_blank" rel="noopener">Gestión remota de equipos</a>, y al curso de <a href="https://aaramirez.github.io/ont/temario.html" target="_blank" rel="noopener">ONT</a>. Hay un sexto sospechoso que el capítulo 3 ya contó: con PPPoE, un tamaño de paquete mal ajustado hace que algunos sitios carguen y otros no.</p></div><figure class="fig fig-esquema" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 600" style="min-width:780px" role="img" aria-label="Árbol de decisión de «conecta pero no navega». Primero: ¿la OLT ve la ONT y el BNG tiene sesión? Si no, el problema es de luz o de apertura de sesión. Si sí, cinco preguntas en orden: ¿tiene dirección IPv4 y prefijo IPv6? si no, pool o DHCPv6. ¿La política es la del plan? si es SUSPENDIDO, cobranza: el cliente paga y un cambio en caliente lo devuelve. ¿Responden los DNS? si no, DNS del operador o del router. ¿El CGNAT le da puertos y su dirección pública no está bloqueada? si no, más puertos, otra dirección o IP pública. Si todo está bien, el problema está en la casa: Wi-Fi, equipo o router, por gestión remota.">
+  <defs><marker id="b113-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="fl-muted"/></marker></defs>
+  <g class="t t-s">
+    <rect x="160" y="14" width="400" height="50" rx="10" class="c-enl"/>
+    <text x="360" y="36" text-anchor="middle" class="t-b">¿La OLT ve la ONT y el BNG tiene sesión?</text>
+    <text x="360" y="54" text-anchor="middle">punto de partida</text>
+    <rect x="640" y="18" width="300" height="42" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+    <text x="654" y="44" class="t-m">no: es luz o apertura de sesión, no esto</text>
+  </g>
+  <path d="M560 39 H636" class="ln" style="stroke-width:1.6" marker-end="url(#b113-a)"/>
+
+  <g class="t t-s">
+    
+    <rect x="160" y="100" width="400" height="56" rx="10" class="c-red"/>
+    <text x="176" y="122" class="t-b">1 · ¿Tiene dirección IPv4 y prefijo IPv6?</text>
+    <text x="176" y="142" class="t-m">mira la ficha de la sesión</text>
+    <rect x="640" y="106" width="300" height="44" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+    <text x="654" y="133">no: pool lleno o falla de DHCPv6</text>
+    
+    <rect x="160" y="190" width="400" height="56" rx="10" class="c-red"/>
+    <text x="176" y="212" class="t-b">2 · ¿La política es la del plan?</text>
+    <text x="176" y="232" class="t-m">PLAN-200, PLAN-500…</text>
+    <rect x="640" y="190" width="300" height="56" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+    <text x="654" y="212">SUSPENDIDO: cobranza; paga y un</text>
+    <text x="654" y="230">cambio en caliente lo devuelve</text>
+    
+    <rect x="160" y="280" width="400" height="56" rx="10" class="c-apl"/>
+    <text x="176" y="302" class="t-b">3 · ¿Responden los DNS?</text>
+    <text x="176" y="322" class="t-m">llega a 1.1.1.1 pero no a un nombre</text>
+    <rect x="640" y="286" width="300" height="44" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+    <text x="654" y="313">no: DNS del operador o del router</text>
+    
+    <rect x="160" y="370" width="400" height="56" rx="10" class="c-tra"/>
+    <text x="176" y="392" class="t-b">4 · ¿El CGNAT le da puertos?</text>
+    <text x="176" y="412" class="t-m">¿y su dirección pública no está bloqueada?</text>
+    <rect x="640" y="370" width="300" height="56" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+    <text x="654" y="392">no: más puertos, otra dirección</text>
+    <text x="654" y="410">o IP pública (capítulo 9)</text>
+    
+    <rect x="160" y="466" width="400" height="66" rx="10" class="caja"/>
+    <text x="176" y="490" class="t-b">5 · Todo bien en el BNG: es la casa</text>
+    <text x="176" y="510">Wi-Fi, aparato o router</text>
+    <text x="176" y="526" class="t-m">se mira por gestión remota (curso aparte)</text>
+  </g>
+  <g class="ln" style="stroke-width:1.6">
+    <path d="M360 64 V96" marker-end="url(#b113-a)"/><path d="M360 156 V186" marker-end="url(#b113-a)"/><path d="M360 246 V276" marker-end="url(#b113-a)"/><path d="M360 336 V366" marker-end="url(#b113-a)"/><path d="M360 426 V462" marker-end="url(#b113-a)"/>
+    <path d="M560 128 H636" marker-end="url(#b113-a)"/><path d="M560 218 H636" marker-end="url(#b113-a)"/><path d="M560 308 H636" marker-end="url(#b113-a)"/><path d="M560 398 H636" marker-end="url(#b113-a)"/>
+  </g>
+  <g class="t t-s t-m">
+    <text x="368" y="84">sí</text><text x="368" y="176">sí</text><text x="368" y="266">sí</text><text x="368" y="356">sí</text><text x="368" y="450">sí</text>
+  </g>
+  <g class="t t-xs t-b">
+    <text x="20" y="132" class="k-red">BNG</text><text x="20" y="222" class="k-red">BNG</text><text x="20" y="312" class="k-apl">CASA Y BNG</text><text x="20" y="402" class="k-tra">CGNAT</text><text x="20" y="504" class="t-m">CASA</text>
+  </g>
+  <text x="480" y="580" text-anchor="middle" class="t t-s t-m">De arriba hacia abajo, de lo más básico a lo más fino. Casi todo se ve sin mandar a nadie a la casa.</text>
+</svg></div><figcaption><b>«Conecta pero no navega», en orden.</b> Un árbol de decisión de arriba hacia abajo. Arriba, la pregunta de partida: ¿la OLT ve la ONT y el BNG tiene sesión? Si no, el problema no es este: es de luz o de apertura de sesión. Si sí, cinco preguntas en fila, cada una con su salida a la derecha: ¿tiene dirección IPv4 y prefijo IPv6? (si no: pool o DHCPv6); ¿la política es la del plan? (si es <code>SUSPENDIDO</code>: cobranza, el cliente paga y un cambio en caliente lo devuelve); ¿responden los DNS? (si no: DNS del operador o del router); ¿el CGNAT le da puertos y su dirección pública no está bloqueada? (si no: más puertos, otra dirección o IP pública); y si todo está bien, la casa: Wi-Fi, equipo o router, que se mira por gestión remota.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Separa la dirección del DNS</h3></div><p>Vas a hacer, desde tu computadora, las mismas pruebas que hace soporte para saber si llegas a Internet por dirección, por nombre y por web. Solo consultan: no cambian nada.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>ping -n 4 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>nslookup example.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>nslookup example.com 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -sI http://example.com</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>ping -c 4 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>nslookup example.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>nslookup example.com 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -sI http://example.com</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El <code>ping</code> prueba que llegas a una dirección numérica de Internet sin usar nombres. Anota si responde.</span></li><li><span>El primer <code>nslookup</code> usa los DNS que te entregó tu red: los del router, que a su vez suelen usar los que entregó el BNG. Fíjate en la línea «Servidor» (<i>Server</i>) para ver cuál respondió.</span></li><li><span>El segundo <code>nslookup</code> pregunta directamente a un DNS público. Compara la respuesta con la anterior.</span></li><li><span>El <code>curl</code> pide solo la cabecera de una página web sin cifrar y muestra el código de respuesta.</span></li></ol><p><b>Qué observar:</b> si el <code>ping</code> responde y los dos <code>nslookup</code> dan una dirección, tu dirección y tus DNS están bien. Si el <code>ping</code> responde pero solo el segundo <code>nslookup</code> funciona, el problema son los DNS que te entregó tu red: es el paso 3 del diagnóstico. Si nada responde, el problema está antes: la dirección o la sesión. El <code>curl</code> debería mostrar <code>HTTP/1.1 200 OK</code>; un cliente suspendido vería en cambio una redirección (un código <code>302</code> con una línea <code>Location:</code> hacia el portal de pago). Algunas redes bloquean el <code>ping</code>; en ese caso, guíate por las otras pruebas.</p></div></section>
+<section><h2>Indicadores diarios: sesiones activas, rechazos, pools y uso de CGNAT</h2><div class="prose"><p>Diagnosticar a un cliente es mirar una sesión. Operar un BNG es mirar todas a la vez, todos los días, con un puñado de números que dicen si el equipo está sano. A esos números se les dice <b>indicadores</b> (<i>KPI</i>, <i>Key Performance Indicators</i>, indicadores clave de desempeño), y en un BNG hay unos pocos que no pueden faltar:</p><ul><li><b>Sesiones activas.</b> La curva más importante. Tiene una forma diaria muy estable: baja un poco de madrugada, cuando algunos routers se apagan, y se mantiene el resto del día. Lo que importa es compararla con la misma hora de la semana anterior: una caída brusca es una falla; una caída lenta, clientes que se van.</li><li><b>Sesiones nuevas por segundo.</b> Casi plana en un día normal. Un pico dice que muchos clientes entraron a la vez: volvió la luz en una zona, se reinició una OLT o hubo una tormenta como la del capítulo 10.</li><li><b>Rechazos y su motivo.</b> Cuántos <i>Access-Reject</i> por minuto, separados por motivo, más los pedidos que el propio BNG no pudo atender, como los de un pool sin direcciones. Unos pocos son normales: claves mal escritas, altas a medio hacer. Un salto repentino, sobre todo de un solo motivo, suele venir de un cambio en los sistemas que alimentan a RADIUS.</li><li><b>Tiempo de respuesta de RADIUS.</b> Cuántos milisegundos tarda en contestar y cuántas veces no contesta. Si sube, la próxima tormenta será peor.</li><li><b>Uso de los pools.</b> El porcentaje ocupado de cada pool de direcciones. Se vigila con dos alarmas, al 80 % y al 90 %, para agregar direcciones antes de que se llene (capítulo 7).</li><li><b>Uso del CGNAT.</b> Cuántos bloques de puertos están asignados por cada dirección pública y cuántas veces un cliente pidió un bloque y no lo hubo (capítulo 9).</li><li><b>Cierres por motivo.</b> La tabla de la sección anterior, contada por hora y por zona. Es la que convierte doscientos reclamos en una sola causa.</li><li><b>Tráfico y carga del equipo.</b> Los gigabits por segundo de cada enlace frente a su capacidad y el uso del procesador del plano de control.</li></ul><p>Estos números salen del BNG por varios caminos: los consultan cada pocos minutos los sistemas de monitoreo con <b>SNMP</b> (<i>Simple Network Management Protocol</i>, protocolo simple de gestión de red), el BNG los empuja en tiempo real con <b>telemetría en flujo continuo</b> (<i>streaming telemetry</i>), o se calculan a partir de los registros de contabilidad que guarda RADIUS. Los fabricantes del mercado ofrecen sus propias consolas, y muchas redes los muestran en tableros de herramientas libres como Grafana.</p></div><figure class="fig fig-arquitectura" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 500" style="min-width:780px" role="img" aria-label="De dónde salen los indicadores. A la izquierda, BNG-NORTE-1 y BNG-NORTE-2, con radius-1 y radius-2 arriba. Los contadores del BNG viajan por SNMP y por telemetría, y sus avisos por syslog, hacia el sistema de monitoreo, que produce las alarmas y el tablero del NOC. La contabilidad de RADIUS va a su base de registros, que alimenta las consultas de atención y los reportes del negocio. Un recuadro punteado marca lo que es del curso de NMS.">
+  <defs><marker id="b114-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="fl-muted"/></marker>
+  <marker id="b114-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker></defs>
+  <rect x="10" y="10" width="360" height="405" rx="14" class="d-oper"/>
+  <text x="26" y="34" class="t t-xs t-b k-oper">RED DEL OPERADOR</text>
+  <rect x="560" y="10" width="390" height="405" rx="14" class="d-sis"/>
+  <text x="576" y="34" class="t t-xs t-b k-sis">SISTEMAS</text>
+
+  <rect x="40" y="60" width="140" height="44" rx="8" class="c-apl"/><text x="110" y="87" text-anchor="middle" class="t t-s t-b t-mono">radius-1</text>
+  <rect x="200" y="60" width="140" height="44" rx="8" class="c-apl"/><text x="270" y="87" text-anchor="middle" class="t t-s t-b t-mono">radius-2</text>
+  <rect x="40" y="220" width="300" height="56" rx="10" class="c-red"/><text x="190" y="244" text-anchor="middle" class="t t-b t-mono">BNG-NORTE-1</text><text x="190" y="264" text-anchor="middle" class="t t-s">contadores, avisos, sesiones</text>
+  <rect x="40" y="300" width="300" height="56" rx="10" class="c-red"/><text x="190" y="324" text-anchor="middle" class="t t-b t-mono">BNG-NORTE-2</text><text x="190" y="344" text-anchor="middle" class="t t-s">contadores, avisos, sesiones</text>
+  <path d="M110 220 V104" class="ln s-apl" style="stroke-width:1.6"/><path d="M270 220 V104" class="ln s-apl" style="stroke-width:1.6"/>
+  <text x="120" y="170" class="t t-s k-apl">contabilidad</text>
+
+  
+  <rect x="590" y="220" width="200" height="80" rx="10" class="caja"/>
+  <text x="690" y="252" text-anchor="middle" class="t t-b">Monitoreo</text><text x="690" y="272" text-anchor="middle" class="t t-s t-m">series de tiempo</text>
+  <rect x="580" y="200" width="356" height="190" rx="12" class="caja" style="fill:none;stroke-dasharray:5 4"/>
+  <text x="922" y="380" text-anchor="end" class="t t-xs t-b t-m">CURSO DE NMS</text>
+  <rect x="816" y="214" width="110" height="40" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="871" y="239" text-anchor="middle" class="t t-s t-b">Alarmas</text>
+  <rect x="816" y="270" width="110" height="40" rx="8" class="caja"/><text x="871" y="295" text-anchor="middle" class="t t-s t-b">Tablero NOC</text>
+  <path d="M790 250 C800 250 805 234 812 234" class="ln" style="stroke-width:1.6" marker-end="url(#b114-a)"/>
+  <path d="M790 270 C800 270 805 290 812 290" class="ln" style="stroke-width:1.6" marker-end="url(#b114-a)"/>
+
+  
+  <rect x="590" y="70" width="200" height="70" rx="10" class="c-apl"/>
+  <text x="690" y="98" text-anchor="middle" class="t t-b">Base de registros</text><text x="690" y="118" text-anchor="middle" class="t t-s">contabilidad de RADIUS</text>
+  <rect x="816" y="60" width="120" height="40" rx="8" class="caja"/><text x="876" y="85" text-anchor="middle" class="t t-s t-b">Atención</text>
+  <rect x="816" y="112" width="120" height="40" rx="8" class="caja"/><text x="876" y="137" text-anchor="middle" class="t t-s t-b">Reportes</text>
+  <path d="M790 96 C800 96 805 80 812 80" class="ln" style="stroke-width:1.6" marker-end="url(#b114-a)"/>
+  <path d="M790 114 C800 114 805 132 812 132" class="ln" style="stroke-width:1.6" marker-end="url(#b114-a)"/>
+
+  
+  <path d="M340 82 H586" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b114-p)"/>
+  <text x="380" y="74" class="t t-s k-apl">registros de inicio, avance y fin</text>
+  <path d="M340 238 H586" class="ln" style="stroke-width:2.4" marker-end="url(#b114-a)"/>
+  <text x="380" y="230" class="t t-s">SNMP: consulta periódica</text>
+  <path d="M340 262 H586" class="ln" style="stroke-width:2.4;stroke-dasharray:8 4" marker-end="url(#b114-a)"/>
+  <text x="380" y="282" class="t t-s">telemetría: el BNG empuja</text>
+  <path d="M340 328 C460 328 480 290 586 290" class="ln" style="stroke-width:2.4;stroke-dasharray:2 4" marker-end="url(#b114-a)"/>
+  <text x="380" y="352" class="t t-s">syslog: avisos y eventos</text>
+
+  <text x="480" y="440" text-anchor="middle" class="t t-s t-m">El BNG sabe el presente (sesiones abiertas, contadores); RADIUS guarda la historia (cada sesión con su fin y su motivo).</text>
+  <text x="480" y="460" text-anchor="middle" class="t t-s t-m">Los indicadores salen de los dos.</text>
+</svg></div><figcaption><b>De dónde salen los indicadores.</b> A la izquierda, <code>BNG-NORTE-1</code> y <code>BNG-NORTE-2</code>; arriba, <code>radius-1</code> y <code>radius-2</code>. Tres caminos de datos salen hacia la derecha: los contadores del BNG, por SNMP y por telemetría, hacia el sistema de monitoreo; los avisos y registros del BNG, por <b>syslog</b> (<i>system logging</i>, el registro de eventos del equipo), hacia el mismo sistema; y la contabilidad de RADIUS hacia su base de registros. Del sistema de monitoreo salen las alarmas y el tablero del NOC; de la base de registros, las consultas de atención y los reportes del negocio. Un recuadro punteado marca lo que es del curso de NMS: el monitoreo y las alarmas de toda la red.</figcaption></figure><div class="prose"><p>Mira un día entero de un BNG y encuentra el momento en que algo empezó a fallar.</p></div><div class="lab" id="11-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Tablero del BNG</h3></div><p class="hint">Elige uno de los tres días del tablero. Mueve el cursor por las 24 horas y mira juntas las sesiones activas, los rechazos por minuto y el uso del pool. Cuando encuentres la hora en que algo empezó a fallar, márcala y lee qué pasó y qué indicador lo delató primero.</p><style>
+[id="11-lab-2"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="11-lab-2"] svg .b11b-eje{stroke:var(--line);stroke-width:1}
+[id="11-lab-2"] svg .b11b-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+[id="11-lab-2"] svg .b11b-tx{fill:var(--muted);font-size:12px}
+[id="11-lab-2"] svg .b11b-tt{fill:var(--ink);font-size:12px;font-weight:700}
+[id="11-lab-2"] svg .b11b-ses{fill:none;stroke:var(--accent);stroke-width:2}
+[id="11-lab-2"] svg .b11b-rej{fill:none;stroke:var(--c-apl);stroke-width:2}
+[id="11-lab-2"] svg .b11b-pool{fill:none;stroke:var(--c-enl);stroke-width:2}
+[id="11-lab-2"] svg .b11b-umb{stroke:var(--warm);stroke-width:1.4;stroke-dasharray:5 4}
+[id="11-lab-2"] svg .b11b-umbt{fill:var(--warm);font-size:11px;font-weight:600}
+[id="11-lab-2"] svg .b11b-cur{stroke:var(--ink);stroke-width:1.5}
+[id="11-lab-2"] svg .b11b-marca{stroke:var(--warm);stroke-width:2.5}
+[id="11-lab-2"] svg .b11b-real{stroke:var(--good);stroke-width:2.5;stroke-dasharray:6 3}
+</style>
+<div class="opciones">
+  <label>Día del tablero
+    <select id="b11b-esc">
+      <option value="a">Martes: un día cualquiera</option>
+      <option value="b">Miércoles: cambio en sistemas</option>
+      <option value="c">Jueves: lluvia de madrugada</option>
+    </select></label>
+</div>
+<div class="ctls">
+  <label class="ctl">Hora del cursor <output id="b11b-hv">12:00</output><input type="range" id="b11b-h" min="0" max="287" step="1" value="144" aria-label="Hora del cursor, en pasos de cinco minutos"></label>
+</div>
+<div class="btns">
+  <button type="button" id="b11b-marcar" class="primary">Marcar aquí el inicio de la falla</button>
+  <button type="button" id="b11b-otra">Borrar la marca</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b11b-svg" viewBox="0 0 640 380" role="img" aria-label="Tablero de un día del BNG: sesiones activas, rechazos por minuto y uso del pool más lleno, con un cursor de hora"></svg></div>
+<div class="readout texto" id="b11b-out" aria-live="polite"></div>
+<p class="hint">Datos inventados de un BNG de unos 50 000 suscriptores (unas 48 000 sesiones activas), cada cinco minutos. El pool es el más lleno del BNG, con alarmas al 80 % y al 90 %. Una marca cuenta como acierto si cae a menos de 20 minutos del inicio real.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Lee un tablero de verdad</h3></div><p>Vas a recorrer un tablero público de demostración de Grafana, una herramienta libre con la que muchas redes muestran sus indicadores. No necesitas registrarte.</p><ol class="steps"><li><span>Abre <a href="https://play.grafana.org" target="_blank" rel="noopener">play.grafana.org</a> y entra a cualquiera de los tableros de ejemplo (<i>dashboards</i>) de la página de inicio.</span></li><li><span>Cambia el rango de tiempo, arriba a la derecha, a las últimas 24 horas y luego a los últimos 7 días.</span></li><li><span>Pasa el cursor sobre una curva y lee el valor en un momento dado. Busca un pico o una caída.</span></li><li><span>Si el tablero tiene líneas de umbral o paneles que cambian de color, fíjate en qué valor cambian.</span></li></ol><p><b>Qué observar:</b> un mismo dato cuenta historias distintas según el rango: en 24 horas se ve la forma del día; en 7 días, si un lunes se parece a otro lunes. Así se lee la curva de sesiones activas de un BNG: no por su valor, sino por si se aparta de su forma habitual. Los tableros de ejemplo cambian con el tiempo, pero la manera de leerlos es la misma.</p></div></section>
+<section><h2>Las alarmas y el monitoreo de toda la red están en «NMS»</h2><div class="prose"><p>Los indicadores sirven si alguien se entera cuando se salen de lo normal. Convertir un número en una <b>alarma</b> (<i>alarm</i>), decidir el umbral, juntar las alarmas del BNG con las de la OLT, la agregación y RADIUS para encontrar una sola causa, y avisar a quien corresponde, es el trabajo de los sistemas de gestión de red. Todo eso, para todos los equipos y no solo para el BNG, está en el curso de <a href="https://aaramirez.github.io/nms/temario.html" target="_blank" rel="noopener">NMS</a>, y el NOC que los mira está en el capítulo 31 de <a href="https://aaramirez.github.io/telco/31-el-noc.html" target="_blank" rel="noopener">Cómo funciona un telco</a>. Lo propio del BNG es saber qué indicadores exponer y qué significan; el resto lo hace el NMS.</p></div></section>
+<section><h2>La intercepción legal, en una línea</h2><div class="prose"><p>En muchos países, la ley obliga a los operadores a poder entregar a una autoridad, con una orden judicial, una copia del tráfico de un cliente determinado: la <b>intercepción legal</b> (<i>lawful interception</i>). El BNG es un punto natural para hacerlo, porque es el que sabe qué sesión es de quién. Hay normas públicas que definen las interfaces, como las del comité técnico de intercepción legal de <b>ETSI</b> (<i>European Telecommunications Standards Institute</i>, instituto europeo de normas de telecomunicaciones). Es una función de acceso muy restringido, a cargo de un equipo designado y fuera del trabajo de soporte, y este curso no la desarrolla.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región mandaba un técnico cada vez que un cliente decía «tengo luz pero no navego». Cuando revisó un trimestre de visitas, descubrió que en más de la mitad el técnico no había cambiado nada: el cliente estaba suspendido, tenía los DNS mal puestos en el router o le había cambiado el router sin avisar y la clave PPPoE ya no coincidía. Todo eso estaba escrito en la sesión del BNG y en los registros de RADIUS. El operador puso en la pantalla de atención la ficha de la sesión, el último motivo de cierre y los últimos rechazos de cada cliente, con una guía de preguntas en el orden de este capítulo. Las visitas por ese motivo bajaron a menos de la mitad, y las que quedaron eran, de verdad, problemas en la casa.</p></div><div class="ml"><b>En la práctica</b><p>Antes de mandar a nadie, tres preguntas en orden. ¿La OLT ve la ONT? Si no, es luz o energía, y no tiene sentido mirar el BNG. ¿El BNG tiene sesión? Si no, mira los rechazos de RADIUS y el pool: clave, cuenta, alta incompleta o direcciones. ¿La sesión está completa y con el plan correcto? Si no, mira la política y la dirección. Solo cuando las tres están bien el problema está en la casa. Y cuando muchos clientes reclaman a la vez, no se mira cliente por cliente: se mira el tablero, porque el motivo de cierre repetido en una zona dice más que cien llamadas.</p></div><div class="prose"><p>La regla con la que Fibra Ejemplo opera sus BNG, y con la que cierra este capítulo y el curso, es esta: <b>todo lo que le pasó a la sesión de un cliente queda en el BNG y en RADIUS: leerlo antes de mandar a nadie.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué cinco preguntas responde la ficha de una sesión en el BNG?</summary><p>Quién es (VLAN, circuito, MAC o usuario), con qué dirección (IPv4, prefijo IPv6 y salida por CGNAT), con qué plan (la política), desde cuándo está conectado y cuánto usó.</p></details><details><summary>Un cliente dice que anoche se le cortó tres veces. ¿Dónde lo buscas, en el BNG o en RADIUS?</summary><p>En RADIUS, que guarda la contabilidad de las sesiones pasadas con su inicio, su fin y su motivo de cierre. El BNG solo sabe de las sesiones abiertas ahora.</p></details><details><summary>¿Qué suele indicar un motivo de cierre <i>Lost-Carrier</i> y qué indica si aparece en doscientos clientes del mismo puerto en el mismo minuto?</summary><p>Que el BNG dejó de oír al cliente, por falta de energía, una ONT desenchufada o un corte de fibra. En doscientos clientes del mismo puerto a la vez, un corte de fibra o de energía en la calle.</p></details><details><summary>El router dice «conectado», el <code>ping</code> a una dirección numérica responde, pero ninguna página abre por su nombre. ¿Qué paso del diagnóstico falla?</summary><p>El de los DNS: la dirección funciona, pero la traducción de nombres no.</p></details><details><summary>¿Por qué un cliente suspendido ve que «casi ninguna página carga» en lugar de ver siempre el portal de pago?</summary><p>Porque las páginas cifradas no se pueden redirigir al portal sin que el navegador muestre un error de seguridad; solo algunas páginas sin cifrar llegan a mostrar el portal.</p></details><details><summary>¿Por qué la curva de sesiones activas se compara con la misma hora de la semana anterior y no con un número fijo?</summary><p>Porque tiene una forma diaria y semanal propia; lo que delata una falla es que se aparte de esa forma, no su valor absoluto.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué otros datos, además del motivo de cierre, define la <a href="https://www.rfc-editor.org/rfc/rfc2866" target="_blank" rel="noopener">RFC 2866</a> para el registro de contabilidad, y cuáles usa un operador para facturar o para responder a la justicia?<small>Pista: busca «<a href="https://www.rfc-editor.org/rfc/rfc2866" target="_blank" rel="noopener">RFC 2866</a> Acct-Input-Octets Acct-Session-Time».</small></li><li>¿Qué es gNMI y cómo describen los modelos de datos YANG, como los de OpenConfig, los contadores que un equipo envía por telemetría?<small>Pista: busca «gNMI YANG OpenConfig telemetry».</small></li><li>¿Cómo detectan los celulares y las computadoras que están detrás de un portal cautivo, y qué propone la <a href="https://www.rfc-editor.org/rfc/rfc8910" target="_blank" rel="noopener">RFC 8910</a> para avisarles?<small>Pista: busca «captive portal detection» y «<a href="https://www.rfc-editor.org/rfc/rfc8910" target="_blank" rel="noopener">RFC 8910</a>».</small></li><li>¿Cómo pide un operador que saquen una de sus direcciones públicas de una lista de bloqueo, y qué tiene que demostrar antes?<small>Pista: busca «IP blocklist delisting request».</small></li><li>¿Qué leyes obligan a la intercepción legal en tu país y qué autoridad la puede pedir?<small>Pista: busca «intercepción legal de comunicaciones» junto con el nombre de tu país.</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/telco/42-no-tengo-internet.html" target="_blank" rel="noopener">«No tengo Internet»: el diagnóstico por capas, capítulo 42 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc2866" target="_blank" rel="noopener">RFC 2866: RADIUS Accounting (inglés) <small>norma (la sección 5.10 define los motivos de cierre)</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc5176" target="_blank" rel="noopener">RFC 5176: Dynamic Authorization Extensions to RADIUS (inglés) <small>norma</small></a><a class="vid" href="https://www.etsi.org/technologies/lawful-interception" target="_blank" rel="noopener">Intercepción legal en ETSI (inglés) <small>referencia</small></a><a class="vid" href="https://aaramirez.github.io/telco/31-el-noc.html" target="_blank" rel="noopener">El NOC: monitoreo, alarmas e incidentes, capítulo 31 de Cómo funciona un telco <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const C=[
+    {n:'Lucía Paredes',d:'Las Acacias, casa 14 · IPoE',r:'«El router dice que está conectado y tiene todas las luces bien, pero no abre ninguna página.»',
+     b:'Suscriptor   : OLT-NORTE-1 xpon 0/5/3:1 (IPoE)\nInterfaz     : lag-1:2010.1301\nRemoto       : EJMP0001A2B3\nIPv4         : 100.64.12.37\nIPv6         : 2001:db8:1200:3100::/56\nPolítica     : SUSPENDIDO\nEstado       : activa desde 27-11 07:12 (3 d)\nContadores   : bajada 41,2 GB  subida 3,8 GB',
+     a:'RADIUS radius-1\n27-11 07:12 Accounting Start  PLAN-500\n28-11 00:05 CoA-Request  política=SUSPENDIDO\n            origen: cobranza, factura vencida\n28-11 00:05 CoA-ACK\n\nOLT-NORTE-1 0/5/3/1\nen línea · −19,4 dBm',
+     ok:'cuenta',x:'La sesión está completa y estable desde hace tres días, pero la política es SUSPENDIDO: el sábado a las 00:05, apenas vencida la factura del viernes, cobranza la cambió con un CoA. El BNG solo la deja llegar al portal de pago. Cuando pague, otro CoA le devuelve PLAN-500 sin reiniciar nada.'},
+    {n:'Raúl Rojas',d:'barrio antiguo · PPPoE',r:'«Compré un router nuevo, lo conecté esta mañana y no tengo Internet. Con el viejo andaba.»',
+     b:'Buscar usuario rrojas@fibraejemplo\n\nNo hay sesiones activas para ese usuario.\n\nÚltima sesión:\n  cerrada hoy 09:58  motivo User-Request\n  duración 18 d 04:11',
+     a:'RADIUS radius-1\n10:02 Access-Request  rrojas@fibraejemplo\n10:02 Access-Reject   clave incorrecta (CHAP)\n10:03 Access-Reject   clave incorrecta (CHAP)\n... 14 rechazos iguales hasta 10:31\n\nOLT de su barrio\nONT en línea · −20,1 dBm',
+     ok:'clave',x:'La ONT está en línea y la luz es buena, así que el router llega al BNG; lo que falla es la autenticación. RADIUS rechaza cada intento por clave incorrecta desde las 10:02, justo después de que el cliente cerró su sesión de 18 días para cambiar el router (User-Request a las 09:58). El router nuevo tiene el usuario bien escrito pero no la clave. Se resuelve dictándole la clave o cargándola a distancia.'},
+    {n:'Rosa Medina',d:'Los Álamos, casa 9 · IPoE',r:'«Nos instalaron ayer en la tarde. El técnico se fue con todo funcionando, pero hoy no navega.»',
+     b:'Buscar circuito OLT-NORTE-4 xpon 0/2/1:9\n\nNo hay sesiones activas.\n\nRegistro DHCP (últimos):\n09:14 DISCOVER  lag-1:2014.1009\n      remoto EJMP0001C9D0\n09:14 RADIUS aceptó  PLAN-200\n09:14 sin direcciones libres en pool\n      ALAMOS-CGN (uso 100 %)\n09:14 no se envía OFFER',
+     a:'RADIUS radius-2\n09:14 Access-Request\n      OLT-NORTE-4 xpon 0/2/1:9\n09:14 Access-Accept   PLAN-200\n(no hay Accounting Start)\n\nOLT-NORTE-4 0/2/1/9\nen línea · −21,0 dBm\n\nAlarmas del pool ALAMOS-CGN\nmar 18:40 uso 80 %\nvie 11:20 uso 90 %',
+     ok:'pool',x:'Todo funciona hasta la dirección: la ONT está en línea, RADIUS aceptó a la clienta con PLAN-200, pero el BNG no tiene direcciones libres en el pool de Los Álamos, un /24, y no puede ofrecerle una. Por eso no hay Accounting Start. Ayer navegó porque quedaba alguna libre; hoy el pool está al 100 %. Las alarmas del 80 % y del 90 % sonaron días antes y nadie encadenó un bloque nuevo, como hizo Fibra Ejemplo en Las Acacias (capítulo 7). Hay que hacerlo ya y avisar al NOC: no es la única afectada.'},
+    {n:'Pedro Gómez',d:'Las Acacias, casa 102 · IPoE',r:'«Internet se me corta varias veces al día, un rato, y después vuelve solo.»',
+     b:'Suscriptor   : OLT-NORTE-1 xpon 0/5/1:38 (IPoE)\nInterfaz     : lag-1:2010.1138\nRemoto       : EJMP0001D4E7\nIPv4         : 100.64.14.201\nPolítica     : PLAN-200\nEstado       : activa desde hoy 15:52 (0 d 00:04)\nContadores   : bajada 0,2 GB  subida 0,01 GB',
+     a:'RADIUS: sesiones de hoy\n07:31-08:40  Lost-Carrier\n08:43-10:05  Lost-Carrier\n10:08-11:12  Lost-Carrier\n... 9 sesiones, todas Lost-Carrier\n\nOLT-NORTE-1 0/5/1/38\n9 caídas hoy · causa: pérdida de energía\n(la ONT avisa «me quedo sin energía»)\nluz al volver: −18,7 dBm\notras ONT del puerto 0/5/1: sin caídas hoy',
+     ok:'equipo',x:'Cada sesión dura alrededor de una hora y termina por Lost-Carrier: el BNG deja de oír al cliente. La OLT dice por qué: la ONT se queda sin energía y alcanza a avisarlo antes de apagarse. La luz es buena y nadie más del puerto tiene el problema. Es la alimentación de la ONT en la casa: la fuente, el enchufe o una regleta. No es la clave, ni la cuenta, ni el pool.'},
+    {n:'Carmen Díaz',d:'Las Acacias, casa 211 · IPoE',r:'«Pago 500 megas y en mi cuarto el Internet anda lentísimo, sobre todo de noche.»',
+     b:'Suscriptor   : OLT-NORTE-1 xpon 0/5/2:11 (IPoE)\nInterfaz     : lag-1:2010.1319\nRemoto       : EJMP0001F0A9\nIPv4         : 100.64.13.88\nIPv6         : 2001:db8:1200:6e00::/56\nPolítica     : PLAN-500\nEstado       : activa desde 16-11 (12 d)\nCGNAT        : 203.0.113.41  puertos 5120-6143\n               en uso: 212 de 1 024',
+     a:'RADIUS: sin rechazos ni cierres en 12 días\n\nPrueba de velocidad desde la ONT\n(gestión remota, hoy 21:10)\nbajada 482 Mbps  subida 460 Mbps\n\nEquipo de la casa\nWi-Fi 2,4 GHz · señal en el cuarto: débil',
+     ok:'equipo',x:'Del lado del BNG todo está perfecto: sesión de 12 días sin cortes, PLAN-500 aplicado, direcciones completas y CGNAT holgado. La prueba desde la propia ONT da cerca de 480 Mbps. El problema está dentro de la casa: el Wi-Fi llega débil al cuarto. Es un caso para gestión remota del equipo o para mejorar la cobertura, no para el BNG.'}
+  ];
+  const N={clave:'la clave',cuenta:'la cuenta',pool:'el pool',equipo:'el equipo'};
+  let sel=0; const res=C.map(()=>null);
+  function lista(){
+    $('#b11a-lista').innerHTML=C.map((c,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(i===sel)+'"><b>'+c.n+'</b>'+c.d+(res[i]===null?'':res[i]?' <span class="b11a-ok">✓</span>':' <span class="b11a-mal">✗</span>')+'</button>').join('');
+  }
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  function mostrar(){
+    const c=C[sel];lista();
+    $('#b11a-rec').innerHTML='<b>Reclamo:</b> '+c.r;
+    $('#b11a-bng').innerHTML=esc(c.b);$('#b11a-rad').innerHTML=esc(c.a);
+    const hechos=res.filter(r=>r!==null).length, bien=res.filter(r=>r).length;
+    $('#b11a-out').innerHTML=res[sel]===null?'<span>¿Dónde está el problema de '+c.n+'? Elige abajo. Resueltos: '+bien+' de '+C.length+'.</span>':ultimo;
+    if(hechos===C.length&&res[sel]!==null)$('#b11a-out').innerHTML+= '<span class="big">Terminaste: '+bien+' de '+C.length+' sin mandar a nadie a la casa.</span>';
+  }
+  let ultimo='';
+  $('#b11a-lista').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=+b.dataset.i;ultimo=res[sel]===null?'':ultimo;if(res[sel]!==null)ultimo=texto(sel,res[sel]?C[sel].ok:null);mostrar();});
+  function texto(i,eleg){const c=C[i];const ok=eleg===c.ok;
+    return '<span class="'+(ok?'ok':'warn')+'">'+(ok?'Correcto: es '+N[c.ok]+'.':'No: es '+N[c.ok]+'.')+'</span><span>'+c.x+'</span>';}
+  document.querySelectorAll('[id="11-lab-1"] [data-d]').forEach(b=>b.addEventListener('click',()=>{
+    const d=b.dataset.d, c=C[sel];
+    if(res[sel]===null)res[sel]=(d===c.ok);
+    ultimo=texto(sel,d);mostrar();
+  }));
+  mostrar();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const P=288, f=(x,d)=>x.toLocaleString('es',{maximumFractionDigits:d||0});
+  const hh=i=>String(Math.floor(i/12)).padStart(2,'0')+':'+String(i%12*5).padStart(2,'0');
+  function ruido(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return s/2147483647-0.5;};}
+  const E={
+    a:{ini:236,primero:'el uso del pool',x:'A las 19:40 el pool de Los Álamos, un /24, llegó al 100 % y desde ahí cada cliente nuevo o que reinicia el router se queda sin dirección: los rechazos, que en este tablero suman los de RADIUS y los pedidos que el BNG no pudo atender por falta de direcciones, saltan de 2 a más de 30 por minuto, y las sesiones dejan de crecer. El aviso estaba antes: el pool cruzó el 80 % a las 15:00 y el 90 % a las 17:20. Atender cualquiera de las dos alarmas habría dado horas para encadenar un bloque (capítulo 7).'},
+    b:{ini:170,primero:'los rechazos',x:'A las 14:10 los rechazos saltan de unos 3 a unos 60 por minuto, casi todos «usuario desconocido». Coincide con un cambio en los sistemas que alimentan a RADIUS: una lista de clientes quedó incompleta. Los que estaban conectados no lo notan, pero cada cliente que cierra su sesión ya no puede volver, y la curva de sesiones baja despacio toda la tarde. Por eso los rechazos delatan la falla horas antes que las sesiones.'},
+    c:{ini:39,primero:'las sesiones activas',x:'A las 03:15 las sesiones caen de golpe unas 2 300 mientras los rechazos siguen normales: no es RADIUS ni el BNG, es que una OLT entera dejó de enviar clientes (un corte de energía por la tormenta). El tablero no muestra el motivo de cierre; los registros de RADIUS lo confirmarían: todos Lost-Carrier. A las 04:50 vuelve la energía y las sesiones se recuperan en pocos minutos, tras una pequeña tormenta como la del capítulo 10. Lo atiende quien cuida la planta y la energía, no atención.'}
+  };
+  function datos(k){
+    const r=ruido(k==='a'?11:k==='b'?23:37), ses=[],rej=[],pool=[];
+    for(let i=0;i<P;i++){
+      const h=i/12;let s=48000-1500*Math.exp(-Math.pow((h-4)/2.2,2))+r()*120;
+      let j=2.5+r()*3, p=72+6*Math.sin((h-9)/24*2*Math.PI)+r()*0.8;
+      if(k==='a'){p=Math.max(p,80+(i-180)*0.357+r()*0.4);if(i>=236){p=100;j=30+r()*12;s-=(i-236)*6;}}
+      if(k==='b'){if(i>=170){j=58+r()*14;s-=(i-170)*28;p-=(i-170)*0.04;}}
+      if(k==='c'){if(i>=39&&i<58){s-=2300;p-=3.5;}if(i===58)s+=0;}
+      ses.push(s);rej.push(Math.max(0,j));pool.push(Math.min(100,p));
+    }
+    return {ses,rej,pool};
+  }
+  let marca=null;
+  function dibujar(){
+    const k=$('#b11b-esc').value, e=E[k], D=datos(k), c=+$('#b11b-h').value;
+    $('#b11b-hv').textContent=hh(c);
+    const L=58,R=600, X=i=>L+i/(P-1)*(R-L);
+    const paneles=[
+      {t:'Sesiones activas',d:D.ses,lo:44000,hi:50000,cl:'b11b-ses',fmt:v=>f(v),y0:20,h:90},
+      {t:'Rechazos por minuto (RADIUS y BNG)',d:D.rej,lo:0,hi:80,cl:'b11b-rej',fmt:v=>f(v),y0:140,h:80},
+      {t:'Uso del pool más lleno',d:D.pool,lo:50,hi:100,cl:'b11b-pool',fmt:v=>f(v)+' %',y0:250,h:80}
+    ];
+    let h='';
+    paneles.forEach(p=>{
+      const Y=v=>p.y0+p.h-(Math.max(p.lo,Math.min(p.hi,v))-p.lo)/(p.hi-p.lo)*p.h;
+      h+='<text x="'+L+'" y="'+(p.y0-5)+'" class="b11b-tt">'+p.t+'</text>';
+      [p.lo,p.hi].forEach(v=>{h+='<line x1="'+L+'" y1="'+Y(v)+'" x2="'+R+'" y2="'+Y(v)+'" class="b11b-grid"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" class="b11b-tx">'+p.fmt(v)+'</text>';});
+      if(p.cl==='b11b-pool')[80,90].forEach(u=>{h+='<line x1="'+L+'" y1="'+Y(u)+'" x2="'+R+'" y2="'+Y(u)+'" class="b11b-umb"/><text x="'+(R-2)+'" y="'+(Y(u)-4)+'" text-anchor="end" class="b11b-umbt">alarma '+u+' %</text>';});
+      h+='<polyline points="'+p.d.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'" class="'+p.cl+'"/>';
+    });
+    for(let hr=0;hr<=24;hr+=4){const x=L+hr*12/(P-1)*(R-L);h+='<text x="'+Math.min(x,R)+'" y="352" text-anchor="middle" class="b11b-tx">'+String(hr).padStart(2,'0')+':00</text>';}
+    if(marca!==null){h+='<line x1="'+X(marca)+'" y1="14" x2="'+X(marca)+'" y2="334" class="b11b-marca"/>';h+='<line x1="'+X(e.ini)+'" y1="14" x2="'+X(e.ini)+'" y2="334" class="b11b-real"/>';}
+    h+='<line x1="'+X(c)+'" y1="14" x2="'+X(c)+'" y2="334" class="b11b-cur"/>';
+    h+='<text x="'+L+'" y="372" class="b11b-tx">'+(marca!==null?'naranja: tu marca · verde punteada: inicio real · negra: cursor':'línea negra: cursor')+'</text>';
+    $('#b11b-svg').innerHTML=h;
+    let t='<span>A las '+hh(c)+': '+f(D.ses[c])+' sesiones activas · '+f(D.rej[c],1)+' rechazos por minuto · pool al '+f(D.pool[c],1)+' %.</span>';
+    if(marca!==null){const d=Math.abs(marca-e.ini)*5;
+      t+='<span class="'+(d<=20?'ok':'warn')+'">'+(d<=20?'Bien: marcaste las '+hh(marca)+' y la falla empezó a las '+hh(e.ini)+'.':'Marcaste las '+hh(marca)+'; la falla empezó a las '+hh(e.ini)+', '+f(d)+' minutos '+(marca<e.ini?'después':'antes')+'.')+'</span>';
+      t+='<span>Lo delató primero: '+e.primero+'. '+e.x+'</span>';}
+    else t+='<span>Mueve el cursor hasta donde algo cambia y aprieta «Marcar aquí el inicio de la falla».</span>';
+    $('#b11b-out').innerHTML=t;
+  }
+  $('#b11b-h').addEventListener('input',dibujar);
+  $('#b11b-esc').addEventListener('input',()=>{marca=null;dibujar();});
+  $('#b11b-marcar').addEventListener('click',()=>{marca=+$('#b11b-h').value;dibujar();});
+  $('#b11b-otra').addEventListener('click',()=>{marca=null;dibujar();});
+  dibujar();
+})();
+</script>
+</body>
+</html>

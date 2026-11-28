@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escala y redundancia · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="escala-y-alta-disponibilidad">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 11</span><h1>Escala y alta disponibilidad: la noche en que vuelve la luz</h1><p class="lede">Un BNG pasa el día entero tranquilo, con unas pocas sesiones nuevas por segundo, hasta que vuelve la luz en una zona y veinte mil casas tocan la puerta en el mismo minuto. Este capítulo cuenta cómo se dimensiona para ese minuto, qué pasa si RADIUS no contesta y cómo se duplica el BNG para que una falla no deje a oscuras a media ciudad.</p></header>
+<section><div class="prose"><p>Son las once y cuarenta de la noche de un martes. Una falla en una subestación eléctrica deja sin energía a la zona norte de la ciudad: Las Acacias y una docena de barrios más, unas veinte mil casas con fibra de Fibra Ejemplo. La central Norte tiene baterías y generador, y sigue funcionando. Las <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica), las cajas de fibra de las casas, en cambio, se apagan todas a la vez, porque casi nadie tiene una batería en casa.</p><p>En el centro de operaciones, la cuenta de sesiones de <code>BNG-NORTE-1</code>, uno de sus dos <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), los equipos que abren la conexión de cada cliente, cae de cincuenta mil a treinta mil en un par de minutos. El BNG está perfecto: solo se quedó sin clientes al otro lado. El operador de turno sabe que lo difícil no es el apagón, sino lo que viene después.</p><p>A la una y cuarto vuelve la luz. En menos de dos minutos, veinte mil ONT arrancan y piden sesión casi en el mismo segundo; entre ellas, la de Lucía Paredes, en la casa 14. Si la red está bien diseñada, a la una y veinte todos navegan. Si no, medio barrio pasa la madrugada con el router intentando conectarse. Este capítulo cuenta la diferencia.</p></div></section>
+<section><h2>Dimensionar: sesiones totales, sesiones por segundo y tráfico</h2><div class="prose"><p><b>Dimensionar</b> (<i>dimensioning</i>) es decidir qué tamaño necesita un equipo para la carga que va a recibir. En un BNG no hay un solo número que lo diga todo, sino tres, y cada uno se agota por un motivo distinto.</p><p><b>Sesiones totales.</b> Cuántos clientes puede tener conectados a la vez. Cada sesión ocupa memoria en el BNG: su dirección, su plan, sus contadores, su cola de velocidad (capítulo 8) y, si hay <b>CGNAT</b> (<i>Carrier-Grade NAT</i>, traducción de direcciones de nivel de operador), su bloque de puertos (capítulo 9). Los fabricantes publican un máximo por equipo y por tarjeta, y conviene no pasar de un porcentaje de ese máximo. <code>BNG-NORTE-1</code> tiene unos 50 000 suscriptores en un día normal.</p><p><b>Sesiones por segundo.</b> Cuántas sesiones nuevas puede abrir en un segundo. Abrir una sesión es trabajo del <b>plano de control</b> (<i>control plane</i>), la parte del BNG que piensa (capítulo 2): conversar con la ONT por <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet) o por <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos), preguntar a <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios), sacar una dirección del pool y armar las reglas del plan. Es mucho más trabajo que despachar paquetes, y por eso este número es mucho más chico que el primero: un BNG que mantiene decenas de miles de sesiones puede abrir quizás unos cientos por segundo. En un día normal le alcanza de sobra, porque las sesiones nuevas llegan de a poco.</p><p><b>Tráfico.</b> Cuántos <b>gigabits por segundo</b> (<i>Gbps</i>) puede mover el <b>plano de datos</b> (<i>data plane</i>), la parte que despacha los paquetes. Si los 50 000 clientes de <code>BNG-NORTE-1</code> tienen planes de 200 y 500 Mbps, la suma de lo contratado pasa de diez terabits por segundo. Pero nunca navegan todos a tope al mismo tiempo: en la <b>hora pico</b> (<i>busy hour</i>), la hora del día con más tráfico, el promedio por cliente ronda unos pocos megabits por segundo. Con 4 Mbps por cliente, un número de ejemplo, el BNG necesita unos 200 Gbps, que entran por varios puertos de 100 Gbps. La relación entre lo vendido y lo que de verdad se usa se llama <b>sobresuscripción</b> (<i>oversubscription</i>), y es la que hace posible el negocio de la banda ancha.</p></div><figure class="fig fig-comparacion" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:760px" role="img" aria-label="Las tres medidas de BNG-NORTE-1 con números de ejemplo. Sesiones totales: 50 000 en un día normal y 100 000 si toma las del gemelo, con capacidad de 128 000. Sesiones nuevas por segundo: unas 5 en un día normal y unas 500 en una tormenta de sesiones, por encima de la capacidad de 400 por segundo. Tráfico en la hora pico: 200 Gbps en un día normal y 400 Gbps con el doble de clientes, con capacidad de 600 Gbps.">
+  <text x="20" y="30" class="t t-b">BNG-NORTE-1: carga frente a capacidad (números de ejemplo)</text>
+  <g class="t t-s">
+    <rect x="560" y="44" width="18" height="12" rx="2" class="c-red"/><text x="584" y="54">día normal</text>
+    <line x1="670" y1="50" x2="700" y2="50" class="ln s-red" style="stroke-width:2.4;stroke-dasharray:5 4"/><text x="706" y="54">con los clientes del gemelo</text>
+  </g>
+
+  
+  <text x="20" y="104" class="t t-b">Sesiones totales</text>
+  <text x="20" y="122" class="t t-s t-m">clientes conectados a la vez</text>
+  <rect x="260" y="90" width="520" height="34" rx="4" class="caja"/>
+  <rect x="260" y="90" width="203" height="34" rx="4" class="c-red"/>
+  <text x="270" y="112" class="t t-s t-b">50 000</text>
+  <line x1="666" y1="80" x2="666" y2="134" class="ln s-red" style="stroke-width:2.4;stroke-dasharray:5 4"/>
+  <text x="660" y="150" text-anchor="end" class="t t-s k-red">100 000</text>
+  <text x="786" y="112" class="t t-s t-m">capacidad 128 000</text>
+
+  
+  <text x="20" y="224" class="t t-b">Sesiones nuevas</text>
+  <text x="20" y="242" class="t t-b">por segundo</text>
+  <text x="20" y="260" class="t t-s t-m">trabajo del plano de control</text>
+  <rect x="260" y="210" width="520" height="34" rx="4" class="caja"/>
+  <rect x="260" y="210" width="6" height="34" rx="2" class="c-red"/>
+  <text x="274" y="232" class="t t-s t-b">unas 5 por segundo en un día normal</text>
+  <rect x="260" y="256" width="650" height="16" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+  <line x1="780" y1="200" x2="780" y2="282" class="ln s-warm" style="stroke-width:2.4"/>
+  <text x="270" y="292" class="t t-s k-warm t-b">tormenta de sesiones: unas 500 por segundo, más de lo que cabe</text>
+  <text x="786" y="232" class="t t-s t-m">capacidad 400/s</text>
+
+  
+  <text x="20" y="364" class="t t-b">Tráfico en la</text>
+  <text x="20" y="382" class="t t-b">hora pico</text>
+  <text x="20" y="400" class="t t-s t-m">4 Mbps promedio por cliente</text>
+  <rect x="260" y="350" width="520" height="34" rx="4" class="caja"/>
+  <rect x="260" y="350" width="173" height="34" rx="4" class="c-red"/>
+  <text x="270" y="372" class="t t-s t-b">200 Gbps</text>
+  <line x1="607" y1="340" x2="607" y2="394" class="ln s-red" style="stroke-width:2.4;stroke-dasharray:5 4"/>
+  <text x="601" y="410" text-anchor="end" class="t t-s k-red">400 Gbps</text>
+  <text x="786" y="372" class="t t-s t-m">capacidad 600 Gbps</text>
+
+  <text x="480" y="454" text-anchor="middle" class="t t-s t-m">Cada barra va de cero (izquierda) a la capacidad del equipo (borde derecho del recuadro). Solo la tormenta se sale del recuadro.</text>
+</svg></div><figcaption><b>Las tres medidas de un BNG.</b> Una barra por medida para <code>BNG-NORTE-1</code>: la parte llena es la carga de un día normal, la línea punteada la carga con los clientes de su gemelo y el borde derecho la capacidad (números de ejemplo). Las sesiones totales y el tráfico van holgados aun con el doble de clientes; las sesiones por segundo casi no se usan en un día normal, pero en una tormenta la demanda se sale de la barra.</figcaption></figure><div class="prose"><p>Las tres medidas se dimensionan con una regla que cambia todo: <b><code>BNG-NORTE-1</code> no se compra para sus 50 000 clientes, sino para 100 000</b>, porque tiene que poder tomar los de <code>BNG-NORTE-2</code> si este cae. Lo mismo vale al revés. En un día normal, cada uno trabaja a la mitad de lo que puede o menos: ese es el límite que le permite tomar los clientes del otro. No es desperdicio: es el precio de que una falla no deje a nadie afuera, y lo retoman las secciones del final.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mide la puerta de tu operador en la hora pico</h3></div><p>Vas a medir varias veces la demora y la pérdida en los primeros saltos hacia Internet, uno de los cuales suele ser el BNG de tu operador. Solo envía paquetes de prueba, como <code>ping</code>. En macOS instala antes <code>mtr</code> con <code>brew install mtr</code>; en Linux, con el gestor de paquetes de tu distribución (por ejemplo <code>sudo apt install mtr-tiny</code>).</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>pathping -n -h 4 -q 30 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mtr -n -r -c 30 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre el comando una vez a media mañana y anota, para el segundo y el tercer salto, la demora promedio y el porcentaje de pérdida. En Windows tarda menos de un minuto.</span></li><li><span>Córrelo otra vez entre las nueve y las diez de la noche, la hora pico típica de los hogares.</span></li><li><span>Compara las dos mediciones salto por salto.</span></li></ol><p><b>Qué observar:</b> si la demora del segundo o tercer salto sube mucho de noche y el destino final también empeora, la red de tu operador está cerca de su capacidad en la hora pico, en el BNG o en la agregación. Si un salto intermedio muestra pérdida pero los siguientes no, no es un problema: muchos equipos contestan las pruebas con baja prioridad. Los resultados cambian según el operador, el barrio y la hora.</p></div></section>
+<section><h2>La tormenta de sesiones cuando vuelve la luz</h2><div class="prose"><p>Cuando vuelve la luz en la zona norte, las veinte mil ONT arrancan casi juntas. Cada una tarda alrededor de un minuto en encender, sincronizarse con la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio, y quedar en línea; las diferencias entre modelos las reparten en una ventana de unos cuarenta segundos. Y al quedar en línea, todas hacen lo mismo: piden sesión. A ese aluvión se le dice <b>tormenta de sesiones</b> (<i>session storm</i>, también <i>login storm</i> o avalancha).</p><p>Veinte mil pedidos en cuarenta segundos son unos quinientos por segundo. Si el BNG puede abrir cuatrocientos por segundo, no alcanza, pero eso solo debería significar que algunas casas esperan un poco más. El problema es otro, y es más traicionero.</p><h3>Por qué una tormenta puede no terminar nunca</h3><p>El equipo de la casa no espera para siempre. Si manda un pedido y no recibe respuesta en unos segundos, lo repite. Las reglas de DHCP, en la <a href="https://www.rfc-editor.org/rfc/rfc2131" target="_blank" rel="noopener">RFC 2131</a>, dicen cómo: el primer reintento a los 4 segundos, el siguiente a los 8, luego a los 16, a los 32 y a los 64, con un poco de azar para que no todos repitan al mismo tiempo. Con PPPoE pasa algo parecido con el primer mensaje, el <b>PADI</b> (<i>PPPoE Active Discovery Initiation</i>, el aviso con que el router busca un BNG, capítulo 3).</p><p>Ahora mira lo que pasa dentro del BNG desbordado. Los pedidos que no puede atender en el momento hacen fila en su plano de control. La fila crece, y cuando un pedido llega a su turno ya pasaron más de cuatro segundos: la ONT que lo mandó ya se cansó y mandó otro. El BNG gasta su trabajo en abrir una sesión que nadie va a usar, mientras el segundo pedido espera más atrás en la misma fila. Cuanto más trabaja el BNG, más trabajo inútil hace. Es un <b>colapso por congestión</b> (<i>congestion collapse</i>): el equipo trabaja al cien por ciento y casi nadie entra.</p><p>La salida parece contraria al sentido común: <b>dejar entrar a menos para que entren todos</b>. Se llama <b>límite de tasa</b> (<i>rate limiting</i>) y forma parte de la <b>protección del plano de control</b> (<i>control plane protection</i>). El BNG acepta en su plano de control solo los pedidos que puede atender a tiempo, por ejemplo trescientos sesenta por segundo, y descarta el resto en la entrada, antes de gastar trabajo en ellos. Muchos equipos lo aplican además por <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual), la etiqueta que separa el tráfico de cada zona, o por puerto, para que un solo barrio no se quede con toda la capacidad. La ONT cuyo pedido se descartó no recibe respuesta, reintenta a los pocos segundos y, en algún reintento, entra.</p></div><figure class="fig fig-flujo" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:780px" role="img" aria-label="Flujo de la tormenta de sesiones en dos columnas. Sin límite: llegan 500 pedidos por segundo, hacen fila, el BNG atiende un pedido que ya tiene 6 segundos y pregunta a RADIUS, la respuesta llega a una ONT que ya reintentó y la descarta, y el reintento se suma a la fila en un círculo vicioso. Con límite: llegan 500 por segundo, el BNG acepta 360 y descarta el resto en la entrada, cada pedido aceptado se responde en menos de un segundo y las ONT descartadas reintentan y entran en la vuelta siguiente.">
+  <defs>
+    <marker id="b102-enl" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b102-apl" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b102-w" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker>
+  </defs>
+  <text x="235" y="22" text-anchor="middle" class="t t-b k-warm">SIN LÍMITE DE TASA</text>
+  <text x="725" y="22" text-anchor="middle" class="t t-b k-enl">CON LÍMITE DE TASA</text>
+  <line x1="480" y1="10" x2="480" y2="520" class="ln" style="stroke-dasharray:2 6"/>
+
+  
+  <g>
+    <rect x="20" y="36" width="110" height="46" rx="8" class="caja"/><text x="75" y="56" text-anchor="middle" class="t t-s t-b">ONT de la zona</text><text x="75" y="72" text-anchor="middle" class="t t-s t-m">20 000</text>
+    <rect x="180" y="36" width="110" height="46" rx="8" class="c-red"/><text x="235" y="56" text-anchor="middle" class="t t-s t-b">BNG</text><text x="235" y="72" text-anchor="middle" class="t t-s">plano de control</text>
+    <rect x="340" y="36" width="110" height="46" rx="8" class="c-apl"/><text x="395" y="64" text-anchor="middle" class="t t-s t-b">RADIUS</text>
+    <line x1="75" y1="82" x2="75" y2="500" class="vida"/><line x1="235" y1="82" x2="235" y2="500" class="vida"/><line x1="395" y1="82" x2="395" y2="500" class="vida"/>
+  </g>
+  <line x1="75" y1="122" x2="233" y2="122" class="ln s-enl" style="stroke-width:4" marker-end="url(#b102-enl)"/>
+  <text x="82" y="112" class="t t-s">① 500 pedidos/s</text>
+  
+  <g>
+    <rect x="243" y="140" width="14" height="14" rx="2" class="c-red"/><rect x="243" y="157" width="14" height="14" rx="2" class="c-red"/><rect x="243" y="174" width="14" height="14" rx="2" class="c-red"/><rect x="243" y="191" width="14" height="14" rx="2" class="c-red"/>
+    <text x="264" y="160" class="t t-s">② hacen fila:</text><text x="264" y="176" class="t t-s">más de los que</text><text x="264" y="192" class="t t-s">atiende por segundo</text>
+  </g>
+  <line x1="235" y1="250" x2="393" y2="250" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b102-apl)"/>
+  <text x="242" y="240" class="t t-s">③ atiende uno de hace 6 s</text>
+  <line x1="395" y1="290" x2="237" y2="290" class="ln s-apl" style="stroke-width:2" marker-end="url(#b102-apl)"/>
+  <text x="250" y="282" class="t t-s t-m">Access-Accept</text>
+  <line x1="235" y1="330" x2="77" y2="330" class="ln s-enl ln-d" style="stroke-width:2" marker-end="url(#b102-enl)"/>
+  <text x="84" y="322" class="t t-s">④ respuesta tardía:</text>
+  <text x="84" y="346" class="t t-s k-warm t-b">la ONT ya reintentó, la descarta</text>
+  <line x1="75" y1="396" x2="233" y2="396" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b102-enl)"/>
+  <text x="82" y="388" class="t t-s">⑤ reintento a los 4, 8, 16 s…</text>
+  <text x="242" y="424" class="t t-s k-warm t-b">↻ vuelve a la fila:</text>
+  <text x="242" y="440" class="t t-s k-warm t-b">círculo vicioso</text>
+
+  
+  <g>
+    <rect x="510" y="36" width="110" height="46" rx="8" class="caja"/><text x="565" y="56" text-anchor="middle" class="t t-s t-b">ONT de la zona</text><text x="565" y="72" text-anchor="middle" class="t t-s t-m">20 000</text>
+    <rect x="670" y="36" width="110" height="46" rx="8" class="c-red"/><text x="725" y="56" text-anchor="middle" class="t t-s t-b">BNG</text><text x="725" y="72" text-anchor="middle" class="t t-s">plano de control</text>
+    <rect x="830" y="36" width="110" height="46" rx="8" class="c-apl"/><text x="885" y="64" text-anchor="middle" class="t t-s t-b">RADIUS</text>
+    <line x1="565" y1="82" x2="565" y2="500" class="vida"/><line x1="725" y1="82" x2="725" y2="500" class="vida"/><line x1="885" y1="82" x2="885" y2="500" class="vida"/>
+  </g>
+  <line x1="565" y1="122" x2="713" y2="122" class="ln s-enl" style="stroke-width:4" marker-end="url(#b102-enl)"/>
+  <text x="572" y="112" class="t t-s">① 500 pedidos/s</text>
+  <rect x="713" y="112" width="24" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+  <text x="742" y="156" class="t t-s">② acepta 360/s,</text>
+  <text x="742" y="172" class="t t-s">descarta 140/s en la</text>
+  <text x="742" y="188" class="t t-s">entrada, sin gastar</text>
+  <line x1="725" y1="230" x2="883" y2="230" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b102-apl)"/>
+  <text x="732" y="222" class="t t-s">③ pedido reciente</text>
+  <line x1="885" y1="262" x2="727" y2="262" class="ln s-apl" style="stroke-width:2" marker-end="url(#b102-apl)"/>
+  <text x="740" y="254" class="t t-s t-m">Access-Accept</text>
+  <line x1="725" y1="300" x2="567" y2="300" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b102-enl)"/>
+  <text x="584" y="290" class="t t-s k-enl t-b">sesión abierta en &lt; 1 s</text>
+  <line x1="565" y1="370" x2="713" y2="370" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b102-enl)"/>
+  <text x="572" y="362" class="t t-s">④ reintentan</text>
+  <line x1="725" y1="410" x2="567" y2="410" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b102-enl)"/>
+  <text x="584" y="400" class="t t-s k-enl t-b">y entran en la vuelta siguiente</text>
+  <text x="574" y="456" class="t t-s t-m">Cada respuesta llega a tiempo:</text>
+  <text x="574" y="472" class="t t-s t-m">no hay trabajo perdido.</text>
+
+  <text x="480" y="544" text-anchor="middle" class="t t-s t-m">Verde: la conversación con la casa (PPPoE o DHCP). Rosado: la consulta a RADIUS. Naranja: el trabajo que se pierde.</text>
+</svg></div><figcaption><b>La tormenta, sin límite y con límite.</b> Tres participantes: las ONT de la zona, el plano de control del BNG y RADIUS; el tiempo corre hacia abajo. A la izquierda, sin límite: los pedidos hacen fila, el BNG atiende uno que ya tiene seis segundos, la respuesta llega a una ONT que ya reintentó y la descarta, y el reintento vuelve a la fila (la flecha curva). A la derecha, con límite: el BNG acepta trescientos sesenta por segundo y descarta el resto en la entrada; cada pedido aceptado se responde a tiempo y los descartados entran en la vuelta siguiente. Verde: la conversación con la casa; rosado: la consulta a RADIUS.</figcaption></figure><div class="prose"><p>El número de clientes, la capacidad del BNG y la de RADIUS deciden si la tormenta dura un minuto o media hora. Pruébalo con los números de la zona norte.</p></div><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Vuelve la luz</h3></div><p class="hint">Restablece la energía de una zona con 20 000 clientes y mira, segundo a segundo, cuántos pedidos llegan, cuántas sesiones se abren y cuántos clientes ya navegan. Compara sin límite de tasa y con límite. Después mueve la capacidad del BNG y la de RADIUS, y busca el punto en que la tormenta deja de colapsar aunque no haya límite.</p><style>
+[id="10-lab-1"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="10-lab-1"] svg .b10a-eje{stroke:var(--line);stroke-width:1}
+[id="10-lab-1"] svg .b10a-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+[id="10-lab-1"] svg .b10a-tx{fill:var(--muted);font-size:12px}
+[id="10-lab-1"] svg .b10a-tv{fill:var(--ink);font-size:12px;font-weight:700}
+[id="10-lab-1"] svg .b10a-int{fill:none;stroke:var(--muted);stroke-width:1.4}
+[id="10-lab-1"] svg .b10a-ok{fill:none;stroke:var(--good);stroke-width:1.8}
+[id="10-lab-1"] svg .b10a-cum{fill:none;stroke:var(--accent);stroke-width:3.2}
+[id="10-lab-1"] svg .b10a-otro{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 5;opacity:.55}
+[id="10-lab-1"] svg .b10a-cap{stroke:var(--warm);stroke-width:1.6;stroke-dasharray:6 4}
+[id="10-lab-1"] svg .b10a-capt{fill:var(--warm);font-size:11px;font-weight:600}
+[id="10-lab-1"] .b10a-ley{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 .84rem var(--f-display);color:var(--muted)}
+[id="10-lab-1"] .b10a-ley i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+</style>
+<div class="ctls">
+  <label class="ctl">Clientes de la zona <output id="b10a-nv">20 000</output><input type="range" id="b10a-n" min="5000" max="50000" step="5000" value="20000" aria-label="Clientes de la zona que vuelven a la vez"></label>
+  <label class="ctl">El BNG abre por segundo <output id="b10a-bv">400</output><input type="range" id="b10a-b" min="100" max="1000" step="50" value="400" aria-label="Sesiones por segundo que puede abrir el BNG"></label>
+  <label class="ctl">RADIUS responde por segundo <output id="b10a-rv">1 000</output><input type="range" id="b10a-r" min="100" max="2000" step="100" value="1000" aria-label="Autenticaciones por segundo que puede responder RADIUS"></label>
+</div>
+<div class="btns" role="group" aria-label="Límite de tasa del plano de control">
+  <button type="button" id="b10a-sin" aria-pressed="true">Sin límite de tasa</button>
+  <button type="button" id="b10a-con" aria-pressed="false">Con límite de tasa</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b10a-svg" viewBox="0 0 640 300" role="img" aria-label="Gráfico de los primeros diez minutos después de que vuelve la luz: pedidos por segundo, sesiones abiertas por segundo y porcentaje de clientes que ya navegan"></svg></div>
+<div class="b10a-ley"><span><i style="border-color:var(--muted)"></i>pedidos que llegan por segundo</span><span><i style="border-color:var(--good)"></i>sesiones abiertas por segundo</span><span><i style="border-color:var(--accent)"></i>% de clientes que navegan</span><span><i style="border-color:var(--accent);border-top-style:dashed;opacity:.6"></i>% con el otro modo</span></div>
+<div class="readout texto" id="b10a-out" aria-live="polite"></div>
+<p class="hint">Modelo simplificado con números de ejemplo: las ONT terminan de arrancar entre los 45 y los 105 segundos, la mayoría en los cuarenta del medio; cada una reintenta a los 4, 8, 16, 32 y 64 segundos, con un segundo de azar, como pide la RFC 2131; un pedido que espera más de 4 segundos ya no le sirve a la ONT. La curva gris cuenta los primeros pedidos y también los reintentos: por eso sus picos pasan con creces los 500 por segundo del texto. Con límite, el BNG acepta el 90 % de lo que puede atender.</p></div><div class="prose"><p>Otras dos defensas se suman al límite: más capacidad de control, que en un BNG separado en control y datos (capítulo 2) crece en servidores comunes, y <b>escalonar el regreso</b>, con ONT que esperan un tiempo al azar antes de pedir sesión para aplanar la ola. Ninguna reemplaza al límite.</p></div></section>
+<section><h2>Si RADIUS no responde: nadie entra, o entran con una regla de respaldo</h2><div class="prose"><p>El BNG no decide solo a quién deja entrar: le pregunta a RADIUS (capítulo 5). Si RADIUS no contesta, ninguna sesión nueva puede abrirse. Las que ya estaban abiertas siguen navegando, porque el BNG ya tiene sus reglas; el daño aparece cuando alguien necesita entrar, y la noche del apagón son veinte mil a la vez.</p><p>Por eso Fibra Ejemplo tiene dos servidores en la central, <code>radius-1</code> y <code>radius-2</code>, con la misma base de clientes, y los dos están configurados en cada BNG. El BNG sigue unas reglas simples que conviene conocer, porque explican las demoras que ve un cliente:</p><ol class="steps"><li><span>Manda el pedido a <code>radius-1</code> y espera la respuesta unos segundos, por ejemplo tres.</span></li><li><span>Si no llega, repite el mismo pedido al mismo servidor, una o dos veces.</span></li><li><span>Si sigue sin respuesta, lo marca como <b>caído</b> (<i>dead</i>) por un tiempo, por ejemplo un minuto, y manda el pedido a <code>radius-2</code>.</span></li><li><span>Mientras <code>radius-1</code> está marcado como caído, todos los pedidos nuevos van directo a <code>radius-2</code>, sin esperar.</span></li><li><span>Pasado ese tiempo, prueba de nuevo con <code>radius-1</code>.</span></li></ol><p>Con tres segundos de espera y una repetición, el primer cliente que llegó justo cuando <code>radius-1</code> falló espera unos seis segundos; los que vienen después ya no esperan. En la tormenta hay una trampa: si <code>radius-1</code> no estaba caído sino lento por la carga, el BNG le pasa toda la carga a <code>radius-2</code>, que también se pone lento. Por eso RADIUS se dimensiona para la tormenta igual que el BNG, y el límite de tasa del BNG también lo protege.</p></div><figure class="fig fig-flujo" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:780px" role="img" aria-label="Flujo cuando RADIUS no contesta. La ONT pide sesión al BNG. El BNG manda un Access-Request a radius-1, espera 3 segundos sin respuesta, lo repite y espera otros 3 segundos. Lo marca como caído por un minuto y manda el pedido a radius-2, que responde Access-Accept con PLAN-500. El BNG abre la sesión. Si radius-2 tampoco contestara, el BNG rechaza o deja entrar con un perfil de respaldo, según lo configurado.">
+  <defs>
+    <marker id="b103-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b103-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b103-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="fl-muted"/></marker>
+  </defs>
+  <rect x="20" y="14" width="140" height="50" rx="10" class="caja"/><text x="90" y="36" text-anchor="middle" class="t t-b">ONT</text><text x="90" y="54" text-anchor="middle" class="t t-s t-m">casa 14</text>
+  <rect x="220" y="14" width="140" height="50" rx="10" class="c-red"/><text x="290" y="36" text-anchor="middle" class="t t-b">BNG</text><text x="290" y="54" text-anchor="middle" class="t t-s">BNG-NORTE-1</text>
+  <rect x="430" y="14" width="140" height="50" rx="10" class="c-apl"/><text x="500" y="44" text-anchor="middle" class="t t-b t-mono">radius-1</text>
+  <rect x="630" y="14" width="140" height="50" rx="10" class="c-apl"/><text x="700" y="44" text-anchor="middle" class="t t-b t-mono">radius-2</text>
+  <line x1="90" y1="64" x2="90" y2="500" class="vida"/><line x1="290" y1="64" x2="290" y2="500" class="vida"/><line x1="500" y1="64" x2="500" y2="330" class="vida"/><line x1="700" y1="64" x2="700" y2="500" class="vida"/>
+  <text x="500" y="350" text-anchor="middle" class="t t-s k-warm t-b">✕ marcado caído</text>
+  <text x="500" y="366" text-anchor="middle" class="t t-s t-m">por un minuto</text>
+
+  <line x1="90" y1="104" x2="288" y2="104" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b103-enl)"/>
+  <text x="100" y="96" class="t t-s">① pido sesión</text>
+
+  <line x1="290" y1="140" x2="490" y2="140" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b103-apl)"/>
+  <text x="300" y="132" class="t t-s">② <tspan class="t-mono t-b">Access-Request</tspan></text>
+  <text x="510" y="146" class="t t-s k-warm">sin respuesta</text>
+  <path d="M296 150 v40" class="ln" style="stroke-width:2"/><text x="304" y="176" class="t t-s t-m">espera 3 s</text>
+  <line x1="290" y1="200" x2="490" y2="200" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b103-apl)"/>
+  <text x="300" y="192" class="t t-s">repite el mismo pedido</text>
+  <text x="510" y="206" class="t t-s k-warm">sin respuesta</text>
+  <path d="M296 210 v40" class="ln" style="stroke-width:2"/><text x="304" y="236" class="t t-s t-m">espera 3 s</text>
+
+  <line x1="290" y1="280" x2="698" y2="280" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b103-apl)"/>
+  <text x="300" y="272" class="t t-s">③ <tspan class="t-mono t-b">Access-Request</tspan> al segundo servidor</text>
+  <line x1="700" y1="316" x2="292" y2="316" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b103-apl)"/>
+  <text x="560" y="308" class="t t-s">④ <tspan class="t-mono t-b">Access-Accept</tspan> · PLAN-500</text>
+
+  <line x1="290" y1="396" x2="92" y2="396" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b103-enl)"/>
+  <text x="100" y="388" class="t t-s">⑤ sesión abierta, unos 7 s después</text>
+
+  <rect x="200" y="430" width="560" height="56" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+  <text x="214" y="452" class="t t-s t-m t-b">Si radius-2 tampoco contesta:</text>
+  <text x="214" y="472" class="t t-s t-m">rechazar a todos, o dejar entrar con un perfil de respaldo (decisión de negocio)</text>
+
+  <g class="t t-xs t-b">
+    <path d="M820 90v20" class="ln s-enl" style="stroke-width:3"/><text x="832" y="104" class="k-enl">PEDIDO</text>
+    <path d="M820 130v130" class="ln s-apl" style="stroke-width:3"/><text x="832" y="186" class="k-apl">ESPERA</text><text x="832" y="200" class="t-m">3 s × 2 intentos</text><text x="832" y="214" class="t-m">= unos 6 s</text>
+    <path d="M820 270v56" class="ln s-apl" style="stroke-width:3"/><text x="832" y="294" class="k-apl">SEGUNDO</text><text x="832" y="308" class="t-m">milisegundos</text>
+    <path d="M820 384v20" class="ln s-enl" style="stroke-width:3"/><text x="832" y="398" class="k-enl">ENTRA</text>
+  </g>
+  <text x="480" y="540" text-anchor="middle" class="t t-s t-m">Los clientes que llegan después no esperan: mientras radius-1 esté marcado caído, el BNG va directo a radius-2.</text>
+</svg></div><figcaption><b>Cuando RADIUS no contesta.</b> Cuatro participantes: la ONT, el BNG, <code>radius-1</code> y <code>radius-2</code>; el tiempo corre hacia abajo. ① La ONT pide sesión. ② El BNG pregunta a <code>radius-1</code> y no hay respuesta: tres segundos de espera, una repetición, otros tres. ③ Lo marca como caído y pregunta a <code>radius-2</code>. ④ <code>radius-2</code> responde con el plan. ⑤ El BNG abre la sesión. Abajo, el caso extremo: si <code>radius-2</code> tampoco contesta, el BNG rechaza o deja entrar con un perfil de respaldo. A la derecha, el tiempo de cada fase.</figcaption></figure><div class="prose"><h3>Cuando no contesta ninguno</h3><p>Si los dos servidores caen a la vez, por un error en una actualización o porque se cayó la base de datos que comparten, el BNG tiene que hacer algo con los clientes que piden entrar. Hay dos opciones, y elegir entre ellas no es una decisión técnica sino de negocio:</p><ul><li><b>Nadie entra.</b> Es lo más seguro desde el punto de vista del cobro: ningún cliente suspendido navega gratis. El costo es que cualquier cliente que reinicie su router se queda sin servicio hasta que RADIUS vuelva, y si eso coincide con un apagón, la zona entera.</li><li><b>Entran con una regla de respaldo.</b> El BNG deja entrar a cualquier línea conocida con un perfil básico configurado en el propio equipo, por ejemplo <code>PLAN-200</code>, y lo anota. Cuando RADIUS vuelve, las sesiones se corrigen con los cambios en caliente del capítulo 6. El costo es que, durante la falla, un cliente suspendido o uno de 500 Mbps navegan como uno de 200.</li></ul><p>Con <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet), la sesión sin usuario ni clave de Las Acacias, algunos BNG suman una tercera vía: reutilizar por un tiempo la última respuesta de RADIUS para cada línea, así que Lucía volvería a entrar con <code>PLAN-500</code>.</p><p>Un detalle que importa a finanzas: los avisos de <b>contabilidad</b> (<i>accounting</i>), los registros de inicio, avance y fin de cada sesión, tampoco llegan si RADIUS está caído. Un BNG bien configurado los guarda y los reenvía cuando el servidor vuelve. El protocolo RADIUS a fondo, sus tiempos y sus reintentos están en el curso de <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>.</p></div></section>
+<section><h2>Dos BNG en espejo: sesiones sincronizadas y paso al de respaldo</h2><div class="prose"><p>¿Y si el que falla es el BNG? Una tarjeta que se quema, una actualización que sale mal, un error de software: en un instante, 50 000 clientes pierden su puerta. La OLT tiene el mismo problema a menor escala, y el curso de <a href="https://aaramirez.github.io/olt/temario.html" target="_blank" rel="noopener">OLT</a> muestra cómo se duplican sus piezas por dentro. El BNG lleva la idea un paso más allá: no basta con duplicar las piezas, hay que duplicar el equipo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en dos cajeros de un banco, uno al lado del otro. Si el primero se enferma a media mañana, la fila se pasa al segundo. Lo que cambia la experiencia del cliente es si el segundo cajero sabe lo que estaba haciendo el primero. Si no lo sabe, cada cliente de la fila vuelve a empezar desde cero. Si los dos cajeros comparten una libreta donde el primero anotó todo, el segundo sigue justo donde quedó y el cliente apenas nota el cambio.</p></div><div class="prose"><p>Los dos BNG de la central Norte son esos dos cajeros. Cada grupo de clientes tiene uno <b>activo</b> (<i>active</i>), que atiende sus sesiones, y otro <b>en espera</b> (<i>standby</i>), listo para tomarlas. La diferencia está en la libreta compartida.</p><p><b>Sin espejo</b>, el BNG de respaldo no sabe nada de las sesiones del otro. Cuando el activo cae, todos sus clientes tienen que abrir sesión de nuevo, y la manera en que se enteran depende del tipo de sesión:</p><ul><li>Con <b>PPPoE</b>, los dos extremos se mandan <b>ecos</b> del <b>LCP</b> (<i>Link Control Protocol</i>, protocolo de control del enlace), un «¿sigues ahí?» que el capítulo 3 presentó: el BNG, cada 30 segundos, y el router de la casa, por lo general con un ritmo parecido. Tres ecos perdidos seguidos cierran la sesión. Cuando el BNG cae, el router se queda sin respuestas y, entre 60 y 90 segundos después de la falla, 50 000 routers piden sesión al BNG que queda: la tormenta de la sección anterior, ahora sin apagón.</li><li>Con IPoE es peor. El router de la casa no tiene eco: solo vuelve a hablar con DHCP cuando le toca <b>renovar</b> su dirección, normalmente a la mitad del tiempo de su <b>concesión</b> (<i>lease</i>), el plazo por el que se le prestó la dirección (capítulo 4). El BNG de respaldo no lo conoce y descarta sus paquetes, y el cliente puede quedar sin navegar durante minutos u horas hasta que le toque renovar o alguien reinicie el router. Algunos BNG acortan la espera porque abren la sesión IPoE con el primer paquete que llega de la casa, sin esperar al DHCP (capítulo 6).</li></ul><p><b>Con espejo</b>, los dos BNG mantienen una conexión entre ellos por la que el activo le copia al de espera cada sesión que abre: quién es el cliente, su <b>S-VLAN</b> (<i>Service VLAN</i>, VLAN de servicio, la de su zona) y su C-VLAN (la de su casa), su dirección, su plan, sus contadores. A esto se le dice <b>redundancia con estado</b> (<i>stateful redundancy</i>). Cuando el activo cae, el de espera ya tiene todas las sesiones armadas. Solo falta que el tráfico cambie de camino.</p><p>Para eso, los dos BNG y los equipos de alrededor se vigilan con <b>BFD</b> (<i>Bidirectional Forwarding Detection</i>, detección bidireccional de fallas de reenvío, <a href="https://www.rfc-editor.org/rfc/rfc5880" target="_blank" rel="noopener">RFC 5880</a>), un protocolo que manda saludos muy cortos varias veces por segundo. Con tres saludos perdidos de cincuenta milisegundos cada uno, la falla se detecta en ciento cincuenta milésimas de segundo. El de espera se declara activo, avisa a la agregación que ahora él atiende esas VLAN y anuncia hacia el core que las direcciones de esos clientes se alcanzan por él. Del lado de la casa, la dirección de la puerta de enlace que usan los clientes es la misma en los dos BNG, como en <b>VRRP</b> (<i>Virtual Router Redundancy Protocol</i>, protocolo de redundancia de router virtual, <a href="https://www.rfc-editor.org/rfc/rfc5798" target="_blank" rel="noopener">RFC 5798</a>), así que el router de la casa no tiene que cambiar nada.</p></div><figure class="fig fig-flujo" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:780px" role="img" aria-label="Flujo del paso al BNG de respaldo con espejo. Lucía abre su sesión en BNG-NORTE-1, que la copia a BNG-NORTE-2 con su S-VLAN 2010, C-VLAN 1301, dirección 100.64.12.37 y PLAN-500. Luego BNG-NORTE-1 deja de responder los saludos BFD; a los 150 milisegundos BNG-NORTE-2 se declara activo, avisa a la agregación y al core que ahora atiende la S-VLAN 2010, y el tráfico de Lucía sigue por BNG-NORTE-2 con la misma dirección y el mismo plan.">
+  <defs>
+    <marker id="b104-enl" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b104-red" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b104-w" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker>
+  </defs>
+  <rect x="20" y="14" width="140" height="50" rx="10" class="caja"/><text x="90" y="36" text-anchor="middle" class="t t-b">Casa 14</text><text x="90" y="54" text-anchor="middle" class="t t-s t-m">Lucía, IPoE</text>
+  <rect x="210" y="14" width="140" height="50" rx="10" class="c-enl"/><text x="280" y="36" text-anchor="middle" class="t t-b">Agregación</text><text x="280" y="54" text-anchor="middle" class="t t-s">switches</text>
+  <rect x="420" y="14" width="160" height="50" rx="10" class="c-red"/><text x="500" y="36" text-anchor="middle" class="t t-b t-mono">BNG-NORTE-1</text><text x="500" y="54" text-anchor="middle" class="t t-s">activo para 2010</text>
+  <rect x="630" y="14" width="160" height="50" rx="10" class="caja"/><text x="710" y="36" text-anchor="middle" class="t t-b t-mono">BNG-NORTE-2</text><text x="710" y="54" text-anchor="middle" class="t t-s t-m">en espera para 2010</text>
+  <line x1="90" y1="64" x2="90" y2="500" class="vida"/><line x1="280" y1="64" x2="280" y2="500" class="vida"/><line x1="500" y1="64" x2="500" y2="226" class="vida"/><line x1="710" y1="64" x2="710" y2="500" class="vida"/>
+
+  <line x1="90" y1="100" x2="498" y2="100" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b104-enl)"/>
+  <text x="100" y="92" class="t t-s">① Lucía abre su sesión (DHCP con opción 82)</text>
+  <line x1="500" y1="140" x2="708" y2="140" class="ln s-red ln-d" style="stroke-width:2.4" marker-end="url(#b104-red)"/>
+  <text x="510" y="132" class="t t-s">② copia la sesión</text>
+  <text x="510" y="160" class="t t-s t-mono t-m">2010/1301 · 100.64.12.37</text>
+  <text x="510" y="176" class="t t-s t-mono t-m">PLAN-500 · contadores</text>
+
+  <text x="500" y="246" text-anchor="middle" class="t t-b k-warm">✕ falla</text>
+  <line x1="700" y1="270" x2="512" y2="270" class="ln" style="stroke-width:1.6;stroke-dasharray:2 3"/>
+  <text x="520" y="290" class="t t-s">③ no responde los saludos BFD</text>
+  <text x="520" y="306" class="t t-s t-m">3 perdidos × 50 ms</text>
+  <rect x="694" y="320" width="32" height="34" rx="4" class="c-red"/>
+  <text x="604" y="342" text-anchor="end" class="t t-s">④ «ahora soy el activo»</text>
+  <line x1="710" y1="390" x2="282" y2="390" class="ln s-red" style="stroke-width:2.4" marker-end="url(#b104-red)"/>
+  <text x="300" y="382" class="t t-s">⑤ «la S-VLAN 2010 ahora es mía» (también al core)</text>
+
+  <line x1="90" y1="450" x2="708" y2="450" class="ln s-red" style="stroke-width:4" marker-end="url(#b104-red)" marker-start="url(#b104-red)"/>
+  <text x="120" y="438" class="t t-s k-red t-b">⑥ el tráfico sigue, misma dirección y mismo plan</text>
+
+  <g class="t t-xs t-b">
+    <path d="M830 86v100" class="ln s-red" style="stroke-width:3"/><text x="842" y="122" class="k-red">COPIA</text><text x="842" y="136" class="t-m">todo el día,</text><text x="842" y="150" class="t-m">sesión por sesión</text>
+    <path d="M830 260v140" class="ln s-warm" style="stroke-width:3"/><text x="842" y="316" class="k-warm">PASO</text><text x="842" y="330" class="t-m">menos de</text><text x="842" y="344" class="t-m">un segundo</text>
+    <path d="M830 430v30" class="ln s-red" style="stroke-width:3"/><text x="842" y="448" class="k-red">SIGUE</text>
+  </g>
+  <text x="480" y="540" text-anchor="middle" class="t t-s t-m">Sin la copia ②, el paso ⑤ ocurre igual, pero BNG-NORTE-2 no reconoce a Lucía y su sesión tiene que empezar de cero.</text>
+</svg></div><figcaption><b>El paso al BNG de respaldo, con espejo.</b> Cuatro participantes: la casa de Lucía, la agregación, <code>BNG-NORTE-1</code> (activo) y <code>BNG-NORTE-2</code> (en espera); el tiempo corre hacia abajo. ① Lucía abre su sesión en <code>BNG-NORTE-1</code> y ② este la copia a <code>BNG-NORTE-2</code> (S-VLAN 2010, C-VLAN 1301, <code>100.64.12.37</code>, <code>PLAN-500</code>). ③ <code>BNG-NORTE-1</code> deja de responder los saludos BFD; ④ a las 150 milésimas, <code>BNG-NORTE-2</code> se declara activo y ⑤ avisa a la agregación y al core que atiende la S-VLAN 2010. ⑥ El tráfico de Lucía sigue con la misma dirección y el mismo plan. A la derecha, el tiempo de cada fase.</figcaption></figure><div class="prose"><p>Cada fabricante del mercado tiene su versión de este mecanismo, y no se entienden entre marcas: los dos BNG de un par son del mismo fabricante y la misma versión de software. Pruébalo con los números de la central Norte.</p></div><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Falla el BNG</h3></div><p class="hint">Elige si los dos BNG están en espejo y si las sesiones son PPPoE o IPoE. Aprieta «Apagar BNG-NORTE-1» y mira, minuto a minuto, cuántos de sus 50 000 clientes navegan. Mueve el intervalo del eco LCP, la duración de la concesión de IPoE y cuántas sesiones por segundo abre el BNG que queda, y compara los minutos-cliente perdidos en cada caso.</p><style>
+[id="10-lab-2"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="10-lab-2"] svg .b10b-eje{stroke:var(--line);stroke-width:1}
+[id="10-lab-2"] svg .b10b-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+[id="10-lab-2"] svg .b10b-tx{fill:var(--muted);font-size:12px}
+[id="10-lab-2"] svg .b10b-nn{fill:var(--ink);font-size:12px;font-weight:700}
+[id="10-lab-2"] svg .b10b-box{fill:var(--c-red-s);stroke:var(--c-red);stroke-width:1.6}
+[id="10-lab-2"] svg .b10b-box.caido{fill:var(--paper);stroke:var(--warm);stroke-dasharray:5 4}
+[id="10-lab-2"] svg .b10b-box.espera{fill:var(--card);stroke:var(--line)}
+[id="10-lab-2"] svg .b10b-sync{stroke:var(--c-red);stroke-width:2;stroke-dasharray:5 4}
+[id="10-lab-2"] svg .b10b-curva{fill:none;stroke:var(--accent);stroke-width:3}
+[id="10-lab-2"] svg .b10b-area{fill:var(--warm-soft);stroke:none}
+[id="10-lab-2"] svg .b10b-falla{stroke:var(--warm);stroke-width:2}
+[id="10-lab-2"] svg .b10b-ft{fill:var(--warm);font-size:12px;font-weight:700}
+</style>
+<div class="opciones">
+  <label>Los dos BNG
+    <select id="b10b-modo">
+      <option value="no">Sin espejo</option>
+      <option value="si">En espejo (sesiones copiadas)</option>
+    </select></label>
+  <label>Tipo de sesión
+    <select id="b10b-tipo">
+      <option value="pppoe">PPPoE (barrios antiguos)</option>
+      <option value="ipoe">IPoE (Las Acacias)</option>
+    </select></label>
+</div>
+<div class="ctls">
+  <label class="ctl">Eco LCP cada <output id="b10b-ev">30 s</output><input type="range" id="b10b-e" min="5" max="60" step="5" value="30" aria-label="Intervalo del eco LCP en segundos; se da la sesión por muerta tras tres ecos perdidos"></label>
+  <label class="ctl">Concesión de IPoE <output id="b10b-lv">1 h</output><input type="range" id="b10b-l" min="0" max="5" step="1" value="2" aria-label="Duración de la concesión DHCP de IPoE"></label>
+  <label class="ctl">BNG-NORTE-2 abre por segundo <output id="b10b-rv">400</output><input type="range" id="b10b-r" min="100" max="1000" step="50" value="400" aria-label="Sesiones por segundo que abre el BNG que queda, con límite de tasa"></label>
+</div>
+<div class="btns">
+  <button type="button" id="b10b-go" class="primary">Apagar BNG-NORTE-1</button>
+  <button type="button" id="b10b-reset">Volver a encenderlo</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b10b-svg" viewBox="0 0 640 330" role="img" aria-label="Los dos BNG y un gráfico de cuántos de los 50 000 clientes de BNG-NORTE-1 navegan antes y después de la falla"></svg></div>
+<div class="readout texto" id="b10b-out" aria-live="polite"></div>
+<p class="hint">Modelo simplificado: con PPPoE el router de la casa, que también manda ecos LCP, da la sesión por muerta tras tres perdidos (con ecos cada 30 s, entre 60 y 90 s después de la falla); con IPoE vuelve a hablar con DHCP al renovar, a la mitad de su concesión; con espejo, BFD detecta la falla en 150 ms y el paso tarda en total cerca de un segundo. El BNG que queda tiene límite de tasa, así que no colapsa.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira la concesión de tu dirección</h3></div><p>Tu computadora recibe su dirección por DHCP desde el router de tu casa, que en eso funciona como un BNG en miniatura. Vas a ver por cuánto tiempo se la prestaron. Los comandos solo leen la configuración; no la cambian.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>ipconfig /all</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>ipconfig getpacket en0</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>ip -4 addr show</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En Windows, busca en tu adaptador activo las líneas «Concesión obtenida» y «La concesión expira» (<i>Lease Obtained</i> y <i>Lease Expires</i>) y calcula la diferencia.</span></li><li><span>En macOS, busca la línea <code>lease_time</code>: es el tiempo en segundos, escrito en hexadecimal (<code>0x15180</code> son 86 400 segundos, un día). Si tu Wi-Fi no es <code>en0</code>, prueba con <code>en1</code>.</span></li><li><span>En Linux, busca <code>valid_lft</code> en la dirección de tu interfaz: son los segundos que le quedan a la concesión. Si dice <code>forever</code>, la dirección se configuró a mano.</span></li><li><span>Si quieres ver la concesión que tu router recibió del operador, entra a la página de estado de tu router y busca la sección de Internet o WAN. Solo mira: no cambies nada.</span></li></ol><p><b>Qué observar:</b> el tiempo de la concesión suele ir de una hora a varios días. Un equipo con IPoE vuelve a hablar con el servidor de direcciones a la mitad de ese tiempo, así que si su BNG cayera sin espejo, el router podría pasar horas sin darse cuenta. Por eso los operadores que usan IPoE sin redundancia con estado eligen concesiones más cortas, a cambio de más mensajes DHCP todo el día. Si tu operador usa PPPoE, la página del router muestra un usuario y no una concesión.</p></div></section>
+<section><h2>Repartir clientes entre varios BNG</h2><div class="prose"><p>Con dos BNG hay una pregunta más: ¿uno trabaja y el otro mira, o trabajan los dos?</p><p>La forma más simple es <b>activo y en espera</b> (<i>active-standby</i>): <code>BNG-NORTE-1</code> atiende a todos y <code>BNG-NORTE-2</code> solo espera. Funciona, pero tiene dos defectos. Medio equipo carísimo está ocioso todo el año, y nadie sabe de verdad si el de espera funciona hasta el día que hace falta.</p><p>Fibra Ejemplo hace otra cosa: <b>activo y activo</b> (<i>active-active</i>) por grupos. Los clientes se reparten por su S-VLAN, la etiqueta de zona que pone la OLT (capítulo 4 y el curso de OLT). La S-VLAN 2010, la de Las Acacias, tiene a <code>BNG-NORTE-1</code> como activo y a <code>BNG-NORTE-2</code> en espera; otras zonas, al revés. Cada BNG atiende unos 50 000 clientes y es el respaldo de los 50 000 del otro. Los dos trabajan todos los días, y cada uno está probado con tráfico real.</p></div><figure class="fig fig-arquitectura" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:780px" role="img" aria-label="Arquitectura del par de BNG de la central Norte. A la izquierda, unas veinte OLT de la zona norte, entre ellas OLT-NORTE-1 con Las Acacias. En el medio, la agregación, unida a los dos BNG por enlaces dobles. A la derecha, BNG-NORTE-1 y BNG-NORTE-2 unidos por el enlace de copia de sesiones, con radius-1 y radius-2 arriba y el core detrás. Las zonas azules, entre ellas la S-VLAN 2010 de Las Acacias, son activas en BNG-NORTE-1 y en espera en BNG-NORTE-2; las naranjas, al revés. Cada BNG atiende unos 50 000 clientes y puede tomar unos 100 000.">
+  <rect x="10" y="40" width="940" height="440" rx="14" class="d-oper"/>
+  <text x="26" y="64" class="t t-xs t-b k-oper">RED DEL OPERADOR · CENTRAL NORTE</text>
+
+  <g class="t t-s">
+    <rect x="30" y="90" width="170" height="56" rx="8" class="c-red"/><text x="42" y="112" class="t-b t-mono">OLT-NORTE-1</text><text x="42" y="130">Las Acacias · S-VLAN 2010</text>
+    <rect x="30" y="160" width="170" height="56" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="42" y="182" class="t-b">otra OLT</text><text x="42" y="200">zona naranja</text>
+    <rect x="30" y="230" width="170" height="56" rx="8" class="c-red"/><text x="42" y="252" class="t-b">otra OLT</text><text x="42" y="270">zona azul</text>
+    <rect x="30" y="300" width="170" height="56" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="42" y="322" class="t-b">otra OLT</text><text x="42" y="340">zona naranja</text>
+    <text x="115" y="384" text-anchor="middle" class="t-m">… unas 20 OLT</text>
+  </g>
+
+  <rect x="290" y="170" width="140" height="120" rx="10" class="c-enl"/>
+  <text x="360" y="222" text-anchor="middle" class="t t-b">Agregación</text><text x="360" y="242" text-anchor="middle" class="t t-s">switches</text>
+  <g class="ln s-enl" style="stroke-width:2">
+    <path d="M200 118 C250 118 250 200 290 200"/><path d="M200 188 C245 188 250 215 290 215"/><path d="M200 258 C245 258 250 245 290 245"/><path d="M200 328 C250 328 250 265 290 265"/>
+  </g>
+
+  <rect x="540" y="130" width="200" height="88" rx="10" class="c-red"/>
+  <text x="640" y="156" text-anchor="middle" class="t t-b t-mono">BNG-NORTE-1</text>
+  <text x="640" y="176" text-anchor="middle" class="t t-s">activo: zonas azules</text>
+  <text x="640" y="194" text-anchor="middle" class="t t-s t-m">espera: zonas naranjas</text>
+  <rect x="540" y="262" width="200" height="88" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+  <text x="640" y="288" text-anchor="middle" class="t t-b t-mono">BNG-NORTE-2</text>
+  <text x="640" y="308" text-anchor="middle" class="t t-s">activo: zonas naranjas</text>
+  <text x="640" y="326" text-anchor="middle" class="t t-s t-m">espera: zonas azules</text>
+  <g class="ln s-enl" style="stroke-width:2">
+    <path d="M430 200 C480 200 490 170 540 170"/><path d="M430 210 C485 210 495 180 540 180"/>
+    <path d="M430 250 C480 250 490 300 540 300"/><path d="M430 260 C485 260 495 310 540 310"/>
+  </g>
+  <text x="485" y="150" text-anchor="middle" class="t t-s t-m">enlaces dobles</text>
+
+  <line x1="600" y1="218" x2="600" y2="262" class="ln s-red" style="stroke-width:2.4;stroke-dasharray:5 4"/>
+  <text x="610" y="245" class="t t-s k-red t-b">copia de sesiones y BFD</text>
+
+  <rect x="520" y="74" width="110" height="38" rx="8" class="c-apl"/><text x="575" y="98" text-anchor="middle" class="t t-s t-b t-mono">radius-1</text>
+  <rect x="650" y="74" width="110" height="38" rx="8" class="c-apl"/><text x="705" y="98" text-anchor="middle" class="t t-s t-b t-mono">radius-2</text>
+  <line x1="575" y1="112" x2="575" y2="130" class="ln s-apl" style="stroke-width:1.6"/><line x1="705" y1="112" x2="705" y2="130" class="ln s-apl" style="stroke-width:1.6"/>
+
+  <rect x="820" y="200" width="110" height="70" rx="10" class="caja"/><text x="875" y="230" text-anchor="middle" class="t t-b">Core</text><text x="875" y="250" text-anchor="middle" class="t t-s t-m">a Internet</text>
+  <path d="M740 174 C790 174 790 225 820 225" class="ln" style="stroke-width:2"/><path d="M740 306 C790 306 790 245 820 245" class="ln" style="stroke-width:2"/>
+
+  <g class="t t-s">
+    <text x="540" y="384" class="t-b">Carga de cada BNG</text>
+    <text x="540" y="404">día normal: unos 50 000 clientes</text>
+    <text x="540" y="422">si cae el gemelo: unos 100 000</text>
+    <text x="540" y="440" class="t-m">por eso cada uno trabaja a menos de la mitad</text>
+  </g>
+  <text x="480" y="506" text-anchor="middle" class="t t-s t-m">Azul: activas en BNG-NORTE-1. Naranja: activas en BNG-NORTE-2. Los dos trabajan todos los días y se respaldan entre sí.</text>
+</svg></div><figcaption><b>El par de la central Norte, repartido por zonas.</b> A la izquierda, unas veinte OLT, entre ellas <code>OLT-NORTE-1</code> con Las Acacias; en el medio, la agregación con enlaces dobles; a la derecha, los dos BNG unidos por el enlace de copia de sesiones, con <code>radius-1</code> y <code>radius-2</code> arriba. Las zonas azules, entre ellas la S-VLAN 2010, son activas en <code>BNG-NORTE-1</code> y están en espera en <code>BNG-NORTE-2</code>; las naranjas, al revés. Abajo, la carga de cada BNG: unos 50 000 clientes, o 100 000 si toma los del otro.</figcaption></figure><div class="prose"><p>Cuando el operador crece, el par se vuelve un grupo. Con tres BNG que se respaldan entre todos, cada uno puede trabajar a dos tercios de su capacidad: si cae uno, sus clientes se reparten entre los otros dos. A esto se le dice <b>N+1</b>, y ahorra equipos a cambio de complicar la copia de sesiones. Otro reparto es poner los dos BNG de un par en <b>centrales distintas</b>, la <b>redundancia geográfica</b> (<i>geo-redundancy</i>), para que un incendio en un edificio no se lleve a los dos.</p></div></section>
+<section><h2>Actualizar el BNG sin cortar sesiones</h2><div class="prose"><p>Actualizar el software de un BNG es la falla planificada por excelencia: si se hace mal, es un apagón que alguien eligió provocar. Hay tres maneras de hacerlo bien.</p><p><b>Actualizar con el equipo en servicio</b> (<i>ISSU</i>, <i>In-Service Software Upgrade</i>, actualización de software en servicio). En un BNG de chasis con dos tarjetas de control (capítulo 2), se actualiza primero la que está en espera, se le pasa el mando, y después se actualiza la otra. Mientras tanto, el plano de datos sigue despachando paquetes con las reglas que ya tiene. Los clientes no se enteran. Funciona solo entre versiones que el fabricante declara compatibles, y por eso no siempre está disponible.</p><p><b>Mover a los clientes al gemelo.</b> Con espejo, el operador pasa a mano todas las zonas activas de <code>BNG-NORTE-1</code> a <code>BNG-NORTE-2</code>, igual que en una falla pero controlado. Confirma que todas las sesiones siguen vivas en el gemelo, actualiza <code>BNG-NORTE-1</code> sin clientes, lo prueba, le devuelve sus zonas y, otra noche, repite al revés. A esto se le dice <b>drenar</b> (<i>drain</i>) un equipo.</p><p><b>Actualizar por partes.</b> En un BNG separado en control y datos (capítulo 2), las piezas son programas en servidores y se actualizan una por una, drenando cada una antes.</p></div><figure class="fig fig-esquema" id="10-diagrama-6"><div class="lienzo"><svg viewBox="0 0 960 390" style="min-width:780px" role="img" aria-label="Actualizar drenando en cinco pasos. Uno, normal: cada BNG atiende unos 50 000 clientes. Dos, drenar: las zonas de BNG-NORTE-1 pasan a BNG-NORTE-2, que queda con unos 100 000. Tres, actualizar: BNG-NORTE-1 sin clientes recibe la versión nueva y se prueba. Cuatro, devolver: las zonas vuelven y cada uno queda con 50 000. Cinco, repetir otra noche con BNG-NORTE-2. Durante los pasos dos y tres la central no tiene respaldo, así que se hace de madrugada con un plan para volver atrás.">
+  <defs><marker id="b106-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="fl-muted"/></marker></defs>
+  <g class="t t-s">
+    <text x="20" y="30" class="t t-b">① Normal</text>
+    <rect x="20" y="46" width="160" height="60" rx="8" class="c-red"/><text x="30" y="70" class="t-b t-mono">NORTE-1</text><text x="30" y="90">50 000 clientes</text>
+    <rect x="20" y="118" width="160" height="60" rx="8" class="c-red"/><text x="30" y="142" class="t-b t-mono">NORTE-2</text><text x="30" y="162">50 000 clientes</text>
+
+    <text x="210" y="30" class="t t-b">② Drenar</text>
+    <rect x="210" y="46" width="160" height="60" rx="8" class="caja"/><text x="220" y="70" class="t-b t-mono">NORTE-1</text><text x="220" y="90" class="t-m">0 clientes</text>
+    <rect x="210" y="118" width="160" height="60" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="220" y="142" class="t-b t-mono">NORTE-2</text><text x="220" y="162">100 000 clientes</text>
+    <path d="M340 88 v40" class="ln" style="stroke-width:2" marker-end="url(#b106-a)"/>
+
+    <text x="400" y="30" class="t t-b">③ Actualizar</text>
+    <rect x="400" y="46" width="160" height="60" rx="8" class="c-apl"/><text x="410" y="70" class="t-b t-mono">NORTE-1</text><text x="410" y="90">versión nueva, prueba</text>
+    <rect x="400" y="118" width="160" height="60" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="410" y="142" class="t-b t-mono">NORTE-2</text><text x="410" y="162">100 000 clientes</text>
+
+    <text x="590" y="30" class="t t-b">④ Devolver</text>
+    <rect x="590" y="46" width="160" height="60" rx="8" class="c-red"/><text x="600" y="70" class="t-b t-mono">NORTE-1</text><text x="600" y="90">50 000 clientes</text>
+    <rect x="590" y="118" width="160" height="60" rx="8" class="c-red"/><text x="600" y="142" class="t-b t-mono">NORTE-2</text><text x="600" y="162">50 000 clientes</text>
+    <path d="M730 138 v-40" class="ln" style="stroke-width:2" marker-end="url(#b106-a)"/>
+
+    <text x="780" y="30" class="t t-b">⑤ Otra noche</text>
+    <rect x="780" y="46" width="160" height="132" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+    <text x="790" y="74">lo mismo al revés:</text><text x="790" y="94">drenar NORTE-2,</text><text x="790" y="114">actualizarlo</text><text x="790" y="134">y devolverle</text><text x="790" y="154">sus zonas</text>
+  </g>
+  <rect x="210" y="200" width="350" height="18" rx="3" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+  <text x="385" y="213" text-anchor="middle" class="t t-s k-warm t-b">sin respaldo en la central Norte</text>
+  <g class="t t-s">
+    <text x="20" y="256" class="t-b">Riesgo de cada paso</text>
+    <text x="20" y="278">① ninguno</text>
+    <text x="210" y="278">② el gemelo carga el doble:</text><text x="210" y="296">tiene que caber</text>
+    <text x="400" y="278">③ si NORTE-2 cae ahora,</text><text x="400" y="296">la zona entera queda afuera</text>
+    <text x="590" y="278">④ comprobar que todas las</text><text x="590" y="296">sesiones siguen vivas</text>
+    <text x="780" y="278">⑤ nunca los dos</text><text x="780" y="296">la misma noche</text>
+  </g>
+  <text x="480" y="344" text-anchor="middle" class="t t-s t-m">Se hace de madrugada, con una prueba con pocos clientes antes de mover a todos</text>
+  <text x="480" y="362" text-anchor="middle" class="t t-s t-m">y con un plan escrito para volver a la versión anterior.</text>
+</svg></div><figcaption><b>Actualizar drenando, paso a paso.</b> Cinco recuadros con los dos BNG: ① normal; ② drenar, con las zonas de <code>BNG-NORTE-1</code> en <code>BNG-NORTE-2</code>, que queda con unos 100 000 clientes; ③ actualizar <code>BNG-NORTE-1</code> sin clientes y probarlo; ④ devolverle sus zonas; ⑤ repetir otra noche con <code>BNG-NORTE-2</code>. Debajo, el riesgo de cada paso: durante ② y ③ la central no tiene respaldo.</figcaption></figure><div class="prose"><p>En los tres casos valen las mismas reglas de oficio: una <b>ventana de mantenimiento</b> (<i>maintenance window</i>) de madrugada, cuando hay menos tráfico; un solo BNG por noche; una prueba con unos pocos clientes antes de mover a todos; y un plan escrito para volver a la versión anterior si algo sale mal. El capítulo 31 de <a href="https://aaramirez.github.io/telco/31-el-noc.html" target="_blank" rel="noopener">Cómo funciona un telco</a> cuenta cómo se agendan esas ventanas y cómo se avisa a los clientes. Y como cada paso es repetible, es candidato a hacerse con programas en lugar de a mano, el tema del curso <a href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG</a>.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región tenía dos BNG por central, sin copia de sesiones. Una madrugada, una actualización reinició el principal antes de lo previsto. Los clientes con PPPoE volvieron en minutos, tras una tormenta que el respaldo aguantó con su límite de tasa. Los de IPoE siguieron sin navegar hasta media mañana: tenían concesiones de doce horas y el respaldo no los conocía. Atención recibió cientos de llamadas por algo que se resolvía reiniciando el router. El operador activó la copia de sesiones, acortó las concesiones mientras tanto y agregó un paso a su plan de mantenimiento: mover a los clientes al gemelo antes de tocar nada.</p></div><div class="ml"><b>En la práctica</b><p>Cuando una zona vuelve de un apagón, la cuenta de sesiones del BNG es el mejor termómetro: debería subir rápido hasta donde estaba antes del corte. Si se estanca o baja otra vez, hay una tormenta mal contenida o un RADIUS lento. Para atención vale una regla sencilla: en la hora siguiente a un apagón zonal, un «no tengo Internet» de esa zona casi nunca necesita un técnico, sino unos minutos o reiniciar el router. El capítulo 11 muestra cómo se lee eso sesión por sesión.</p></div><div class="prose"><p>La regla con la que Fibra Ejemplo dimensiona y duplica sus BNG, y con la que cierra este capítulo, es esta: <b>un BNG se dimensiona para el peor minuto, no para el promedio, y siempre tiene a quién pasarle sus sesiones.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Cuáles son las tres medidas con que se dimensiona un BNG y cuál suele agotarse primero en un apagón?</summary><p>Sesiones totales, sesiones nuevas por segundo y tráfico. En un apagón se agotan las sesiones por segundo, porque miles de equipos piden sesión a la vez y abrir una sesión es trabajo del plano de control.</p></details><details><summary>Si cada BNG de un par tiene 50 000 clientes, ¿para cuántos hay que dimensionarlo y por qué?</summary><p>Para unos 100 000, porque si su gemelo cae tiene que tomar también sus clientes.</p></details><details><summary>¿Por qué un BNG sin límite de tasa puede tardar más en reconectar a todos que uno con límite?</summary><p>Porque sin límite los pedidos hacen fila, llegan a su turno cuando la ONT ya reintentó y el BNG gasta su trabajo en respuestas que nadie usa. Con límite descarta en la entrada lo que no puede atender a tiempo, y cada pedido aceptado se responde a tiempo.</p></details><details><summary>Si <code>radius-1</code> no contesta, ¿qué hace el BNG?</summary><p>Espera unos segundos, repite el pedido una o dos veces, lo marca como caído por un tiempo y manda el pedido a <code>radius-2</code>. Mientras esté marcado como caído, los pedidos nuevos van directo a <code>radius-2</code>.</p></details><details><summary>¿Por qué, sin espejo, un cliente con IPoE puede tardar mucho más en volver que uno con PPPoE?</summary><p>Porque el router con PPPoE detecta la falla con el eco LCP en uno o dos minutos y pide sesión, mientras que el de IPoE solo vuelve a hablar con DHCP cuando renueva su concesión, que puede ser horas después.</p></details><details><summary>¿Qué es drenar un BNG?</summary><p>Mover todas sus sesiones a su gemelo de forma controlada, con copia de sesiones, para poder actualizarlo o repararlo sin clientes.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la memoria TCAM y por qué limita cuántas reglas y sesiones puede tener un equipo de red?<small>Pista: busca «TCAM router capacidad».</small></li><li>¿Cómo funcionan las baterías que algunos operadores entregan con la ONT, y por qué casi nadie las tiene en casa?<small>Pista: busca «ONT battery backup unit».</small></li><li>¿Qué es el retroceso exponencial (<i>exponential backoff</i>) y en qué otros protocolos se usa además de DHCP?<small>Pista: busca «exponential backoff Ethernet CSMA/CD».</small></li><li>¿Qué diferencia hay entre detectar una falla con BFD y con los temporizadores propios de un protocolo de enrutamiento como OSPF o BGP?<small>Pista: busca «BFD vs hello timers».</small></li><li>¿Qué es el efecto rebaño (<i>thundering herd</i>) en sistemas informáticos y cómo se parece a la tormenta de sesiones?<small>Pista: busca «thundering herd problem».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.rfc-editor.org/rfc/rfc2131" target="_blank" rel="noopener">RFC 2131: Dynamic Host Configuration Protocol (inglés) <small>norma (la sección 4.1 fija los reintentos de 4 a 64 segundos)</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc5880" target="_blank" rel="noopener">RFC 5880: Bidirectional Forwarding Detection (inglés) <small>norma</small></a><a class="vid" href="https://aaramirez.github.io/telco/20-aaa-y-radius.html" target="_blank" rel="noopener">AAA y RADIUS, capítulo 20 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://aaramirez.github.io/telco/15-energia-y-respaldo.html" target="_blank" rel="noopener">Energía y respaldo, capítulo 15 de Cómo funciona un telco <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const T=600, TO=4, QMAX=60000;
+  const f=(x,d)=>x.toLocaleString('es',{maximumFractionDigits:d||0});
+  let lim=false;
+  function sim(N,bng,rad,conLim){
+    let s=12345;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+    const cap=Math.min(bng,rad), limRate=Math.floor(cap*0.9);
+    const H=T+80, cubo=[];for(let i=0;i<H;i++)cubo.push([]);
+    const att=new Uint8Array(N), con=new Uint8Array(N), ult=new Int32Array(N).fill(-1);
+    for(let i=0;i<N;i++){const t=45+(rnd()+rnd()+rnd())/3*60;cubo[Math.floor(t)].push(i);}
+    const M=QMAX*2,qi=new Int32Array(M),qtm=new Int32Array(M);let qh=0,qt=0;
+    const tryS=[],okS=[],cum=[];let ok=0,perd=0,pico=0,desc=0;
+    for(let t=0;t<T;t++){
+      let tries=0,adm=0;const lista=cubo[t];
+      for(let k=0;k<lista.length;k++){const i=lista[k];if(con[i])continue;tries++;
+        const a=att[i],b=Math.min(64,4*Math.pow(2,a)),nx=t+b+(rnd()*2-1);att[i]=Math.min(a+1,9);ult[i]=t;
+        const c=Math.floor(nx);if(c<H)cubo[c].push(i);
+        if(conLim&&adm>=limRate){desc++;continue;}
+        if(qt-qh>=QMAX){desc++;continue;}
+        adm++;qi[qt%M]=i;qtm[qt%M]=t;qt++;}
+      let serv=0,okT=0;
+      while(serv<cap&&qh<qt){const pos=qh%M,i=qi[pos],t0=qtm[pos];qh++;serv++;
+        if(con[i]||t-t0>=TO||ult[i]!==t0){perd++;continue;}con[i]=1;ok++;okT++;}
+      pico=Math.max(pico,qt-qh);tryS.push(tries);okS.push(okT);cum.push(ok);
+    }
+    const hasta=p=>{const k=cum.findIndex(c=>c>=p*N);return k<0?null:k;};
+    return {N,cap,limRate,tryS,okS,cum,ok,perd,pico,desc,t50:hasta(.5),t95:hasta(.95),t100:hasta(1)};
+  }
+  const tt=s=>s===null?'más de 10 min':s<90?f(s)+' s':f(s/60,1)+' min';
+  function dibujar(){
+    const N=+$('#b10a-n').value,B=+$('#b10a-b').value,R=+$('#b10a-r').value;
+    $('#b10a-nv').textContent=f(N);$('#b10a-bv').textContent=f(B);$('#b10a-rv').textContent=f(R);
+    $('#b10a-sin').setAttribute('aria-pressed',String(!lim));$('#b10a-con').setAttribute('aria-pressed',String(lim));
+    const a=sim(N,B,R,lim), o=sim(N,B,R,!lim);
+    const L=56,Rr=584,Tp=24,Bt=250, X=t=>L+t/T*(Rr-L);
+    const top=Math.max(200,...a.tryS), paso=[100,200,250,500,1000,2000,2500,5000].find(p=>p*4>=top)||10000, maxR=paso*4*1.05, Y=v=>Bt-v/maxR*(Bt-Tp), Yp=p=>Bt-p*(Bt-Tp);
+    let h='';
+    for(let k=0;k<=4;k++){const v=paso*k, y=Y(v);h+='<line x1="'+L+'" y1="'+y+'" x2="'+Rr+'" y2="'+y+'" class="b10a-grid"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" class="b10a-tx">'+f(v)+'</text>';}
+    [0,50,100].forEach(p=>{h+='<text x="'+(Rr+6)+'" y="'+(Yp(p/100)+4)+'" class="b10a-tx">'+p+' %</text>';});
+    for(let m=0;m<=10;m+=2)h+='<text x="'+X(m*60)+'" y="'+(Bt+18)+'" text-anchor="middle" class="b10a-tx">'+m+' min</text>';
+    h+='<line x1="'+L+'" y1="'+Bt+'" x2="'+Rr+'" y2="'+Bt+'" class="b10a-eje"/>';
+    const yc=Y(a.cap);if(yc>Tp)h+='<line x1="'+L+'" y1="'+yc+'" x2="'+Rr+'" y2="'+yc+'" class="b10a-cap"/><text x="'+(Rr-4)+'" y="'+(yc-5)+'" text-anchor="end" class="b10a-capt">se atienden '+f(a.cap)+'/s</text>';
+    const pl=(arr,fy)=>arr.map((v,t)=>X(t).toFixed(1)+','+fy(v).toFixed(1)).join(' ');
+    h+='<polyline points="'+pl(a.tryS,Y)+'" class="b10a-int"/>';
+    h+='<polyline points="'+pl(a.okS,Y)+'" class="b10a-ok"/>';
+    h+='<polyline points="'+pl(o.cum,v=>Yp(v/N))+'" class="b10a-otro"/>';
+    h+='<polyline points="'+pl(a.cum,v=>Yp(v/N))+'" class="b10a-cum"/>';
+    h+='<text x="'+L+'" y="14" class="b10a-tx">por segundo</text><text x="'+Rr+'" y="14" text-anchor="end" class="b10a-tx">navegan</text>';
+    if(a.t95!==null)h+='<line x1="'+X(a.t95)+'" y1="'+Tp+'" x2="'+X(a.t95)+'" y2="'+Bt+'" class="b10a-grid" style="stroke:var(--accent)"/><text x="'+(X(a.t95)+4)+'" y="'+(Tp+12)+'" class="b10a-tv">95 %</text>';
+    h+='<text x="'+L+'" y="290" class="b10a-tx">tiempo desde que vuelve la luz</text>';
+    $('#b10a-svg').innerHTML=h;
+    const total=a.ok+a.perd, pp=total?a.perd/total*100:0, quedan=N-a.ok;
+    const cuello=R<B?'RADIUS ('+f(R)+'/s) es el cuello de botella, no el BNG.':'El cuello de botella es el BNG ('+f(B)+'/s).';
+    let comp='';
+    if(a.t95!==null&&o.t95!==null){const d=a.t95-o.t95;comp=d<-5?'Este modo llega al 95 % '+tt(-d)+' antes que el otro.':d>5?'El otro modo llega al 95 % '+tt(d)+' antes.':'Los dos modos tardan casi lo mismo: el BNG alcanza para la ola.';}
+    else if(a.t95===null&&o.t95!==null)comp='Con el otro modo, el 95 % navega a los '+tt(o.t95)+'.';
+    else if(a.t95!==null&&o.t95===null)comp='Con el otro modo, a los 10 minutos todavía no navega ni el 95 %.';
+    $('#b10a-out').innerHTML=
+      '<span class="big">'+(lim?'Con':'Sin')+' límite: el 50 % navega a los '+tt(a.t50)+', el 95 % a los '+tt(a.t95)+'.</span>'+
+      '<span>'+(quedan>0?'A los 10 minutos quedan '+f(quedan)+' clientes sin sesión.':'Todos navegan a los '+tt(a.t100)+'.')+' '+comp+'</span>'+
+      '<span class="'+(pp>20?'warn':'ok')+'">Trabajo perdido: '+f(pp)+' % de lo que atendió el BNG fueron respuestas que la ONT ya no esperaba ('+f(a.perd)+' de '+f(total)+').</span>'+
+      '<span>Fila máxima en el plano de control: '+f(a.pico)+' pedidos'+(a.pico>a.cap*TO?', más de '+TO+' s de espera: los que llegan a su turno ya son viejos.':'.')+(lim?' Descartados en la entrada: '+f(a.desc)+' (se reintentan solos).':'')+'</span>'+
+      '<span>'+cuello+'</span>';
+  }
+  ['#b10a-n','#b10a-b','#b10a-r'].forEach(s=>$(s).addEventListener('input',dibujar));
+  $('#b10a-sin').addEventListener('click',()=>{lim=false;dibujar();});
+  $('#b10a-con').addEventListener('click',()=>{lim=true;dibujar();});
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const N=50000, LS=[600,1800,3600,14400,43200,86400], LL=['10 min','30 min','1 h','4 h','12 h','24 h'];
+  const f=(x,d)=>x.toLocaleString('es',{maximumFractionDigits:d||0});
+  const dur=s=>s<1.5?f(s,1)+' s':s<90?f(s)+' s':s<5400?f(s/60,s<600?1:0)+' min':f(s/3600,1)+' h';
+  let caido=false, anim=0, prog=1;
+  function modelo(){
+    const espejo=$('#b10b-modo').value==='si', ppp=$('#b10b-tipo').value==='pppoe';
+    const E=+$('#b10b-e').value, L=LS[+$('#b10b-l').value], R=+$('#b10b-r').value;
+    if(espejo){return {espejo,ppp,E,L,R,curva:t=>t<1?0:N,fin:1,mc:N*1/60,horiz:120,perdidas:0};}
+    // llegada de pedidos: uniforme en [a,b]
+    const a=ppp?2*E:0, b=ppp?3*E:L/2;
+    const horiz0=Math.max(b+N/R,60)*1.15;
+    const paso=Math.max(0.25,horiz0/1200);
+    const pts=[];let q=0,ok=0,mc=0,fin=null;
+    for(let t=0;t<=horiz0;t+=paso){
+      const llega=N*(Math.min(Math.max(t+paso,a),b)-Math.min(Math.max(t,a),b))/Math.max(b-a,1e-9);
+      q+=llega;const s=Math.min(q,R*paso);q-=s;ok+=s;
+      mc+=(N-ok)*paso/60;pts.push([t,ok]);if(fin===null&&ok>=N*0.999)fin=t;}
+    const curva=t=>{const k=Math.min(pts.length-1,Math.max(0,Math.round(t/paso)));return pts[k][1];};
+    return {espejo,ppp,E,L,R,curva,fin:fin||horiz0,mc,horiz:horiz0,perdidas:N,a,b};
+  }
+  function dibujar(){
+    const m=modelo();
+    $('#b10b-ev').textContent=m.E+' s';$('#b10b-lv').textContent=LL[+$('#b10b-l').value];$('#b10b-rv').textContent=f(m.R);
+    let h='';
+    // cajas
+    h+='<rect x="40" y="14" width="220" height="50" rx="8" class="b10b-box'+(caido?' caido':'')+'"/>';
+    h+='<text x="150" y="35" text-anchor="middle" class="b10b-nn">BNG-NORTE-1</text>';
+    h+='<text x="150" y="53" text-anchor="middle" class="b10b-tx">'+(caido?'caído':'activo · 50 000 sesiones')+'</text>';
+    const enN2=caido?(m.espejo?N:Math.round(m.curva(m.horiz*prog))):0;
+    h+='<rect x="380" y="14" width="220" height="50" rx="8" class="b10b-box'+(caido?'':' espera')+'"/>';
+    h+='<text x="490" y="35" text-anchor="middle" class="b10b-nn">BNG-NORTE-2</text>';
+    h+='<text x="490" y="53" text-anchor="middle" class="b10b-tx">'+(caido?'activo · '+f(enN2)+' de estas sesiones':(m.espejo?'en espera · copia de 50 000':'en espera · no las conoce'))+'</text>';
+    if(m.espejo)h+='<line x1="260" y1="39" x2="380" y2="39" class="b10b-sync"/><text x="320" y="32" text-anchor="middle" class="b10b-tx">copia</text>';
+    // gráfico
+    const L0=60,R0=600,T0=96,B0=290, H=m.horiz, t0=-H*0.08;
+    const X=t=>L0+(t-t0)/(H-t0)*(R0-L0), Y=v=>B0-v/N*(B0-T0);
+    [0,25000,50000].forEach(v=>{h+='<line x1="'+L0+'" y1="'+Y(v)+'" x2="'+R0+'" y2="'+Y(v)+'" class="b10b-grid"/><text x="'+(L0-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" class="b10b-tx">'+f(v)+'</text>';});
+    h+='<line x1="'+L0+'" y1="'+B0+'" x2="'+R0+'" y2="'+B0+'" class="b10b-eje"/>';
+    for(let k=0;k<=4;k++){const t=H*k/4;h+='<text x="'+X(t)+'" y="'+(B0+18)+'" text-anchor="middle" class="b10b-tx">'+(k===0?'falla':'+'+dur(t))+'</text>';}
+    h+='<text x="'+L0+'" y="88" class="b10b-tx">clientes de BNG-NORTE-1 que navegan</text>';
+    if(caido){
+      const tmax=H*prog, n=240, pts=[[t0,N],[0,N]];
+      for(let k=0;k<=n;k++){const t=tmax*k/n;pts.push([t,m.curva(t)]);}
+      const area='M'+X(0)+','+Y(N)+' '+pts.slice(1).map(p=>'L'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+' L'+X(tmax).toFixed(1)+','+Y(N)+'Z';
+      h+='<path d="'+area+'" class="b10b-area"/>';
+      h+='<polyline points="'+pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'" class="b10b-curva"/>';
+    } else h+='<polyline points="'+X(t0)+','+Y(N)+' '+X(H)+','+Y(N)+'" class="b10b-curva"/>';
+    h+='<line x1="'+X(0)+'" y1="'+T0+'" x2="'+X(0)+'" y2="'+B0+'" class="b10b-falla"/>';
+    h+='<text x="'+(X(0)+6)+'" y="'+(T0+14)+'" class="b10b-ft">'+(caido?'falla':'aquí fallará')+'</text>';
+    h+='<text x="'+R0+'" y="322" text-anchor="end" class="b10b-tx">zona naranja: clientes sin servicio</text>';
+    $('#b10b-svg').innerHTML=h;
+    let txt;
+    if(!caido){txt='<span>BNG-NORTE-1 atiende 50 000 sesiones '+(m.ppp?'PPPoE':'IPoE')+'. '+(m.espejo?'BNG-NORTE-2 tiene una copia de cada una.':'BNG-NORTE-2 está listo, pero no sabe nada de ellas.')+' Aprieta «Apagar BNG-NORTE-1».</span>';}
+    else if(m.espejo){txt='<span class="ok">Sesiones perdidas: 0. Todos siguen navegando en cerca de un segundo, con la misma dirección y el mismo plan.</span><span>BFD detecta la falla en 150 ms y BNG-NORTE-2 toma la S-VLAN. El corte dura lo que tarda en cambiar el camino.</span><span>Minutos-cliente perdidos: unos '+f(m.mc)+'.</span>';}
+    else{
+      const det=m.ppp?'Cada router se da cuenta entre los '+dur(m.a)+' y los '+dur(m.b)+' (tres ecos LCP perdidos) y pide sesión nueva.':'Cada router vuelve a hablar con DHCP recién al renovar: entre ahora y '+dur(m.b)+' (la mitad de la concesión). Hasta entonces BNG-NORTE-2 descarta su tráfico.';
+      txt='<span class="warn">Sesiones perdidas: '+f(m.perdidas)+'. El 99,9 % vuelve a navegar a los '+dur(m.fin)+'.</span><span>'+det+'</span><span>'+(N/(m.b-m.a||1)>m.R?'Llegan más pedidos de los que BNG-NORTE-2 abre por segundo ('+f(m.R)+'): hay una tormenta, contenida por el límite de tasa.':'BNG-NORTE-2 abre las sesiones a medida que llegan: el cuello de botella es cuánto tarda cada router en darse cuenta.')+'</span><span>Minutos-cliente perdidos: unos '+f(m.mc)+' ('+f(m.mc/(N/60),0)+' veces más que con espejo).</span>';
+    }
+    $('#b10b-out').innerHTML=txt;
+  }
+  function animar(){
+    cancelAnimationFrame(anim);
+    const quieto=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(quieto){prog=1;dibujar();return;}
+    const t0=performance.now();
+    const paso=now=>{prog=Math.min(1,(now-t0)/2200);dibujar();if(prog<1)anim=requestAnimationFrame(paso);};
+    anim=requestAnimationFrame(paso);
+  }
+  $('#b10b-go').addEventListener('click',()=>{caido=true;animar();});
+  $('#b10b-reset').addEventListener('click',()=>{cancelAnimationFrame(anim);caido=false;prog=1;dibujar();});
+  ['#b10b-modo','#b10b-tipo','#b10b-e','#b10b-l','#b10b-r'].forEach(s=>$(s).addEventListener('input',()=>{cancelAnimationFrame(anim);prog=1;dibujar();}));
+  dibujar();
+})();
+</script>
+</body>
+</html>

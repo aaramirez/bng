@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IPoE · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="ipoe">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 11</span><h1>IPoE: la sesión sin usuario ni clave</h1><p class="lede">En Las Acacias nadie escribe un usuario ni una clave: la ONT pide su dirección por DHCP y el BNG reconoce a la casa por la línea de donde viene el pedido. Este capítulo muestra cómo se arma esa sesión, cómo se mantiene y cómo se migra un barrio entero de PPPoE a IPoE sin cortar a nadie.</p></header>
+<section><div class="prose"><p>Sábado por la tarde en Las Acacias, el barrio de ejemplo de Fibra Ejemplo, el operador ficticio de este curso. Una tormenta quemó la <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica) de la casa 14, la de Lucía Paredes: el equipo que convierte la luz de la fibra en Internet para la casa. El técnico llega con una ONT nueva, la conecta a la misma fibra y la registra en la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica), el equipo de la central que atiende las fibras del barrio, con su número de serie, que es trabajo de la OLT. No escribe ningún usuario ni ninguna clave. Un minuto después, Lucía navega con su plan de siempre, la misma dirección y el mismo perfil.</p><p>Nadie tocó el <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo por el que entra a Internet cada casa del barrio, ni <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios por marcación), el sistema que sabe qué plan tiene cada cliente. Lo que pasó es que la ONT nueva pidió una dirección, como cualquier equipo, y el BNG reconoció a la casa por <b>la línea</b> de donde venía el pedido: el puerto <code>0/5/3</code>, la ONT número 1 de ese puerto. Para el BNG, Lucía no es un usuario con clave; es la casa que está detrás de esa línea. El aparato cambió, la línea no.</p><p>Eso es <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet), la forma de abrir la sesión que usa todo Las Acacias. El capítulo 3 contó <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet), la forma con usuario y clave que siguen usando los barrios antiguos. Este cuenta la otra: cómo se reconoce a la casa, cómo se arma la sesión, cómo se mantiene y cómo se pasa un barrio entero de una forma a la otra.</p></div></section>
+<section><h2>Lo que el BNG hace con DHCP</h2><div class="prose"><p><b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos) es el protocolo con el que cualquier equipo pide su dirección al conectarse a una red: el celular al Wi-Fi de la casa, la computadora a la red de la oficina. Son cuatro mensajes: el equipo pregunta a todos (<b>Discover</b>, descubrir), un servidor le ofrece una dirección (<b>Offer</b>, oferta), el equipo la pide (<b>Request</b>, pedido) y el servidor la confirma (<b>Ack</b>, confirmación). La dirección no se regala: se presta por un tiempo, la <b>concesión</b> (<i>lease</i>). El capítulo 8 de <a href="https://aaramirez.github.io/telco/08-los-servicios-invisibles.html" target="_blank" rel="noopener">Cómo funciona un telco</a> lo explica desde cero, con la recepción de un hotel como analogía.</p><p>En IPoE la ONT hace exactamente eso: pide su dirección por DHCP, sin túnel ni sobre extra. El paquete IP del cliente va directo dentro de la trama Ethernet, y de ahí el nombre. Lo que cambia es todo lo que pasa del otro lado.</p><p><b>El BNG convierte un pedido de dirección en una sesión.</b> Para el router de una casa, un Discover es solo un pedido de dirección. Para el BNG es la primera señal de vida de un cliente: al recibirlo, crea una <b>sesión de suscriptor</b> (<i>subscriber session</i>), le pregunta a RADIUS quién es esa línea, le aplica su plan y recién entonces le contesta. El Broadband Forum, el consorcio que escribe las normas de banda ancha, describe estas sesiones IP en su documento <b>TR-146</b> (<i>Subscriber Sessions</i>, sesiones de suscriptor).</p><p><b>El BNG puede ocupar tres lugares en la conversación DHCP.</b> Puede ser él mismo el <b>servidor DHCP</b> (<i>DHCP server</i>), que reparte direcciones de sus propios <b>pools</b> (conjuntos de direcciones); es lo que hace Fibra Ejemplo. Puede ser un <b>agente de retransmisión</b> (<i>relay agent</i>) que pasa los pedidos a un servidor DHCP central y le anota por dónde llegaron. O puede hacer de <b>intermediario</b> (<i>proxy</i>): servidor para la ONT y cliente para el servidor central. En los tres casos, la sesión la arma y la controla el BNG.</p></div></section>
+<section><h2>Reconocer al cliente por la línea</h2><div class="prose"><p>Si no hay usuario ni clave, el BNG necesita otra forma de saber de quién es el pedido. La respuesta es la misma que en la caseta de la urbanización del capítulo 1: no le pide el documento al vecino, sino que mira <b>de qué casa sale</b>. En la red de Fibra Ejemplo, cada pedido de Lucía llega al BNG con dos huellas de su línea, y las dos las pone la OLT, no la casa.</p><p><b>La primera huella es la pareja de etiquetas.</b> En la casa, Internet viaja en la VLAN 100. La OLT la traduce a dos <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual), una dentro de la otra: la de afuera, la <b>S-VLAN</b> (<i>Service VLAN</i>, VLAN de servicio) 2010, dice «Las Acacias»; la de adentro, la <b>C-VLAN</b> (<i>Customer VLAN</i>, VLAN de cliente), dice qué casa. Fibra Ejemplo la calcula con una regla que se lee a simple vista: mil, más cien por el número de puerto, más el número de ONT. Para Lucía, puerto 3 y ONT 1: <b>2010/1301</b>. El curso de <a href="https://aaramirez.github.io/olt/07-vlan-y-servicios.html" target="_blank" rel="noopener">OLT</a> explica por qué se eligió este modelo.</p><p><b>La segunda huella es la opción 82.</b> Mientras el pedido DHCP sube, la OLT le agrega la <b>opción 82</b> (<i>DHCP Relay Agent Information Option</i>, opción de información del agente de retransmisión), de la <b><a href="https://www.rfc-editor.org/rfc/rfc3046" target="_blank" rel="noopener">RFC 3046</a></b>, con dos datos:</p><ul><li>el <b>identificador del circuito</b> (<i>Agent Circuit ID</i>): <code>OLT-NORTE-1 xpon 0/5/3:1</code>, el nombre de la OLT y la dirección del puerto y la ONT;</li><li>el <b>identificador remoto</b> (<i>Agent Remote ID</i>): <code>EJMP0001A2B3</code>, el número de serie de la ONT.</li></ul><p>La OLT la agrega a todo lo que sube, la borra de lo que baja y no le cree a una casa que mande su propia opción 82: esas reglas de seguridad son de la OLT y están en su capítulo de <a href="https://aaramirez.github.io/olt/10-seguridad-del-acceso.html" target="_blank" rel="noopener">seguridad del acceso</a>. Aquí importa lo que hace el BNG con ella.</p></div><figure class="fig fig-esquema" id="04-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 380" style="min-width:680px" role="img" aria-label="Las dos huellas de la línea de Lucía en su pedido DHCP: la pareja de etiquetas S-VLAN 2010 y C-VLAN 1301, y la opción 82, que abierta byte por byte tiene el código 82, el largo 40, la subopción 1 con el circuito OLT-NORTE-1 xpon 0/5/3:1 y la subopción 2 con el número de serie EJMP0001A2B3. Abajo, lo que el BNG manda a RADIUS: el usuario es el circuito, y van también los atributos Agent-Circuit-Id, Agent-Remote-Id y la dirección física de la ONT, 00:00:5e:00:53:14. A la derecha, la comprobación: 1301 es igual a 1000 más 100 por 3 más 1, puerto 3 y ONT 1">
+<text x="20" y="30" text-anchor="start" class="t t-b">El pedido DHCP de Lucía, tal como llega al BNG</text>
+<rect x="20" y="44" width="120" height="54" rx="4" class="c-enl"/>
+<text x="80.0" y="67" text-anchor="middle" class="t t-s t-b">Ethernet</text><text x="80.0" y="86" text-anchor="middle" class="t t-xs t-m t-mono">origen: la ONT</text>
+<rect x="140" y="44" width="100" height="54" rx="4" class="c-enl" style="stroke-width:2.5;stroke:var(--warm)"/>
+<text x="190.0" y="67" text-anchor="middle" class="t t-s t-b">S-VLAN</text><text x="190.0" y="86" text-anchor="middle" class="t t-xs t-m t-mono">2010</text>
+<rect x="240" y="44" width="100" height="54" rx="4" class="c-enl" style="stroke-width:2.5;stroke:var(--warm)"/>
+<text x="290.0" y="67" text-anchor="middle" class="t t-s t-b">C-VLAN</text><text x="290.0" y="86" text-anchor="middle" class="t t-xs t-m t-mono">1301</text>
+<rect x="340" y="44" width="110" height="54" rx="4" class="c-red"/>
+<text x="395.0" y="67" text-anchor="middle" class="t t-s t-b">IP / UDP</text><text x="395.0" y="86" text-anchor="middle" class="t t-xs t-m t-mono">0.0.0.0 → todos</text>
+<rect x="450" y="44" width="170" height="54" rx="4" class="c-red"/>
+<text x="535.0" y="67" text-anchor="middle" class="t t-s t-b">DHCP Discover</text><text x="535.0" y="86" text-anchor="middle" class="t t-xs t-m t-mono">opciones…</text>
+<rect x="620" y="44" width="110" height="54" rx="4" class="c-red" style="stroke-width:2.5;stroke:var(--warm)"/>
+<text x="675.0" y="67" text-anchor="middle" class="t t-s t-b">opción 82</text><text x="675.0" y="86" text-anchor="middle" class="t t-xs t-m t-mono">la línea</text>
+<text x="240" y="120" text-anchor="middle" class="t t-s t-b k-warm">huella 1: la pareja de etiquetas</text>
+<text x="675" y="120" text-anchor="middle" class="t t-s t-b k-warm">huella 2</text>
+<path d="M640 98 L40 150 M710 98 L822 150" class="ln ln-d"/>
+<rect x="40" y="150" width="62" height="50" rx="4" class="caja"/>
+<text x="71.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">52</text><text x="71.0" y="190" text-anchor="middle" class="t t-xs t-m">código 82</text>
+<rect x="102" y="150" width="62" height="50" rx="4" class="caja"/>
+<text x="133.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">28</text><text x="133.0" y="190" text-anchor="middle" class="t t-xs t-m">largo 40</text>
+<rect x="164" y="150" width="62" height="50" rx="4" class="caja"/>
+<text x="195.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">01</text><text x="195.0" y="190" text-anchor="middle" class="t t-xs t-m">sub 1</text>
+<rect x="226" y="150" width="62" height="50" rx="4" class="caja"/>
+<text x="257.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">18</text><text x="257.0" y="190" text-anchor="middle" class="t t-xs t-m">largo 24</text>
+<rect x="288" y="150" width="250" height="50" rx="4" class="c-red"/>
+<text x="413.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">OLT-NORTE-1 xpon 0/5/3:1</text><text x="413.0" y="190" text-anchor="middle" class="t t-xs t-m">el circuito</text>
+<rect x="538" y="150" width="62" height="50" rx="4" class="caja"/>
+<text x="569.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">02</text><text x="569.0" y="190" text-anchor="middle" class="t t-xs t-m">sub 2</text>
+<rect x="600" y="150" width="62" height="50" rx="4" class="caja"/>
+<text x="631.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">0c</text><text x="631.0" y="190" text-anchor="middle" class="t t-xs t-m">largo 12</text>
+<rect x="662" y="150" width="160" height="50" rx="4" class="c-red"/>
+<text x="742.0" y="172" text-anchor="middle" class="t t-s t-b t-mono">EJMP0001A2B3</text><text x="742.0" y="190" text-anchor="middle" class="t t-xs t-m">número de serie</text>
+<text x="40" y="222" text-anchor="start" class="t t-s t-m">42 bytes en total, en texto plano: no es secreto, pero la casa no lo puede escribir.</text>
+<rect x="20" y="240" width="560" height="128" rx="10" class="c-apl"/>
+<text x="36" y="262" text-anchor="start" class="t t-s t-b">Lo que el BNG le pregunta a RADIUS</text>
+<text x="36" y="286" text-anchor="start" class="t t-s t-mono t-b">User-Name</text><text x="200" y="286" text-anchor="start" class="t t-s t-mono">OLT-NORTE-1 xpon 0/5/3:1</text>
+<text x="36" y="306" text-anchor="start" class="t t-s t-mono t-b">Agent-Circuit-Id</text><text x="200" y="306" text-anchor="start" class="t t-s t-mono">OLT-NORTE-1 xpon 0/5/3:1</text>
+<text x="36" y="326" text-anchor="start" class="t t-s t-mono t-b">Agent-Remote-Id</text><text x="200" y="326" text-anchor="start" class="t t-s t-mono">EJMP0001A2B3 (dato de control)</text>
+<text x="36" y="346" text-anchor="start" class="t t-s t-mono t-b">Calling-Station-Id</text><text x="200" y="346" text-anchor="start" class="t t-s t-mono">00:00:5e:00:53:14 (la ONT)</text>
+<rect x="600" y="240" width="340" height="128" rx="10" class="caja"/>
+<text x="616" y="262" text-anchor="start" class="t t-s t-b">Las dos huellas dicen lo mismo</text>
+<text x="616" y="288" text-anchor="start" class="t t-s t-mono">C-VLAN = 1000 + 100 × puerto + ONT</text>
+<text x="616" y="310" text-anchor="start" class="t t-s t-mono t-b">1301 = 1000 + 100 × 3 + 1</text>
+<text x="616" y="334" text-anchor="start" class="t t-s t-mono">circuito …0/5/3:1 → puerto 3, ONT 1</text>
+<text x="616" y="356" text-anchor="start" class="t t-xs t-m">si no coinciden, algo está mal cargado</text>
+</svg></div><figcaption><b>Las dos huellas de la línea de Lucía.</b> A la izquierda, una trama de un pedido DHCP tal como llega al BNG, con sus partes: la cabecera Ethernet, las dos etiquetas (S-VLAN 2010 y C-VLAN 1301) y el mensaje DHCP con la opción 82 al final. La lupa abre la opción 82 byte por byte: el código 82, el largo, la subopción 1 con el circuito <code>OLT-NORTE-1 xpon 0/5/3:1</code> y la subopción 2 con el número de serie <code>EJMP0001A2B3</code>. Abajo a la izquierda, lo que el BNG arma con eso para preguntarle a RADIUS: el usuario es el circuito; el número de serie y la dirección física de la ONT, <code>00:00:5e:00:53:14</code>, van como datos de control. Abajo a la derecha, la comprobación de que las dos huellas dicen lo mismo: C-VLAN 1301 es puerto 3, ONT 1.</figcaption></figure><div class="prose"><p>Con esas huellas, el BNG arma un pedido a RADIUS como si hubiera un usuario. En Fibra Ejemplo, el <b>usuario</b> es el identificador del circuito, <code>OLT-NORTE-1 xpon 0/5/3:1</code>, y la <b>clave</b> es un texto fijo, igual para todos, configurado en el BNG, porque RADIUS espera recibir una. Además, el BNG copia las dos subopciones en atributos propios del Broadband Forum (<i>Agent-Circuit-Id</i> y <i>Agent-Remote-Id</i>, de la <a href="https://www.rfc-editor.org/rfc/rfc4679" target="_blank" rel="noopener">RFC 4679</a>), junto con la pareja de etiquetas y la dirección física de la ONT, <code>00:00:5e:00:53:14</code>. RADIUS busca la línea en su base y contesta con el plan de quien vive ahí. El capítulo 5 recorre esa conversación.</p><p>¿Por qué el usuario es el circuito y no el número de serie? Porque el número de serie cambia cuando se cambia la ONT, como pasó en la casa 14 el sábado, y el circuito no. El identificador remoto queda como dato de control: cuando cambia, los sistemas registran que hubo un cambio de equipo.</p><p>En IPv6 la idea es la misma con otros nombres. <b>DHCPv6</b> (<i>DHCP for IPv6</i>, DHCP para IPv6) no tiene opción 82; la OLT hace de <b>agente de retransmisión liviano</b> (<i>Lightweight DHCPv6 Relay Agent</i>, LDRA, de la <a href="https://www.rfc-editor.org/rfc/rfc6221" target="_blank" rel="noopener">RFC 6221</a>) y agrega dos opciones equivalentes: el identificador de la interfaz y el identificador remoto. Así el pedido del prefijo IPv6 de la casa también llega con la línea escrita.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Arma la opción 82 de Lucía</h3></div><p>Vas a construir, byte por byte, la opción 82 que la OLT agrega a los pedidos de la casa 14, y a ver cuánto ocupa. Necesitas Python (viene en macOS y Linux; en Windows se descarga gratis de python.org). Todo corre en tu computadora y no se conecta a nada.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python -c "c=b'OLT-NORTE-1 xpon 0/5/3:1'; r=b'EJMP0001A2B3'; s=bytes([1,len(c)])+c+bytes([2,len(r)])+r; o=bytes([82,len(s)])+s; print(len(o), o.hex(' '))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print(bytes.fromhex('4f4c542d4e4f5254452d312078706f6e20302f352f333a31').decode())"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "c=b'OLT-NORTE-1 xpon 0/5/3:1'; r=b'EJMP0001A2B3'; s=bytes([1,len(c)])+c+bytes([2,len(r)])+r; o=bytes([82,len(s)])+s; print(len(o), o.hex(' '))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print(bytes.fromhex('4f4c542d4e4f5254452d312078706f6e20302f352f333a31').decode())"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primer comando arma la opción: el código 82, el largo total y las dos subopciones, cada una con su número, su largo y su texto. Anota el primer número que imprime y los primeros bytes.</span></li><li><span>Separa los bytes: <code>52</code> es 82 en hexadecimal; el siguiente es el largo; después vienen <code>01</code> y el largo del circuito, y más adelante <code>02</code> y el largo del número de serie.</span></li><li><span>El segundo comando hace el camino inverso: convierte los bytes del circuito de vuelta a texto, como lo hace el BNG.</span></li></ol><p><b>Qué observar:</b> la opción completa ocupa 42 bytes y empieza con <code>52 28 01 18</code>: código 82, largo 40, subopción 1, largo 24 (los 24 caracteres de <code>OLT-NORTE-1 xpon 0/5/3:1</code>). Más adelante aparece <code>02 0c</code>: subopción 2, largo 12, el número de serie. No hay nada cifrado: es texto plano que escribe la OLT. Su valor no está en ser secreto, sino en que la casa no lo puede escribir ni cambiar.</p></div></section>
+<section><h2>La sesión IPoE, del primer pedido a la política aplicada</h2><div class="prose"><p>Con las huellas claras, la sesión de Lucía se arma así:</p><ol class="steps"><li><span><b>Discover.</b> La ONT de la casa 14 se enciende y pide dirección a todos, en la VLAN 100. La OLT cambia la etiqueta por la pareja 2010/1301, le agrega la opción 82 y lo sube.</span></li><li><span><b>El BNG lo detiene.</b> El pedido llega a la interfaz del BNG que atiende la S-VLAN 2010. No hay ninguna sesión para esa línea, así que el BNG crea una en estado «en espera» y todavía no contesta.</span></li><li><span><b>Access-Request.</b> El BNG le pregunta a <code>radius-1</code> por el usuario <code>OLT-NORTE-1 xpon 0/5/3:1</code>, con las dos subopciones, las etiquetas y la dirección física de la ONT.</span></li><li><span><b>Access-Accept.</b> RADIUS contesta que sí, con el plan (<code>Perfil-Plan = "PLAN-200"</code>) y el pool del que sale su dirección (<code>Framed-Pool = ACACIAS-CGN</code>). Si la cuenta estuviera suspendida, la política sería <code>SUSPENDIDO</code>, que lleva al portal de pago (capítulo 6).</span></li><li><span><b>Offer.</b> Ahora sí, el BNG le ofrece a la ONT la dirección <code>100.64.12.37</code>, por una concesión de una hora, con su <b>puerta de enlace</b> (<i>default gateway</i>), <code>100.64.0.1</code>, que es el propio BNG, y los servidores <b>DNS</b> (<i>Domain Name System</i>, sistema de nombres de dominio), los que traducen nombres como <code>example.com</code> a direcciones: <code>192.0.2.53</code> y <code>192.0.2.54</code>. La oferta baja con la opción 82, que la OLT usa para saber a qué casa entregarla y borra antes de entregarla.</span></li><li><span><b>Request y Ack.</b> La ONT pide esa dirección y el BNG la confirma. En el mismo momento, el BNG instala la política del plan y anota que en la línea 2010/1301 (su interfaz <code>lag-1:2010.1301</code>) vive la dirección <code>100.64.12.37</code> con esa dirección física.</span></li><li><span><b>Contabilidad.</b> El BNG le avisa a RADIUS que la sesión empezó, igual que con PPPoE.</span></li></ol><p>Si la casa tiene IPv6, la ONT pide además, por DHCPv6, su prefijo <code>2001:db8:1200:3100::/56</code> para la casa y el <code>/64</code> del enlace, <code>2001:db8:12ff:14::/64</code>. Los dos pedidos van en paralelo, y el capítulo 7 cuenta cómo se reparte el prefijo.</p></div><figure class="fig fig-flujo" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 530" style="min-width:680px" role="img" aria-label="Flujo de una sesión IPoE con cuatro participantes: la ONT de la casa 14 manda un Discover en la VLAN 100; la OLT lo sube con las etiquetas 2010/1301 y la opción 82; el BNG pregunta a RADIUS con un Access-Request cuyo usuario es el circuito y recibe un Access-Accept con PLAN-200; el BNG ofrece la dirección 100.64.12.37 con la opción 82, que la OLT borra antes de entregar la oferta; siguen el Request y el Ack con una concesión de una hora; y el BNG avisa a RADIUS el inicio de la sesión">
+<defs><marker id="b41-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="b41-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="b41-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="b41-fl-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="b41-fl-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="b41-fl-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="b41-fl-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+<rect x="20" y="14" width="160" height="52" rx="10" class="caja"/><text x="100" y="36" text-anchor="middle" class="t t-b">ONT casa 14</text><text x="100" y="54" text-anchor="middle" class="t t-s t-m">pide dirección</text>
+<rect x="225" y="14" width="170" height="52" rx="10" class="caja"/><text x="310" y="36" text-anchor="middle" class="t t-b">OLT-NORTE-1</text><text x="310" y="54" text-anchor="middle" class="t t-s t-m">escribe la línea</text>
+<rect x="445" y="14" width="170" height="52" rx="10" class="c-red"/><text x="530" y="36" text-anchor="middle" class="t t-b">BNG-NORTE-1</text><text x="530" y="54" text-anchor="middle" class="t t-s t-m">arma la sesión</text>
+<rect x="665" y="14" width="150" height="52" rx="10" class="c-apl"/><text x="740" y="36" text-anchor="middle" class="t t-b">radius-1</text><text x="740" y="54" text-anchor="middle" class="t t-s t-m">sabe el plan</text>
+<line x1="100" y1="66" x2="100" y2="520" class="vida"/>
+<line x1="310" y1="66" x2="310" y2="520" class="vida"/>
+<line x1="530" y1="66" x2="530" y2="520" class="vida"/>
+<line x1="740" y1="66" x2="740" y2="520" class="vida"/>
+<line x1="100" y1="104" x2="308" y2="104" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b41-fl-red)"/><text x="112" y="97" text-anchor="start" class="t t-s">① <tspan class="t-mono t-b">Discover</tspan> · VLAN 100</text>
+<line x1="310" y1="144" x2="528" y2="144" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b41-fl-red)"/><text x="322" y="137" text-anchor="start" class="t t-s">② <tspan class="t-mono t-b">Discover</tspan> · 2010/1301 + 82</text>
+<text x="322" y="162" text-anchor="start" class="t t-s t-m">la OLT agrega la opción 82</text>
+<line x1="530" y1="194" x2="738" y2="194" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b41-fl-apl)"/><text x="542" y="187" text-anchor="start" class="t t-s">③ <tspan class="t-mono t-b">Access-Request</tspan></text>
+<text x="542" y="212" text-anchor="start" class="t t-s t-m">usuario: el circuito 0/5/3:1</text>
+<line x1="740" y1="244" x2="532" y2="244" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b41-fl-apl)"/><text x="542" y="237" text-anchor="start" class="t t-s">④ <tspan class="t-mono t-b">Access-Accept</tspan> · PLAN-200</text>
+<line x1="530" y1="294" x2="312" y2="294" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b41-fl-red)"/><text x="322" y="287" text-anchor="start" class="t t-s">⑤ <tspan class="t-mono t-b">Offer</tspan> · 100.64.12.37 + 82</text>
+<line x1="310" y1="334" x2="102" y2="334" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b41-fl-red)"/><text x="112" y="327" text-anchor="start" class="t t-s">⑥ <tspan class="t-mono t-b">Offer</tspan> · sin la 82</text>
+<line x1="100" y1="384" x2="528" y2="384" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b41-fl-red)"/><circle cx="310" cy="384" r="4" style="fill:var(--c-red)"/>
+<text x="112" y="377" text-anchor="start" class="t t-s">⑦ <tspan class="t-mono t-b">Request</tspan> · la OLT vuelve a agregar la 82</text>
+<line x1="530" y1="430" x2="102" y2="430" class="ln s-red" style="stroke-width:2.2" marker-end="url(#b41-fl-red)"/><circle cx="310" cy="430" r="4" style="fill:var(--c-red)"/>
+<text x="112" y="423" text-anchor="start" class="t t-s">⑧ <tspan class="t-mono t-b">Ack</tspan> · concesión de 1 hora; el BNG aplica PLAN-200</text>
+<line x1="530" y1="474" x2="738" y2="474" class="ln s-apl" style="stroke-width:2.2" marker-end="url(#b41-fl-apl)"/><text x="542" y="467" text-anchor="start" class="t t-s">⑨ <tspan class="t-mono t-b">Accounting</tspan> · inicio</text>
+<text x="100" y="512" text-anchor="middle" class="t t-s t-b k-red">sesión abierta: Lucía navega</text>
+<path d="M838 90v162" class="ln s-red" style="stroke-width:3"/><text x="850" y="143" class="t t-xs t-b k-red">IDENTIFICAR</text><text x="850" y="157" class="t t-xs t-m">la línea viaja</text><text x="850" y="171" class="t t-xs t-m">en el pedido</text><text x="850" y="185" class="t t-xs t-m">+ la consulta</text><text x="850" y="199" class="t t-xs t-m">a RADIUS</text>
+<path d="M838 278v160" class="ln s-red" style="stroke-width:3"/><text x="850" y="337" class="t t-xs t-b k-red">DIRECCIÓN</text><text x="850" y="351" class="t t-xs t-m">oferta, pedido</text><text x="850" y="365" class="t t-xs t-m">y confirmación:</text><text x="850" y="379" class="t t-xs t-m">2 idas y vueltas</text>
+<path d="M838 460v24" class="ln s-apl" style="stroke-width:3"/><text x="850" y="465" class="t t-xs t-b k-apl">CONTABILIDAD</text><text x="850" y="479" class="t t-xs t-m">no hace esperar</text>
+</svg></div><figcaption><b>Una sesión IPoE.</b> Cuatro participantes: la ONT de la casa 14, la OLT, el BNG y <code>radius-1</code>; el tiempo corre hacia abajo. ① La ONT manda el Discover en la VLAN 100. ② La OLT lo sube con las etiquetas 2010/1301 y la opción 82. ③ El BNG detiene el pedido y pregunta a RADIUS por la línea, y ④ recibe el sí con <code>PLAN-200</code>. ⑤ El BNG ofrece <code>100.64.12.37</code> con la opción 82, y ⑥ la OLT la borra y entrega la oferta solo a esa casa. ⑦ y ⑧: pedido y confirmación, por el mismo camino. ⑨ El BNG avisa a RADIUS que la sesión empezó. Las flechas azules son DHCP y las rosadas, RADIUS; los dos son protocolos de aplicación y el color solo sirve para distinguirlos.</figcaption></figure><div class="prose"><p>Fíjate en lo que no hay: ningún descubrimiento del BNG, ninguna negociación de reglas del enlace, ninguna autenticación de la ONT. La identidad viajó dentro del primer mensaje, escrita por la OLT. Por eso una sesión IPoE tiene menos pasos que una PPPoE.</p><p>Hay un último detalle de seguridad. Como no hay clave, el BNG cuida que nadie use una dirección que no le dio: en cada línea, solo deja pasar el tráfico de la dirección y la dirección física que entregó por DHCP. Un vecino que se pusiera a mano la dirección de Lucía no saldría por la línea de él.</p></div><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Sesión IPoE paso a paso</h3></div><p class="hint">Elige cómo identifica la OLT a la línea (opción 82 y etiquetas, solo etiquetas o nada) y el estado de la cuenta de Lucía. Avanza mensaje por mensaje: mira el pedido DHCP tal como sale de la casa y tal como llega al BNG, la consulta a RADIUS y la dirección asignada. Fíjate qué pasa cuando el BNG no puede saber de qué casa viene el pedido.</p><style>
+[id="04-lab-1"] svg{min-width:500px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="04-lab-1"] svg .b4a-part{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+[id="04-lab-1"] svg .b4a-part.bng{fill:var(--c-red-s);stroke:var(--c-red)}
+[id="04-lab-1"] svg .b4a-part.rad{fill:var(--c-apl-s);stroke:var(--c-apl)}
+[id="04-lab-1"] svg .b4a-pn{fill:var(--ink);font-size:13px;font-weight:700}
+[id="04-lab-1"] svg .b4a-vida{stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 5}
+[id="04-lab-1"] svg .b4a-msg line{stroke:var(--muted);stroke-width:2}
+[id="04-lab-1"] svg .b4a-msg path{fill:var(--muted)}
+[id="04-lab-1"] svg .b4a-msg circle{fill:var(--muted)}
+[id="04-lab-1"] svg .b4a-msg text{fill:var(--muted);font-size:12px;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+[id="04-lab-1"] svg .b4a-msg.fut{opacity:.18}
+[id="04-lab-1"] svg .b4a-msg.act line{stroke:var(--c-red);stroke-width:3.5}
+[id="04-lab-1"] svg .b4a-msg.act path,[id="04-lab-1"] svg .b4a-msg.act circle{fill:var(--c-red)}
+[id="04-lab-1"] svg .b4a-msg.act.apl line{stroke:var(--c-apl)}
+[id="04-lab-1"] svg .b4a-msg.act.apl path{fill:var(--c-apl)}
+[id="04-lab-1"] svg .b4a-msg.act.err line{stroke:var(--warm)}
+[id="04-lab-1"] svg .b4a-msg.act.err path{fill:var(--warm)}
+[id="04-lab-1"] svg .b4a-msg.act text{fill:var(--ink);font-weight:700}
+[id="04-lab-1"] .b4a-campos{margin:0;max-height:250px;overflow:auto;padding:10px 12px;border-radius:8px;background:var(--paper);border:1px solid var(--line);font:500 .76rem/1.5 var(--f-mono);white-space:pre;color:var(--ink)}
+</style>
+<div class="opciones">
+  <label>Cómo identifica la OLT a la línea
+    <select id="b4a-id">
+      <option value="82">Opción 82 y dos etiquetas (Las Acacias)</option>
+      <option value="vlan">Solo las dos etiquetas, sin opción 82</option>
+      <option value="nada">Nada: una VLAN para todos, sin opción 82</option>
+    </select></label>
+  <label>Cuenta de Lucía
+    <select id="b4a-cta">
+      <option value="ok">Al día</option>
+      <option value="sus">Suspendida por falta de pago</option>
+    </select></label>
+</div>
+<div class="btns">
+  <button type="button" id="b4a-ant">◀ Anterior</button>
+  <button type="button" id="b4a-sig" class="primary">Siguiente mensaje ▶</button>
+  <button type="button" id="b4a-ini">Volver al Discover</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b4a-svg" viewBox="0 0 600 400" role="img" aria-label="Diagrama de la sesión IPoE: los mensajes entre la ONT, la OLT, el BNG y RADIUS, con el actual resaltado"></svg></div>
+<div class="readout texto" id="b4a-out" aria-live="polite"></div>
+<pre class="b4a-campos" id="b4a-campos" tabindex="0" aria-label="Campos del mensaje actual"></pre></div></section>
+<section><h2>Renovar la dirección y detectar que el cliente se fue</h2><div class="prose"><p>La dirección de Lucía es un préstamo de una hora. DHCP define tres momentos en la vida de esa concesión, y cada uno tiene su nombre:</p><ul><li><b>A la mitad, la renovación</b> (<i>renewing</i>, momento T1). A los 30 minutos, la ONT le pide al BNG, directamente y sin gritarle a todos, que le extienda el préstamo. El BNG contesta con un Ack y el reloj vuelve a cero. Es lo normal: la ONT renueva cada media hora, todo el día, sin que nadie lo note.</li><li><b>Al 87,5 %, el reenganche</b> (<i>rebinding</i>, momento T2). Si el BNG no contestó la renovación, a los 52 minutos y medio la ONT pregunta a todos los servidores. Si hay un BNG de respaldo que conoce la sesión, contesta él.</li><li><b>Al 100 %, el vencimiento.</b> Si nadie contestó, la ONT deja de usar la dirección y vuelve a empezar con un Discover.</li></ul><p>Renovar es fácil. Lo difícil es lo contrario: <b>darse cuenta de que el cliente se fue.</b> Si Lucía apaga la ONT con cuidado, en teoría la ONT avisa con un <b>Release</b> (liberación). Pero cuando se corta la luz, la ONT no avisa nada. Para el BNG, la sesión sigue abierta y la dirección ocupada hasta que venza la concesión: hasta una hora con un cliente «conectado» que no existe. PPPoE tenía para eso los ecos de <b>LCP</b> (<i>Link Control Protocol</i>, protocolo de control del enlace), el «¿sigues ahí?» que el BNG manda cada 30 segundos; DHCP no tiene nada parecido.</p><p>Por eso el BNG vigila por su cuenta. Cada cierto tiempo, por ejemplo cada minuto, le pregunta a la dirección de la ONT si sigue ahí, con un mensaje <b>ARP</b> (<i>Address Resolution Protocol</i>, protocolo de resolución de direcciones), el que se usa en IPv4 para preguntar «¿quién tiene esta dirección?». En IPv6 usa su equivalente, la <b>solicitud de vecino</b> (<i>Neighbor Solicitation</i>). Si varias preguntas seguidas quedan sin respuesta, el BNG cierra la sesión, libera la dirección y manda a RADIUS el aviso de fin con el motivo de cierre.</p></div><figure class="fig fig-esquema" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 380" style="min-width:680px" role="img" aria-label="Línea de tiempo de una concesión DHCP de 60 minutos en tres historias. Normal: a los 30 minutos, el momento T1, la ONT renueva con el BNG y el reloj vuelve a cero. El BNG no contesta: la renovación del minuto 30 falla, en el minuto 52,5, el momento T2, la ONT pregunta a todos, y en el 60 la concesión vence y la ONT vuelve a empezar con un Discover. Corte de luz en el minuto 10: sin vigilancia, la sesión queda fantasma hasta el minuto 60; con preguntas ARP cada minuto, tres sin respuesta cierran la sesión en el minuto 13">
+<defs><marker id="b43-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="b43-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="b43-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="b43-fl-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="b43-fl-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="b43-fl-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="b43-fl-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20" y="30" text-anchor="start" class="t t-b">Una concesión de 60 minutos, en tres historias</text>
+<path d="M150 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="150.0" y="368" text-anchor="middle" class="t t-xs t-m t-mono">0 min</text>
+<path d="M275 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="275.0" y="368" text-anchor="middle" class="t t-xs t-m t-mono">10 min</text>
+<path d="M400 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="400.0" y="368" text-anchor="middle" class="t t-xs t-m t-mono">20 min</text>
+<path d="M525 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="525.0" y="368" text-anchor="middle" class="t t-xs t-m t-mono">30 min</text>
+<path d="M650 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="650.0" y="368" text-anchor="middle" class="t t-xs t-m t-mono">40 min</text>
+<path d="M806.25 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="806.25" y="368" text-anchor="middle" class="t t-xs t-m t-mono">52,5 min</text>
+<path d="M900 50v300" class="ln ln-d" style="opacity:.5"/>
+<text x="900.0" y="368" text-anchor="middle" class="t t-xs t-m t-mono">60 min</text>
+<text x="525.0" y="50" text-anchor="middle" class="t t-xs t-b k-red">T1 · 50 %</text>
+<text x="806.25" y="50" text-anchor="middle" class="t t-xs t-b k-red">T2 · 87,5 %</text>
+<text x="20" y="94" text-anchor="start" class="t t-s t-b">Normal</text>
+<rect x="150.0" y="78" width="375.0" height="24" rx="4" class="c-red"/>
+<rect x="525.0" y="78" width="375.0" height="24" rx="4" class="c-red" style="opacity:.55"/>
+<text x="337.5" y="94" text-anchor="middle" class="t t-xs">concesión</text>
+<text x="712.5" y="94" text-anchor="middle" class="t t-xs">renovada: el reloj vuelve a cero</text>
+<circle cx="525" cy="90" r="6" style="fill:var(--good)"/>
+<text x="525.0" y="120" text-anchor="middle" class="t t-xs t-m">Request al BNG → Ack</text>
+<text x="20" y="184" text-anchor="start" class="t t-s t-b">El BNG</text>
+<text x="20" y="200" text-anchor="start" class="t t-s t-b">no contesta</text>
+<rect x="150.0" y="168" width="750.0" height="24" rx="4" class="c-red"/>
+<circle cx="525" cy="180" r="6" style="fill:var(--warm)"/>
+<text x="525.0" y="210" text-anchor="middle" class="t t-xs t-m">renueva: nada</text>
+<circle cx="806.25" cy="180" r="6" style="fill:var(--warm)"/>
+<text x="806.25" y="210" text-anchor="middle" class="t t-xs t-m">pregunta a todos</text>
+<path d="M900 164v32" class="ln s-warm" style="stroke-width:3"/>
+<text x="894.0" y="160" text-anchor="end" class="t t-xs t-b k-warm">vence → Discover</text>
+<text x="20" y="284" text-anchor="start" class="t t-s t-b">Corte de luz</text>
+<text x="20" y="300" text-anchor="start" class="t t-s t-b">en el minuto 10</text>
+<rect x="150.0" y="250" width="125.0" height="20" rx="4" class="c-red"/>
+<path d="M275 240v80" class="ln s-warm" style="stroke-width:3"/>
+<text x="281.0" y="236" text-anchor="start" class="t t-xs t-b k-warm">la ONT se apaga sin avisar</text>
+<rect x="275.0" y="250" width="625.0" height="20" rx="4" class="caja" style="stroke:var(--warm);stroke-dasharray:5 4"/>
+<text x="587.5" y="264" text-anchor="middle" class="t t-xs">sin vigilancia: sesión fantasma hasta el minuto 60</text>
+<rect x="150.0" y="284" width="162.5" height="20" rx="4" class="c-red"/>
+<text x="287.5" y="299" text-anchor="middle" class="t t-s t-b k-warm">✕</text>
+<text x="300.0" y="299" text-anchor="middle" class="t t-s t-b k-warm">✕</text>
+<text x="312.5" y="299" text-anchor="middle" class="t t-s t-b k-warm">✕</text>
+<text x="320.5" y="299" text-anchor="start" class="t t-xs">con ARP cada minuto: 3 preguntas sin respuesta y la sesión se cierra en el minuto 13</text>
+</svg></div><figcaption><b>La vida de una concesión de una hora.</b> Una línea de tiempo de 0 a 60 minutos. Arriba, la concesión normal: a los 30 minutos (T1) la ONT renueva con el BNG y el reloj vuelve a cero. En el medio, el BNG que no contesta: a los 52,5 minutos (T2) la ONT pregunta a todos, y a los 60 la concesión vence y la ONT vuelve a empezar con un Discover. Abajo, el corte de luz: la ONT se apaga a los 10 minutos sin avisar. Sin vigilancia, la sesión queda abierta hasta el minuto 60; con las preguntas ARP del BNG, cada minuto, se cierra unos tres minutos después del corte.</figcaption></figure><div class="prose"><p>Elegir la duración de la concesión es un equilibrio. Una concesión corta hace que las direcciones de los que se fueron vuelvan antes al pool, pero multiplica los mensajes: cincuenta mil clientes que renuevan cada media hora son unas 28 renovaciones por segundo para cada BNG. Una concesión larga alivia al BNG, pero sin la vigilancia ARP deja sesiones fantasma durante horas. Con la vigilancia activa, la concesión puede ser más larga, porque ya no es ella la que detecta las ausencias.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira los tiempos de una concesión</h3></div><p>Vas a abrir una captura DHCP de la colección pública de <b>Wireshark</b>, el analizador de tráfico gratuito y de código abierto, que se descarga sin registro desde <a href="https://www.wireshark.org/download.html" target="_blank" rel="noopener">wireshark.org</a>. Tiene los cuatro mensajes de una concesión entre un equipo y un servidor DHCP de una red local. No capturas nada: solo abres un archivo.</p><ol class="steps"><li><span>Descarga <a href="https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dhcp.pcap" target="_blank" rel="noopener">dhcp.pcap</a>, de la página <a href="https://wiki.wireshark.org/SampleCaptures" target="_blank" rel="noopener">SampleCaptures</a>, y ábrela con Wireshark (<i>File</i> → <i>Open</i>).</span></li><li><span>Mira los cuatro paquetes: Discover, Offer, Request y Ack. Fíjate en las direcciones de origen y destino del primero y el tercero.</span></li><li><span>En la oferta (<i>Offer</i>), despliega <i>Dynamic Host Configuration Protocol</i> y busca tres opciones: <i>IP Address Lease Time</i> (51), <i>Renewal Time Value</i> (58) y <i>Rebinding Time Value</i> (59).</span></li><li><span>Divide los dos últimos valores por el primero.</span></li></ol><p><b>Qué observar:</b> el Discover y el Request salen desde <code>0.0.0.0</code> hacia <code>255.255.255.255</code>, porque el equipo todavía no tiene dirección y no sabe quién es el servidor. La concesión dura 3600 segundos (una hora), la renovación es a los 1800 (el 50 %) y el reenganche a los 3150 (el 87,5 %): los mismos tres momentos de esta sección. La captura es de una red local sin opción 82; en la red de un operador, cada mensaje que sube llevaría además la línea escrita por la OLT.</p></div></section>
+<section><h2>PPPoE frente a IPoE</h2><div class="prose"><p>Las dos formas terminan en lo mismo: una sesión en el BNG con una dirección y un plan. Lo que cambia es para quién es más simple cada cosa.</p><p><b>Para el cliente</b>, IPoE no tiene nada que configurar. La ONT solo necesita saber que Internet va por la VLAN 100 y que la dirección se pide por DHCP. Si la ONT se cambia, la nueva funciona sin escribir nada, y un cliente que quiere poner su propio router detrás de una ONT en modo puente tampoco tiene que pedir credenciales. Con PPPoE, la clave tiene que estar bien escrita en el equipo, y es la primera causa de «no conecta».</p><p><b>Para el técnico y para atención</b>, IPoE quita un paso de cada instalación y un tipo entero de reclamo. A cambio, el diagnóstico cambia de pregunta: con PPPoE es «¿la clave está bien?»; con IPoE es «¿el pedido llegó con la línea correcta?». Y aparece una dependencia nueva: el inventario. Si un técnico conecta la fibra de una casa en otro puerto del divisor y no lo actualiza, IPoE le da a esa casa el plan del vecino. Con PPPoE, la clave la seguiría identificando.</p><p><b>Para la red</b>, IPoE es más liviana: sin los 8 bytes de PPPoE, el paquete entero es de 1500 bytes y desaparece el problema de los sitios que no cargan del capítulo 3. El BNG no tiene que abrir ni cerrar sobres PPPoE en cada paquete, y el tráfico de video <b>multicast</b> (<i>multicast</i>, un mismo flujo para muchos receptores) y el IPv6 encajan de forma más natural. A cambio, el BNG tiene que hacer de servidor DHCP para decenas de miles de clientes y vigilar sus sesiones con ARP, porque DHCP no lo hace.</p><p>PPPoE conserva una ventaja que pesa en algunos negocios: la identidad viaja con el usuario, no con la línea. Por eso sigue siendo la forma habitual cuando un operador <b>mayorista</b> (<i>wholesale</i>) le revende el acceso a otros proveedores de Internet, que reciben las sesiones de sus clientes con su propio usuario y su propio RADIUS.</p></div><figure class="fig fig-comparacion" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 424" style="min-width:680px" role="img" aria-label="Tabla comparativa de PPPoE e IPoE en ocho filas: cómo se identifica el cliente, usuario y clave o la línea; qué se configura en la ONT, VLAN, usuario y clave o VLAN y DHCP, ventaja IPoE; mensajes hasta navegar, 17 o 4, más 2 con RADIUS, ventaja IPoE; paquete más grande, 1492 o 1500 bytes, ventaja IPoE; cómo se sabe que el cliente se fue, ecos de LCP o preguntas ARP del BNG, ventaja PPPoE; al cambiar la ONT, cargar la clave o nada, ventaja IPoE; de qué depende, la clave o el inventario; y dónde se usa, barrios antiguos y reventa mayorista o redes de fibra nuevas">
+<rect x="250" y="14" width="350" height="40" rx="6" class="c-enl"/><text x="425.0" y="40" text-anchor="middle" class="t t-b">PPPoE</text>
+<rect x="600" y="14" width="340" height="40" rx="6" class="c-red"/><text x="770.0" y="40" text-anchor="middle" class="t t-b">IPoE</text>
+<path d="M20 104H940" class="ln" style="opacity:.4"/>
+<text x="26" y="88" text-anchor="start" class="t t-s t-b">Cómo se identifica</text>
+<text x="266" y="88" text-anchor="start" class="t t-s">usuario y clave en la ONT</text>
+<text x="616" y="88" text-anchor="start" class="t t-s">la línea, escrita por la OLT</text>
+<path d="M20 146H940" class="ln" style="opacity:.4"/>
+<text x="26" y="130" text-anchor="start" class="t t-s t-b">Qué se configura en la ONT</text>
+<text x="266" y="130" text-anchor="start" class="t t-s">VLAN, usuario y clave</text>
+<rect x="604" y="109" width="332" height="32" rx="6" class="c-red" style="opacity:.9"/>
+<text x="616" y="130" text-anchor="start" class="t t-s t-b">VLAN y «pedir por DHCP»</text>
+<path d="M20 188H940" class="ln" style="opacity:.4"/>
+<text x="26" y="172" text-anchor="start" class="t t-s t-b">Mensajes hasta navegar</text>
+<text x="266" y="172" text-anchor="start" class="t t-s">17 con la ONT + 2 con RADIUS</text>
+<rect x="604" y="151" width="332" height="32" rx="6" class="c-red" style="opacity:.9"/>
+<text x="616" y="172" text-anchor="start" class="t t-s t-b">4 con la ONT + 2 con RADIUS</text>
+<path d="M20 230H940" class="ln" style="opacity:.4"/>
+<text x="26" y="214" text-anchor="start" class="t t-s t-b">Paquete más grande</text>
+<text x="266" y="214" text-anchor="start" class="t t-s">1492 bytes: hay que ajustar el MSS</text>
+<rect x="604" y="193" width="332" height="32" rx="6" class="c-red" style="opacity:.9"/>
+<text x="616" y="214" text-anchor="start" class="t t-s t-b">1500 bytes</text>
+<path d="M20 272H940" class="ln" style="opacity:.4"/>
+<text x="26" y="256" text-anchor="start" class="t t-s t-b">Cómo sabe que se fue</text>
+<rect x="254" y="235" width="342" height="32" rx="6" class="c-enl" style="opacity:.9"/>
+<text x="266" y="256" text-anchor="start" class="t t-s t-b">ecos de LCP, parte del protocolo</text>
+<text x="616" y="256" text-anchor="start" class="t t-s">preguntas ARP que agrega el BNG</text>
+<path d="M20 314H940" class="ln" style="opacity:.4"/>
+<text x="26" y="298" text-anchor="start" class="t t-s t-b">Al cambiar la ONT</text>
+<text x="266" y="298" text-anchor="start" class="t t-s">hay que cargarle la clave</text>
+<rect x="604" y="277" width="332" height="32" rx="6" class="c-red" style="opacity:.9"/>
+<text x="616" y="298" text-anchor="start" class="t t-s t-b">funciona sin tocar nada</text>
+<path d="M20 356H940" class="ln" style="opacity:.4"/>
+<text x="26" y="340" text-anchor="start" class="t t-s t-b">De qué depende</text>
+<text x="266" y="340" text-anchor="start" class="t t-s">de la clave bien escrita</text>
+<text x="616" y="340" text-anchor="start" class="t t-s">del inventario de puertos</text>
+<path d="M20 398H940" class="ln" style="opacity:.4"/>
+<text x="26" y="382" text-anchor="start" class="t t-s t-b">Dónde se usa</text>
+<text x="266" y="382" text-anchor="start" class="t t-s">barrios antiguos y reventa mayorista</text>
+<text x="616" y="382" text-anchor="start" class="t t-s">redes de fibra nuevas</text>
+<text x="20" y="412" text-anchor="start" class="t t-s t-m">Resaltada, la columna que tiene ventaja clara en esa fila; sin resaltar, cuando depende del caso.</text>
+</svg></div><figcaption><b>PPPoE e IPoE, lado a lado.</b> Una tabla con dos columnas y ocho filas: cómo se identifica el cliente (usuario y clave, o la línea), qué se configura en la ONT, mensajes hasta navegar, tamaño máximo de paquete (1492 o 1500), cómo se detecta que el cliente se fue (ecos de LCP o preguntas ARP del BNG), qué pasa al cambiar la ONT, de qué depende que funcione (de la clave o del inventario de la OLT) y dónde se sigue usando cada una. Cuando una de las dos tiene ventaja clara en una fila, su celda está resaltada.</figcaption></figure><div class="prose"><p>Compara las dos sesiones en una misma carrera.</p></div><div class="lab" id="04-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>PPPoE o IPoE</h3></div><p class="hint">Aprieta «Conectar» y mira las dos sesiones avanzar lado a lado, mensaje por mensaje. Mueve el tiempo de ida y vuelta entre la casa y el BNG y el que tarda RADIUS en contestar, y activa o desactiva IPv6: mira cuántos mensajes necesita cada una, cuánto tarda en navegar y qué hay que configurar en la ONT en cada caso.</p><style>
+[id="04-lab-2"] .b4b-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+[id="04-lab-2"] .b4b-col{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);min-width:0}
+[id="04-lab-2"] .b4b-col h4{margin:0 0 6px;font:700 .95rem var(--f-display)}
+[id="04-lab-2"] .b4b-col.pppoe h4{color:var(--c-enl)}
+[id="04-lab-2"] .b4b-col.ipoe h4{color:var(--c-red)}
+[id="04-lab-2"] .b4b-bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0 8px}
+[id="04-lab-2"] .b4b-bar i{display:block;height:100%;width:0}
+[id="04-lab-2"] .pppoe .b4b-bar i{background:var(--c-enl)}
+[id="04-lab-2"] .ipoe .b4b-bar i{background:var(--c-red)}
+[id="04-lab-2"] .b4b-lista{list-style:none;margin:0;padding:0;font:500 .76rem/1.55 var(--f-mono);max-height:300px;overflow:auto}
+[id="04-lab-2"] .b4b-lista li{display:flex;gap:8px;opacity:.22}
+[id="04-lab-2"] .b4b-lista li.v{opacity:1}
+[id="04-lab-2"] .b4b-lista li b{font-weight:500;color:var(--muted);min-width:4.4em;text-align:right}
+[id="04-lab-2"] .b4b-lista li.r span{color:var(--c-apl)}
+[id="04-lab-2"] .b4b-lista li.ok span{color:var(--good);font-weight:700}
+[id="04-lab-2"] .b4b-cfg{margin:8px 0 0;font:500 .8rem var(--f-body);color:var(--muted)}
+</style>
+<div class="ctls">
+  <label class="ctl">Ida y vuelta entre la casa y el BNG <output id="b4b-a-o">2 ms</output>
+    <input type="range" id="b4b-a" min="1" max="30" step="1" value="2"></label>
+  <label class="ctl">Tiempo de respuesta de RADIUS <output id="b4b-r-o">10 ms</output>
+    <input type="range" id="b4b-r" min="1" max="80" step="1" value="10"></label>
+</div>
+<div class="opciones">
+  <label>IPv6
+    <select id="b4b-v6"><option value="no">Solo IPv4</option><option value="si">IPv4 e IPv6</option></select></label>
+</div>
+<div class="btns">
+  <button type="button" id="b4b-go" class="primary">Conectar ▶</button>
+  <button type="button" id="b4b-rst">Borrar</button>
+</div>
+<div class="b4b-dos">
+  <div class="b4b-col pppoe"><h4>PPPoE</h4><div class="b4b-bar"><i id="b4b-bp"></i></div><ol class="b4b-lista" id="b4b-lp" aria-label="Mensajes de PPPoE"></ol>
+    <p class="b4b-cfg">En la ONT: VLAN, usuario <code>lparedes@fibraejemplo</code> y clave. Paquete máximo: 1492 bytes.</p></div>
+  <div class="b4b-col ipoe"><h4>IPoE</h4><div class="b4b-bar"><i id="b4b-bi"></i></div><ol class="b4b-lista" id="b4b-li" aria-label="Mensajes de IPoE"></ol>
+    <p class="b4b-cfg">En la ONT: VLAN 100 y «pedir por DHCP». Paquete máximo: 1500 bytes.</p></div>
+</div>
+<div class="readout texto" id="b4b-out" aria-live="polite"></div></div></section>
+<section><h2>Migrar de PPPoE a IPoE sin cortar a nadie</h2><div class="prose"><p>Fibra Ejemplo quiere pasar los barrios antiguos a IPoE, como Las Acacias. No puede apagar PPPoE un domingo y prender IPoE el lunes: serían miles de clientes sin Internet al mismo tiempo. La migración se hace en olas, y cada ola se puede deshacer.</p><p><b>1. El BNG acepta las dos formas en la misma línea.</b> Antes de tocar una sola casa, la interfaz del BNG que atiende cada barrio se configura para recibir, en las mismas etiquetas, tanto PADI de PPPoE como Discover de DHCP. Así, cada casa puede estar en una forma o en la otra sin que nadie más se entere.</p><p><b>2. RADIUS conoce cada línea.</b> Para cada casa hace falta un registro nuevo, cuyo usuario es el circuito de la OLT, con el mismo plan que tiene hoy el usuario PPPoE. Los datos salen del inventario de los sistemas de operación, en el curso de <a href="https://aaramirez.github.io/oss/temario.html" target="_blank" rel="noopener">OSS</a>. Hay un truco para verificarlo antes de migrar: las sesiones PPPoE de hoy ya llegan con la línea que agrega la OLT, así que los registros de contabilidad dicen desde qué circuito se conecta cada usuario. Si el inventario dice otra cosa, el error aparece antes de que un cliente reciba el plan del vecino.</p><p><b>3. Se cambia la ONT a distancia.</b> La configuración de Internet de cada ONT pasa de «PPPoE con usuario y clave» a «DHCP», desde el <b>ACS</b> (<i>Auto Configuration Server</i>, servidor de autoconfiguración), el sistema que configura las ONT a distancia, en el curso de <a href="https://aaramirez.github.io/gestion-remota-de-equipos/temario.html" target="_blank" rel="noopener">Gestión remota de equipos</a>. Primero un piloto con una veintena de casas, después un puerto de la OLT por noche. Cada casa pierde la conexión unos segundos, mientras la ONT cierra su sesión PPPoE y pide su dirección por DHCP.</p><p><b>4. Se vigila y se puede volver atrás.</b> Después de cada ola se comparan dos números: cuántas sesiones PPPoE se cerraron y cuántas IPoE se abrieron. Deben ser iguales. Si una casa no aparece en IPoE, el ACS le devuelve la configuración PPPoE, que sigue funcionando porque su usuario todavía existe en RADIUS.</p><p><b>5. Se limpia.</b> Semanas después de la última ola, cuando nadie volvió a PPPoE, se borran los usuarios PPPoE viejos y se quita PPPoE de esas interfaces del BNG.</p></div><figure class="fig fig-esquema" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 410" style="min-width:680px" role="img" aria-label="Migración de PPPoE a IPoE en cinco etapas: preparar el BNG para aceptar las dos formas en la misma línea, cargar en RADIUS una entrada por circuito verificada con la contabilidad de PPPoE, un piloto con una veintena de casas, olas de un puerto de la OLT por noche desde el ACS, y limpiar los usuarios PPPoE viejos. Debajo, dos áreas escalonadas: las sesiones PPPoE bajan de ola en ola mientras las IPoE suben, y en cada ola una flecha de vuelta atrás indica que el ACS puede devolver una casa a PPPoE">
+<defs><marker id="b45-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker><marker id="b45-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker><marker id="b45-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker><marker id="b45-fl-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-tra)"/></marker><marker id="b45-fl-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-fis)"/></marker><marker id="b45-fl-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker><marker id="b45-fl-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--warm)"/></marker></defs>
+<rect x="20" y="20" width="176" height="104" rx="10" class="caja"/>
+<text x="34" y="46" text-anchor="start" class="t t-b">1. Preparar el BNG</text>
+<text x="34" y="68" text-anchor="start" class="t t-s t-m">acepta PPPoE e</text>
+<text x="34" y="85" text-anchor="start" class="t t-s t-m">IPoE en la misma</text>
+<text x="34" y="102" text-anchor="start" class="t t-s t-m">línea</text>
+<path d="M196 72h10" class="ln"/>
+<rect x="206" y="20" width="176" height="104" rx="10" class="caja"/>
+<text x="220" y="46" text-anchor="start" class="t t-b">2. Cargar RADIUS</text>
+<text x="220" y="68" text-anchor="start" class="t t-s t-m">una entrada por</text>
+<text x="220" y="85" text-anchor="start" class="t t-s t-m">circuito, verificada</text>
+<text x="220" y="102" text-anchor="start" class="t t-s t-m">con la contabilidad</text>
+<path d="M382 72h10" class="ln"/>
+<rect x="392" y="20" width="176" height="104" rx="10" class="caja"/>
+<text x="406" y="46" text-anchor="start" class="t t-b">3. Piloto</text>
+<text x="406" y="68" text-anchor="start" class="t t-s t-m">una veintena</text>
+<text x="406" y="85" text-anchor="start" class="t t-s t-m">de casas</text>
+<path d="M568 72h10" class="ln"/>
+<rect x="578" y="20" width="176" height="104" rx="10" class="caja"/>
+<text x="592" y="46" text-anchor="start" class="t t-b">4. Olas</text>
+<text x="592" y="68" text-anchor="start" class="t t-s t-m">un puerto de la</text>
+<text x="592" y="85" text-anchor="start" class="t t-s t-m">OLT por noche,</text>
+<text x="592" y="102" text-anchor="start" class="t t-s t-m">desde el ACS</text>
+<path d="M754 72h10" class="ln"/>
+<rect x="764" y="20" width="176" height="104" rx="10" class="caja"/>
+<text x="778" y="46" text-anchor="start" class="t t-b">5. Limpiar</text>
+<text x="778" y="68" text-anchor="start" class="t t-s t-m">borrar usuarios</text>
+<text x="778" y="85" text-anchor="start" class="t t-s t-m">PPPoE viejos</text>
+<path d="M20 330 L20 180 L206 180 L206 180 L392 180 L392 184.5 L470 184.5 L470 217.5 L548 217.5 L548 255 L626 255 L626 292.5 L704 292.5 L704 330 L920 330 L920 330 Z" class="c-enl" style="opacity:.75"/>
+<path d="M20 330 L20 330 L206 330 L206 330 L392 330 L392 325.5 L470 325.5 L470 292.5 L548 292.5 L548 255 L626 255 L626 217.5 L704 217.5 L704 180 L920 180 L920 330 Z" class="c-red" style="opacity:.55"/>
+<path d="M20 330H920" class="ln"/>
+<text x="40" y="200" text-anchor="start" class="t t-s t-b k-enl">sesiones PPPoE</text>
+<text x="900" y="200" text-anchor="end" class="t t-s t-b k-red">sesiones IPoE</text>
+<path d="M461 360 C451 380 421 380 411 360" class="ln s-warm" style="stroke-width:2" marker-end="url(#b45-fl-w)"/>
+<path d="M539 360 C529 380 499 380 489 360" class="ln s-warm" style="stroke-width:2" marker-end="url(#b45-fl-w)"/>
+<path d="M617 360 C607 380 577 380 567 360" class="ln s-warm" style="stroke-width:2" marker-end="url(#b45-fl-w)"/>
+<path d="M695 360 C685 380 655 380 645 360" class="ln s-warm" style="stroke-width:2" marker-end="url(#b45-fl-w)"/>
+<text x="548" y="400" text-anchor="middle" class="t t-s k-warm">en cada ola, el ACS puede devolver una casa a PPPoE mientras su usuario siga en RADIUS</text>
+<text x="20" y="156" text-anchor="start" class="t t-s t-b">Después de cada ola: sesiones PPPoE que se cerraron = sesiones IPoE que se abrieron</text>
+</svg></div><figcaption><b>La migración en olas.</b> Una línea de tiempo con cinco etapas: preparar el BNG para las dos formas, cargar las líneas en RADIUS y verificarlas contra la contabilidad de PPPoE, el piloto, las olas por puerto de la OLT y la limpieza. Debajo, dos barras que avanzan en sentido contrario: las sesiones PPPoE, que bajan de ola en ola, y las IPoE, que suben. En cada ola, una flecha de vuelta atrás: el ACS puede devolver una casa a PPPoE mientras su usuario siga en RADIUS.</figcaption></figure><div class="prose"><p>Hay clientes que el ACS no alcanza: los que tienen su propio router detrás de una ONT en modo puente y escribieron ellos mismos el usuario PPPoE. Para ellos, la migración es un aviso de atención al cliente con fecha e instrucciones, no un cambio a distancia. Por eso la migración no es solo un proyecto de red: atención, ventas y comunicación tienen que saber qué día le toca a cada barrio.</p></div><div class="caso"><b>Un caso real</b><p>Un operador FTTH de la región migró sus barrios de PPPoE a IPoE en unos pocos meses. Antes de la primera ola cruzó el inventario de puertos con los registros de contabilidad de PPPoE, que ya traían la línea de la OLT, y encontró una parte de las casas conectadas en un puerto distinto del que decía el sistema: fibras cambiadas de lugar en reparaciones que nadie había anotado. Con PPPoE, esos errores eran invisibles, porque la clave identificaba al cliente. Con IPoE, cada uno habría sido un cliente navegando con el plan de su vecino. Los corrigió primero y migró después. La lección: IPoE no perdona un inventario desordenado, y conviene ordenarlo antes de necesitarlo.</p></div><div class="ml"><b>En la práctica</b><p>Ante un cliente IPoE que no navega con la ONT en línea, no hay clave que revisar. Las preguntas son otras. ¿El BNG tiene una sesión en la línea 2010/1301, o en el circuito <code>OLT-NORTE-1 xpon 0/5/3:1</code>? Si no la tiene, ¿llegó algún Discover? Si no llegó, el problema está en la VLAN o en la OLT. Si llegó y RADIUS lo rechazó, la línea no está cargada o no coincide con el inventario. Si la sesión existe, se mira su política: un cliente en <code>SUSPENDIDO</code> no navega, aunque todo funcione. Y si la sesión existe con su plan, el problema ya no es IPoE: es la dirección, los DNS o el <b>CGNAT</b> (<i>Carrier-Grade NAT</i>, traducción de direcciones de nivel de operador), que se ven en el capítulo 11.</p></div><div class="prose"><p>La idea con la que cierra este capítulo es la que hace de IPoE la forma preferida para la fibra: <b>con IPoE, la identidad del cliente es su línea, no una clave: el equipo de la casa se vuelve intercambiable.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué hace el BNG cuando recibe un Discover de una línea que no tiene sesión?</summary><p>Lo detiene, crea una sesión en espera, le pregunta a RADIUS por la línea y, con el sí y el plan, recién entonces le ofrece una dirección.</p></details><details><summary>¿Cuáles son las dos huellas de la línea que llegan con el pedido de Lucía y quién las pone?</summary><p>La pareja de etiquetas S-VLAN 2010 y C-VLAN 1301, y la opción 82 con el circuito <code>OLT-NORTE-1 xpon 0/5/3:1</code> y el número de serie <code>EJMP0001A2B3</code>. Las dos las pone la OLT, no la casa.</p></details><details><summary>¿Por qué Fibra Ejemplo usa el circuito, y no el número de serie, como usuario en RADIUS?</summary><p>Porque el número de serie cambia cuando se reemplaza la ONT y el circuito no. Así una ONT nueva funciona sin tocar RADIUS.</p></details><details><summary>Con una concesión de una hora, ¿cuándo renueva la ONT y qué pasa si el BNG no contesta?</summary><p>Renueva a los 30 minutos (T1). Si el BNG no contesta, a los 52,5 minutos (T2) pregunta a todos los servidores, y a los 60 la concesión vence y vuelve a empezar con un Discover.</p></details><details><summary>¿Cómo se entera el BNG de que una casa con IPoE se quedó sin luz?</summary><p>Preguntándole por ARP (o por solicitud de vecino en IPv6) cada cierto tiempo; si varias preguntas quedan sin respuesta, cierra la sesión. DHCP no tiene un mecanismo propio, y la ONT sin luz no manda Release.</p></details><details><summary>¿Qué riesgo nuevo trae IPoE que PPPoE no tenía?</summary><p>Que depende del inventario de la OLT: si una casa queda en un puerto distinto del registrado, recibe el plan del cliente que el sistema tiene en ese puerto.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué hace el <i>DHCP snooping</i> de un switch y en qué se parece a lo que hacen la OLT y el BNG con los pedidos DHCP?<small>Pista: busca «DHCP snooping trusted untrusted ports».</small></li><li>¿Qué es 802.1X y por qué algunos operadores lo usan para autenticar el equipo de la casa en redes IPoE?<small>Pista: busca «IEEE 802.1X EAP banda ancha».</small></li><li>¿Qué es la opción 61 de DHCP (<i>client identifier</i>) y en qué se diferencia de la dirección física del equipo?<small>Pista: busca «DHCP option 61 client identifier».</small></li><li>¿Por qué los celulares y las computadoras modernas cambian su dirección física al conectarse a cada red, y qué problema le causaría eso a un operador que identificara a sus clientes por esa dirección?<small>Pista: busca «MAC aleatoria privacidad Wi-Fi».</small></li><li>¿Qué es SLAAC y en qué se diferencia de pedir una dirección IPv6 por DHCPv6?<small>Pista: busca «SLAAC vs DHCPv6».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.rfc-editor.org/rfc/rfc2131" target="_blank" rel="noopener">RFC 2131: el protocolo DHCP (inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc3046" target="_blank" rel="noopener">RFC 3046: la opción 82, información del agente de retransmisión (inglés) <small>norma</small></a><a class="vid" href="https://www.broadband-forum.org/pdfs/tr-101-2-0-0.pdf" target="_blank" rel="noopener">TR-101: Migration to Ethernet-Based Broadband Aggregation (Broadband Forum, inglés) <small>norma</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc4679" target="_blank" rel="noopener">RFC 4679: los atributos RADIUS del Broadband Forum, como Agent-Circuit-Id (inglés) <small>norma</small></a><a class="vid" href="https://aaramirez.github.io/telco/08-los-servicios-invisibles.html" target="_blank" rel="noopener">Los servicios invisibles: DNS, DHCP y NTP, capítulo 8 de Cómo funciona un telco <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const X={o:75,l:225,b:375,r:525};
+  const MAC='00:00:5e:00:53:14';
+  const CIR='OLT-NORTE-1 xpon 0/5/3:1', REM='EJMP0001A2B3';
+  let paso=0,P=[];
+  function armar(){
+    const id=$('#b4a-id').value, sus=$('#b4a-cta').value==='sus';
+    const S=[];
+    const m=(de,a,n,x,e,o)=>S.push(Object.assign({de:de,a:a,n:n,x:x,e:e},o||{}));
+    const dhcp=(tipo,extra)=>'IP/UDP    0.0.0.0:68 → 255.255.255.255:67\nDHCP      '+tipo+' · xid 0x3d1d0001\n  chaddr        '+MAC+' (ONT de Lucía)\n'+extra;
+    const et=id==='nada'?'VLAN 2000 (la misma para todo el barrio)':'S-VLAN 2010 / C-VLAN 1301';
+    const o82=id==='82'?'  opción 82\n    1 circuito  '+CIR+'\n    2 remoto    '+REM+'\n':'  (sin opción 82)\n';
+    m('o','l','Discover','Ethernet  destino ff:ff:ff:ff:ff:ff · origen '+MAC+'\n          VLAN 100 (Internet en la casa)\n'+dhcp('Discover','  opción 53  tipo 1 (Discover)\n  opción 55  pide: máscara, router, DNS, concesión\n'),
+      'La ONT de la casa 14 pide dirección a todos, como cualquier equipo. No dice quién es: no sabe en qué puerto está ni tiene usuario.');
+    m('l','b','Discover'+(id==='82'?' + op. 82':''),'Ethernet  destino ff:ff:ff:ff:ff:ff · origen '+MAC+'\n          '+et+'\n'+dhcp('Discover','  opción 53  tipo 1 (Discover)\n'+o82),
+      ({'82':'La OLT cambia la VLAN 100 por la pareja 2010/1301 y agrega la opción 82 con el circuito y el número de serie. El pedido llega al BNG con las dos huellas de la línea.',
+        vlan:'La OLT pone la pareja 2010/1301 pero no agrega la opción 82. Al BNG le queda una sola huella: las etiquetas, que igual dicen puerto 3, ONT 1.',
+        nada:'Todo el barrio comparte una sola VLAN y la OLT no agrega nada. Al BNG solo le llega la dirección física de la ONT, que el cliente puede cambiar.'})[id]);
+    const user=({'82':CIR,vlan:'BNG-NORTE-1 lag-1:2010.1301',nada:MAC})[id];
+    m('b','r','Access-Request','IP/UDP    BNG-NORTE-1 → radius-1 · puerto 1812\nRADIUS    Access-Request · id 77\n  User-Name          '+user+'\n  User-Password      (texto fijo del BNG, igual para todos)\n'+(id==='82'?'  Agent-Circuit-Id   '+CIR+'\n  Agent-Remote-Id    '+REM+'\n':'')+(id!=='nada'?'  NAS-Port-Id        lag-1:2010.1301\n':'')+'  Calling-Station-Id '+MAC,
+      'El BNG detuvo el Discover y le pregunta a RADIUS por la línea. '+({'82':'El usuario es el circuito que escribió la OLT; la clave es un texto fijo, porque RADIUS espera una.',vlan:'Sin opción 82, el BNG arma el usuario con su nombre y la pareja de etiquetas. Sirve, siempre que el inventario de RADIUS esté escrito así.',nada:'Sin huellas de la línea, el BNG solo puede preguntar por la dirección física de la ONT.'})[id],{apl:1});
+    if(id==='nada'){
+      m('r','b','Access-Reject','IP/UDP    radius-1 → BNG-NORTE-1 · puerto 1812\nRADIUS    Access-Reject · id 77\n  Reply-Message  "dirección física desconocida"',
+        'RADIUS no conoce esa dirección física: los clientes están cargados por línea, no por equipo. El BNG no contesta el Discover y la ONT lo repetirá cada pocos segundos. Si se registraran las direcciones físicas, bastaría cambiar el router para dejar de ser reconocido, o copiar la dirección del vecino para hacerse pasar por él.',{apl:1,err:1,fin:'sin sesión'});
+      return S;
+    }
+    m('r','b','Accept · '+(sus?'SUSPENDIDO':'PLAN-200'),'IP/UDP    radius-1 → BNG-NORTE-1 · puerto 1812\nRADIUS    Access-Accept · id 77\n  Framed-Pool           ACACIAS-CGN  (de ahí sale 100.64.12.37)\n  Perfil-Plan           '+(sus?'"SUSPENDIDO"  (solo el portal de pago)':'"PLAN-200"')+'\n  Delegated-IPv6-Prefix 2001:db8:1200:3100::/56\n  Acct-Interim-Interval 900',
+      sus?'RADIUS dice que sí, la línea es de Lucía, pero con la política SUSPENDIDO: tendrá dirección, pero solo podrá abrir el portal de pago. Cómo se cambia en caliente al pagar está en el capítulo 6.':'RADIUS reconoce la línea y contesta con el plan de quien vive ahí: PLAN-200, el pool del que sale su dirección y su prefijo IPv6. Perfil-Plan es el atributo de perfil de la marca del BNG; cada fabricante le da su propio nombre.',{apl:1,err:sus?1:0});
+    const oferta=(tipo,con82)=>'IP/UDP    100.64.0.1:67 → 100.64.12.37:68\nDHCP      '+tipo+' · xid 0x3d1d0001\n  yiaddr        100.64.12.37\n  opción 51  concesión 3600 s (1 hora)\n  opción 58  renovar a los 1800 s\n  opción 59  reenganche a los 3150 s\n  opción 3   router 100.64.0.1 (el BNG)\n  opción 6   DNS 192.0.2.53, 192.0.2.54\n'+(con82?o82:'');
+    m('b','l','Offer'+(id==='82'?' + op. 82':''),'Ethernet  destino '+MAC+'\n          '+et+'\n'+oferta('Offer',true),
+      'Ahora sí, el BNG ofrece la dirección, con la concesión de una hora, la puerta de enlace y los DNS.'+(id==='82'?' Devuelve la opción 82 para que la OLT sepa a qué casa entregarla.':''));
+    m('l','o','Offer','Ethernet  destino '+MAC+'\n          VLAN 100\n'+oferta('Offer',false),
+      id==='82'?'La OLT lee la opción 82, borra la opción y entrega la oferta solo a la casa 14. La ONT nunca ve cómo se llama su puerto.':'La OLT entrega la oferta a la casa por la VLAN de la línea.');
+    m('o','b','Request','IP/UDP    0.0.0.0:68 → 255.255.255.255:67\nDHCP      Request · xid 0x3d1d0001\n  opción 50  pide 100.64.12.37\n  opción 54  al servidor 100.64.0.1\n'+(id==='82'?'  (la OLT vuelve a agregar la opción 82 al pasar)\n':''),
+      'La ONT pide formalmente la dirección ofrecida. Pasa otra vez por la OLT, que vuelve a escribir la línea.',{via:1});
+    m('b','o','Ack','IP/UDP    100.64.0.1:67 → 100.64.12.37:68\nDHCP      Ack · xid 0x3d1d0001\n  yiaddr        100.64.12.37\n  opción 51  concesión 3600 s',
+      'El BNG confirma. En ese momento instala la política '+(sus?'SUSPENDIDO':'PLAN-200')+' y anota la sesión: en la línea 2010/1301 vive 100.64.12.37 con esa dirección física, y solo ese tráfico puede salir por ahí.',{via:1});
+    m('b','r','Accounting · inicio','IP/UDP    BNG-NORTE-1 → radius-1 · puerto 1813\nRADIUS    Accounting-Request · id 78\n  Acct-Status-Type   Start\n  User-Name          '+user+'\n  Framed-IP-Address  100.64.12.37\n  NAS-Port-Id        lag-1:2010.1301',
+      'El BNG avisa a RADIUS que la sesión empezó. Sesión de Lucía: línea 2010/1301 · '+(id==='82'?CIR+' · ':'')+'100.64.12.37 · '+(sus?'SUSPENDIDO':'PLAN-200')+' · concesión de 1 hora.',{apl:1,fin:sus?'sesión en el portal':'sesión abierta'});
+    return S;
+  }
+  function dibujar(){
+    const H=70+P.length*38+12;const svg=$('#b4a-svg');svg.setAttribute('viewBox','0 0 600 '+H);
+    let h='';
+    [['o','ONT','b4a-part'],['l','OLT','b4a-part'],['b','BNG','b4a-part bng'],['r','radius-1','b4a-part rad']].forEach(p=>{
+      h+='<rect x="'+(X[p[0]]-62)+'" y="10" width="124" height="36" rx="9" class="'+p[2]+'"/><text x="'+X[p[0]]+'" y="33" text-anchor="middle" class="b4a-pn">'+p[1]+'</text><line x1="'+X[p[0]]+'" y1="46" x2="'+X[p[0]]+'" y2="'+(H-6)+'" class="b4a-vida"/>';
+    });
+    P.forEach((m,i)=>{
+      const y=84+i*38,x1=X[m.de],x2=X[m.a],d=x2>x1?-1:1;
+      const cls='b4a-msg'+(i>paso?' fut':'')+(i===paso?' act':'')+(m.apl?' apl':'')+(m.err?' err':'');
+      h+='<g class="'+cls+'"><line x1="'+x1+'" y1="'+y+'" x2="'+(x2+d*8)+'" y2="'+y+'"/><path d="M'+x2+' '+y+' l'+(d*10)+' -5 v10z"/>'+(m.via?'<circle cx="'+X.l+'" cy="'+y+'" r="4"/>':'')+
+        '<text x="'+((x1+x2)/2)+'" y="'+(y-7)+'" text-anchor="middle">'+(i+1)+'. '+m.n+'</text></g>';
+    });
+    svg.innerHTML=h;
+  }
+  function mostrar(){
+    paso=Math.max(0,Math.min(paso,P.length-1));dibujar();
+    const m=P[paso],nom={o:'ONT',l:'OLT',b:'BNG',r:'RADIUS'};
+    $('#b4a-campos').textContent=m.x;
+    $('#b4a-out').innerHTML='<span class="'+(m.err?'warn':'big')+'">'+(paso+1)+' de '+P.length+' · '+nom[m.de]+' → '+nom[m.a]+' · '+m.n+'</span><span>'+m.e+'</span>'+(m.fin?'<span class="'+(m.err?'warn':'ok')+'">Resultado: '+m.fin+'.</span>':'');
+    $('#b4a-ant').disabled=paso===0;$('#b4a-sig').disabled=paso===P.length-1;
+  }
+  function rehacer(){P=armar();paso=0;mostrar();}
+  $('#b4a-sig').addEventListener('click',()=>{paso++;mostrar();});
+  $('#b4a-ant').addEventListener('click',()=>{paso--;mostrar();});
+  $('#b4a-ini').addEventListener('click',()=>{paso=0;mostrar();});
+  $('#b4a-id').addEventListener('change',rehacer);
+  $('#b4a-cta').addEventListener('change',rehacer);
+  rehacer();
+})();
+</script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const reducido=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timers=[];
+  function calcular(){
+    const A=+$('#b4b-a').value, R=+$('#b4b-r').value, v6=$('#b4b-v6').value==='si', a=A/2;
+    const p=[];const P=(t,n,r)=>p.push({t:t,n:n,r:!!r});
+    P(a,'PADI →');P(2*a,'← PADO');P(3*a,'PADR →');P(4*a,'← PADS');
+    P(5*a,'LCP Configure-Request →');P(5*a,'← LCP Configure-Request');P(6*a,'LCP Configure-Ack →');P(6*a,'← LCP Configure-Ack');
+    P(7*a,'← CHAP Challenge');P(8*a,'CHAP Response →');P(8*a+R/2,'BNG → RADIUS: Access-Request',1);P(8*a+R,'RADIUS → BNG: Access-Accept',1);P(9*a+R,'← CHAP Success');
+    P(10*a+R,'IPCP Request 0.0.0.0 →');P(10*a+R,'← IPCP Request (del BNG)');P(11*a+R,'← IPCP Nak 100.64.12.37');P(11*a+R,'IPCP Ack (al BNG) →');P(12*a+R,'IPCP Request 100.64.12.37 →');P(13*a+R,'← IPCP Ack');
+    if(v6){P(10*a+R,'IPv6CP Configure-Request →');P(10*a+R,'← IPv6CP Configure-Request');P(11*a+R,'IPv6CP Configure-Ack →');P(11*a+R,'← IPv6CP Configure-Ack');
+      P(12*a+R,'DHCPv6 Solicit →');P(13*a+R,'← DHCPv6 Advertise');P(14*a+R,'DHCPv6 Request →');P(15*a+R,'← DHCPv6 Reply /56');}
+    const i=[];const I=(t,n,r)=>i.push({t:t,n:n,r:!!r});
+    I(a,'Discover + opción 82 →');I(a+R/2,'BNG → RADIUS: Access-Request',1);I(a+R,'RADIUS → BNG: Access-Accept',1);I(2*a+R,'← Offer 100.64.12.37');I(3*a+R,'Request →');I(4*a+R,'← Ack');
+    if(v6){I(a,'DHCPv6 Solicit + línea →');I(2*a+R,'← DHCPv6 Advertise');I(3*a+R,'DHCPv6 Request →');I(4*a+R,'← DHCPv6 Reply /56');}
+    [p,i].forEach(L=>L.sort((x,y)=>x.t-y.t));
+    const tp=p[p.length-1].t, ti=i[i.length-1].t;
+    return {p:p,i:i,tp:tp,ti:ti,vp:Math.round((tp-R)/a),vi:Math.round((ti-R)/a)};
+  }
+  const f=t=>(Math.round(t*10)/10).toLocaleString('es')+' ms';
+  function lista(el,L){el.innerHTML=L.map(m=>'<li class="'+(m.r?'r':'')+'"><b>'+f(m.t)+'</b><span>'+m.n+'</span></li>').join('')+'<li class="ok"><b></b><span>navegando</span></li>';}
+  function borrar(){
+    timers.forEach(clearTimeout);timers=[];
+    const c=calcular();lista($('#b4b-lp'),c.p);lista($('#b4b-li'),c.i);
+    $('#b4b-bp').style.width='0';$('#b4b-bi').style.width='0';
+    $('#b4b-out').innerHTML='<span>Mueve los tiempos y aprieta «Conectar».</span>';
+  }
+  function resumen(c){
+    const np=c.p.filter(m=>!m.r).length, ni=c.i.filter(m=>!m.r).length;
+    $('#b4b-out').innerHTML='<span class="big">PPPoE navega a los '+f(c.tp)+' · IPoE a los '+f(c.ti)+'</span>'+
+      '<span>Mensajes con la ONT: PPPoE '+np+', IPoE '+ni+'. Las dos hacen una consulta a RADIUS (2 mensajes más).</span>'+
+      '<span>PPPoE necesita unos '+c.vp+' viajes de un mensaje entre la casa y el BNG antes de navegar ('+(c.vp/2).toLocaleString('es')+' idas y vueltas), e IPoE solo '+c.vi+' ('+(c.vi/2).toLocaleString('es')+' idas y vueltas): por eso la diferencia crece cuando el BNG está lejos. El tiempo de RADIUS pesa igual en las dos.'+($('#b4b-v6').value==='si'?' Con IPv6, las dos piden el prefijo con los mismos cuatro mensajes de DHCPv6; PPPoE, además, tiene que negociar antes IPv6CP.':'')+'</span>'+
+      '<span>Las dos se conectan en una fracción de segundo: para el cliente, la diferencia real está en lo que hay que configurar en la ONT y en el tamaño de paquete.</span>';
+  }
+  function correr(){
+    borrar();
+    const c=calcular(), T=Math.max(c.tp,c.ti), esc=2600/T;
+    const pasos=[[c.p,'#b4b-lp','#b4b-bp',c.tp],[c.i,'#b4b-li','#b4b-bi',c.ti]];
+    pasos.forEach(([L,lid,bid,tot])=>{
+      const lis=$(lid).querySelectorAll('li');
+      L.forEach((m,k)=>{const fn=()=>{lis[k].classList.add('v');$(bid).style.width=(m.t/T*100)+'%';};reducido?fn():timers.push(setTimeout(fn,m.t*esc));});
+      const fin=()=>lis[lis.length-1].classList.add('v');reducido?fin():timers.push(setTimeout(fin,tot*esc+60));
+    });
+    reducido?resumen(c):timers.push(setTimeout(()=>resumen(c),T*esc+120));
+  }
+  $('#b4b-a').addEventListener('input',()=>{$('#b4b-a-o').textContent=$('#b4b-a').value+' ms';borrar();});
+  $('#b4b-r').addEventListener('input',()=>{$('#b4b-r-o').textContent=$('#b4b-r').value+' ms';borrar();});
+  $('#b4b-v6').addEventListener('change',borrar);
+  $('#b4b-go').addEventListener('click',correr);
+  $('#b4b-rst').addEventListener('click',borrar);
+  borrar();
+})();
+</script>
+</body>
+</html>

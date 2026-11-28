@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qué es un BNG · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="que-es-un-bng">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 11</span><h1>Qué es un BNG: la puerta entre el cliente e Internet</h1><p class="lede">La fibra lleva la luz hasta la casa, pero no sabe quién vive ahí. Este capítulo presenta el equipo que sí lo sabe: el que abre la sesión de cada cliente, pregunta si está al día, le da su dirección y le aplica el plan que pagó.</p></header>
+<section><div class="prose"><p>Es sábado por la mañana en Las Acacias, el barrio de 512 casas donde Fibra Ejemplo, el operador ficticio que recorre este curso, tiende su fibra. Un técnico termina la instalación en la casa 14: la fibra llega con buena potencia, la <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica), la caja de fibra de la casa, tiene la luz verde fija y Lucía Paredes, la clienta, que contrató el plan de 200 Mbps, ya conectó su computadora. Abre el navegador y no carga nada.</p><p>El técnico llama al centro de operaciones. Del otro lado, alguien mira una pantalla y le dice: «La luz está perfecta, la OLT te ve en línea. Lo que no veo es la sesión. El BNG no tiene a nadie en la casa 14». La <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica) es el equipo de la central que atiende a todas las ONT de una zona; el BNG, el que presenta este capítulo. Dos minutos después aparece el problema: la línea de la casa, el puerto <code>0/5/3:1</code> de la <code>OLT-NORTE-1</code>, no había quedado asociada al contrato de Lucía en los sistemas, así que cada vez que la ONT pedía conexión, la respuesta era «no conozco esta línea». Lo corrigen, la ONT vuelve a pedir y Lucía navega.</p><p>Esa frase, «el BNG no tiene a nadie», resume este capítulo. Entre la fibra y la Internet hay un equipo que no mueve luz, sino que <b>reconoce personas</b>: sabe quién es cada cliente, si pagó, qué plan tiene y con qué dirección sale al mundo. Este capítulo lo presenta: dónde está, qué hace, cómo se llamaba antes y qué no le corresponde.</p></div><figure class="fig fig-arquitectura" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 400" style="min-width:760px" role="img" aria-label="Dónde estamos: en la casa del cliente, la ONT con router; en la red del operador, la OLT unida a la casa por fibra, la red de agregación y el BNG, con el servidor RADIUS y los sistemas del negocio arriba; del BNG sale el core hacia Internet. Una llave abajo marca la parte óptica y de etiquetas, de la ONT a la agregación, y otra la parte de sesión, desde el BNG, que es el tema de este curso">
+  <defs>
+    <marker id="b11-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+    <marker id="b11-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <symbol id="b11-ont" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="10" rx="1.6"/><path d="M8 12h.01M11 12h.01M14 12h.01"/><path d="M12 18v3.5"/><circle cx="12" cy="4.5" r="1.6"/></g></symbol>
+    <symbol id="b11-srv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01M12 6.5h5M12 17.5h5"/></g></symbol>
+    <symbol id="b11-rt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8 9h8M13.5 6.5 16 9l-2.5 2.5M16 15H8M10.5 12.5 8 15l2.5 2.5"/></g></symbol>
+    <symbol id="b11-nube" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  </defs>
+
+  
+  <rect x="10" y="14" width="160" height="260" rx="12" class="d-casa" style="fill-opacity:.45"/>
+  <text x="24" y="36" class="t t-xs t-b k-casa">CASA DEL CLIENTE</text>
+  <rect x="180" y="14" width="590" height="260" rx="12" class="d-oper" style="fill-opacity:.35"/>
+  <text x="194" y="36" class="t t-xs t-b k-oper">RED DEL OPERADOR</text>
+  <rect x="780" y="14" width="170" height="260" rx="12" class="d-inet" style="fill-opacity:.45"/>
+  <text x="794" y="36" class="t t-xs t-b k-inet">INTERNET</text>
+
+  
+  <rect x="28" y="160" width="124" height="70" rx="10" class="caja"/>
+  <use href="#b11-ont" x="38" y="172" width="30" height="30" class="ico"/>
+  <text x="74" y="186" class="t t-b">ONT</text><text x="74" y="204" class="t t-s t-m">con router</text>
+  <text x="40" y="222" class="t t-s t-m">casa 14</text>
+
+  <rect x="200" y="160" width="110" height="70" rx="10" class="caja"/>
+  <text x="255" y="190" text-anchor="middle" class="t t-b">OLT</text><text x="255" y="208" text-anchor="middle" class="t t-s t-m">OLT-NORTE-1</text>
+
+  <rect x="340" y="160" width="120" height="70" rx="10" class="caja"/>
+  <text x="400" y="190" text-anchor="middle" class="t t-b">Agregación</text><text x="400" y="208" text-anchor="middle" class="t t-s t-m">switches</text>
+
+  <rect x="500" y="152" width="130" height="86" rx="12" class="c-red" style="stroke-width:2.4"/>
+  <use href="#b11-rt" x="510" y="164" width="30" height="30" class="ico"/>
+  <text x="548" y="186" class="t t-b">BNG</text><text x="548" y="204" class="t t-s">BNG-NORTE-1</text>
+  <text x="514" y="226" class="t t-s">una sesión por casa</text>
+
+  <rect x="660" y="160" width="96" height="70" rx="10" class="caja"/>
+  <text x="708" y="190" text-anchor="middle" class="t t-b">Core</text><text x="708" y="208" text-anchor="middle" class="t t-s t-m">núcleo</text>
+
+  <rect x="800" y="160" width="130" height="70" rx="10" class="caja"/>
+  <use href="#b11-nube" x="810" y="174" width="30" height="30" class="ico"/>
+  <text x="846" y="200" class="t t-b">Internet</text>
+
+  
+  <rect x="500" y="56" width="130" height="56" rx="10" class="c-apl"/>
+  <use href="#b11-srv" x="508" y="68" width="28" height="28" class="ico"/>
+  <text x="542" y="82" class="t t-b">RADIUS</text><text x="542" y="100" class="t t-s">la lista</text>
+  <rect x="660" y="56" width="96" height="56" rx="10" class="caja"/>
+  <text x="708" y="80" text-anchor="middle" class="t t-s t-b">Sistemas</text><text x="708" y="98" text-anchor="middle" class="t t-s t-b">del negocio</text>
+  <line x1="660" y1="84" x2="632" y2="84" class="ln" marker-end="url(#b11-fl)"/>
+  <line x1="565" y1="114" x2="565" y2="150" class="ln s-apl" style="stroke-width:2" marker-end="url(#b11-fl-apl)" marker-start="url(#b11-fl-apl)"/>
+  <text x="572" y="136" class="t t-s k-apl">¿quién es?</text>
+
+  
+  <line x1="152" y1="195" x2="200" y2="195" class="ln s-fis" style="stroke-width:3"/>
+  <text x="176" y="186" text-anchor="middle" class="t t-s k-fis">fibra</text>
+  <line x1="310" y1="195" x2="340" y2="195" class="ln" style="stroke-width:2"/>
+  <line x1="460" y1="195" x2="500" y2="195" class="ln" style="stroke-width:2"/>
+  <line x1="630" y1="195" x2="660" y2="195" class="ln" style="stroke-width:2"/>
+  <line x1="756" y1="195" x2="800" y2="195" class="ln" style="stroke-width:2"/>
+  <text x="400" y="254" text-anchor="middle" class="t t-s t-m">tramas con VLAN</text>
+  <text x="708" y="254" text-anchor="middle" class="t t-s t-m">paquetes IP</text>
+
+  
+  <path d="M28 296v10h432v-10M244 306v10" class="ln" style="stroke-width:1.6"/>
+  <text x="244" y="336" text-anchor="middle" class="t t-s t-b">Parte óptica y etiquetas</text>
+  <text x="244" y="354" text-anchor="middle" class="t t-s t-m">cursos de GPON, OLT y ONT</text>
+  <path d="M500 296v10h256v-10M628 306v10" class="ln s-red" style="stroke-width:2"/>
+  <text x="628" y="336" text-anchor="middle" class="t t-s t-b k-red">Parte de sesión</text>
+  <text x="628" y="354" text-anchor="middle" class="t t-s k-red">este curso</text>
+  <text x="480" y="388" text-anchor="middle" class="t t-s t-m">Antes del BNG hay puertos y etiquetas; desde el BNG, clientes con nombre, dirección y plan.</text>
+</svg></div><figcaption><b>Dónde estamos.</b> Tres franjas, de izquierda a derecha: la casa del cliente, la red del operador e Internet. En la casa, la ONT, que también hace de <b>router</b> (enrutador), el equipo que reparte la conexión entre los aparatos de la casa: la HGU (<i>Home Gateway Unit</i>, ONT con router). En la red del operador, la OLT, unida a la casa por la fibra (línea naranja gruesa), la red de agregación y el BNG; arriba del BNG, el servidor RADIUS y los sistemas del negocio que lo alimentan. Del BNG sale el core, que lleva el tráfico a Internet. Las dos llaves de abajo dividen el camino: hasta la agregación, la parte óptica y las etiquetas (los cursos de GPON, OLT y ONT); desde el BNG, la parte de sesión, que es este curso.</figcaption></figure></section>
+<section><h2>El mapa en un minuto: de la OLT al BNG y del BNG al core</h2><div class="prose"><p>El capítulo 19 de <a href="https://aaramirez.github.io/telco/19-de-la-casa-al-core.html" target="_blank" rel="noopener">Cómo funciona un telco</a> recorre el camino completo de la casa al core. En una frase: la ONT convierte la luz en datos; la OLT junta el tráfico de cientos de casas; la <b>red de agregación</b> (<i>aggregation network</i>), una cadena de <b>switches</b> (conmutadores) y routers, junta el de muchas OLT; y todo llega al <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha). Después del BNG está el <b>core</b> (núcleo), la parte central de la red, que lleva el tráfico a Internet.</p><p>Hasta la OLT, el tráfico de Lucía viaja como <b>tramas</b> (<i>frames</i>), los bloques de datos de la capa de enlace, marcadas con una <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual): una etiqueta numérica que dice a qué servicio, y a veces a qué cliente, pertenece cada trama. La OLT y la agregación miran esas etiquetas y empujan las tramas hacia el BNG. No saben nada más.</p><p>En Las Acacias, la casa pone el Internet en la VLAN 100 y la OLT lo traduce a dos etiquetas: la de afuera, la <b>S-VLAN</b> (<i>Service VLAN</i>, VLAN de servicio) 2010, dice «todo Las Acacias»; la de adentro, la <b>C-VLAN</b> (<i>Customer VLAN</i>, VLAN de cliente), dice la casa. La de Lucía es la 1301: mil, más cien por el puerto 3, más la ONT 1. El curso de <a href="https://aaramirez.github.io/olt/temario.html" target="_blank" rel="noopener">OLT</a> explica esa regla; aquí basta con saber que el BNG recibe la pareja 2010/1301.</p><p>El BNG es donde ese tráfico deja de ser «lo que salió de la ONT 1 del puerto <code>0/5/3</code> con las etiquetas 2010/1301» y pasa a ser «Lucía Paredes, plan de 200 Mbps, al día con su factura, dirección <code>100.64.12.37</code>». Ahí termina la <b>red de acceso</b> (<i>access network</i>), la que llega a las casas, y empieza la red de servicios.</p><p>En Fibra Ejemplo, las 512 casas de Las Acacias cuelgan de los puertos <code>0/5/0</code> a <code>0/5/7</code> de la <code>OLT-NORTE-1</code>; unas veinte OLT, entre ellas esa, suben por la agregación hasta un par de BNG en la central Norte, <code>BNG-NORTE-1</code> y <code>BNG-NORTE-2</code>, que atienden a unos cincuenta mil clientes cada uno y pueden tomar los del otro si uno cae. Los números son inventados, pero la forma es la de casi cualquier operador de fibra.</p><p>Para ver qué agrega y qué quita cada equipo, sigue un paquete de Lucía de punta a punta.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El recorrido del cliente</h3></div><p class="hint">Elige cómo abre la sesión la casa (IPoE, como en Las Acacias, o PPPoE, como en los barrios antiguos) y cómo etiqueta la OLT (dos etiquetas por cliente o una VLAN para todos). Avanza equipo por equipo, de la casa al core, y mira los sobres que envuelven al paquete en cada tramo. Fíjate en la última línea de cada paso: qué sabe ese equipo de quién es el cliente.</p><style>
+[id="01-lab-1"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="01-lab-1"] svg .b1a-nodo{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+[id="01-lab-1"] svg .b1a-nodo.hecho{stroke:var(--muted)}
+[id="01-lab-1"] svg .b1a-nodo.act{fill:var(--accent-soft);stroke:var(--accent);stroke-width:3}
+[id="01-lab-1"] svg .b1a-nodo.bng{stroke:var(--c-red);stroke-width:2}
+[id="01-lab-1"] svg .b1a-nodo.bng.act{fill:var(--c-red-s);stroke:var(--c-red);stroke-width:3.5}
+[id="01-lab-1"] svg .b1a-nn{fill:var(--ink);font-size:12px;font-weight:700}
+[id="01-lab-1"] svg .b1a-via{stroke:var(--line);stroke-width:2}
+[id="01-lab-1"] svg .b1a-via.fibra{stroke:var(--c-fis);stroke-width:3}
+[id="01-lab-1"] svg .b1a-tx{fill:var(--muted);font-size:12px}
+[id="01-lab-1"] svg .b1a-sg{stroke-width:1.5}
+[id="01-lab-1"] svg .b1a-sg.enl{fill:var(--c-enl-s);stroke:var(--c-enl)}
+[id="01-lab-1"] svg .b1a-sg.fis{fill:var(--c-fis-s);stroke:var(--c-fis)}
+[id="01-lab-1"] svg .b1a-sg.red{fill:var(--c-red-s);stroke:var(--c-red)}
+[id="01-lab-1"] svg .b1a-sg.apl{fill:var(--c-apl-s);stroke:var(--c-apl)}
+[id="01-lab-1"] svg .b1a-sg.nuevo{stroke:var(--warm);stroke-width:3.5}
+[id="01-lab-1"] svg .b1a-sl{fill:var(--ink);font-size:12px;font-weight:600}
+[id="01-lab-1"] svg .b1a-sb{fill:var(--muted);font:500 11px var(--f-mono)}
+[id="01-lab-1"] svg .b1a-quitado{fill:none;stroke:var(--muted);stroke-dasharray:4 3;stroke-width:1.5}
+[id="01-lab-1"] svg .b1a-ql{fill:var(--muted);font-size:12px;text-decoration:line-through}
+</style>
+<div class="opciones">
+  <label>Cómo abre la sesión la casa
+    <select id="b1a-ses">
+      <option value="ipoe">IPoE, sin clave (Las Acacias)</option>
+      <option value="pppoe">PPPoE, con clave (barrios antiguos)</option>
+    </select></label>
+  <label>Cómo etiqueta la OLT
+    <select id="b1a-vlan">
+      <option value="qinq">Dos etiquetas: zona y casa</option>
+      <option value="n1">Una VLAN para todos</option>
+    </select></label>
+</div>
+<div class="btns">
+  <button type="button" id="b1a-ant">◀ Anterior</button>
+  <button type="button" id="b1a-sig" class="primary">Siguiente equipo ▶</button>
+  <button type="button" id="b1a-ini">Volver a la casa</button>
+</div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b1a-svg" viewBox="0 0 640 290" role="img" aria-label="El camino del paquete de la casa al core, con el equipo actual resaltado, y los sobres que envuelven al paquete en ese tramo"></svg></div>
+<div class="readout texto" id="b1a-out" aria-live="polite"></div>
+<p class="hint">Tamaños de las cabeceras en bytes. La dirección pública después del BNG supone CGNAT, que el capítulo 9 explica.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Encuentra la puerta de tu operador</h3></div><p>El comando que traza el camino de tus paquetes muestra los primeros equipos por los que pasan. Uno de los primeros, después de tu router, suele ser el BNG de tu operador. Solo mide: no cambia nada.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>tracert -d -h 4 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>traceroute -n -m 4 1.1.1.1</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>El primer salto es tu router o tu ONT, con una dirección privada como <code>192.168.1.1</code>.</span></li><li><span>Anota el segundo salto y cuánto tarda. Fíjate si empieza con <code>100.</code> y un segundo número entre 64 y 127, o si es una dirección pública.</span></li><li><span>Repite el comando un par de veces y compara: el segundo salto casi siempre es el mismo.</span></li></ol><p><b>Qué observar:</b> en muchas redes de fibra, el segundo salto es el BNG, el primer equipo del operador que trabaja con direcciones IP; la OLT y la agregación no aparecen porque solo mueven tramas, no paquetes IP. Si el segundo salto responde con asteriscos, ese equipo no contesta a las trazas, y es normal. Si usas una <b>VPN</b> (<i>Virtual Private Network</i>, red privada virtual), verás el camino de la VPN, no el de tu operador. En redes de cable o móviles el camino es otro, pero también hay un equipo que cumple el papel de puerta.</p></div></section>
+<section><h2>La caseta de una urbanización</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en una urbanización cerrada. La reja de la entrada deja pasar a los autos que tienen el control remoto, pero no sabe quién maneja. Más adentro está la caseta de vigilancia. El guardia pide el nombre, busca en la lista de la administración si esa familia vive ahí y está al día con las cuotas, entrega un pase con el número de la casa y dice por qué calles se puede circular y a qué velocidad. Anota además a qué hora entró y a qué hora salió cada auto. Si una familia debe cuotas, el guardia no la deja ir a su casa: la manda a la oficina de la administración a pagar.</p></div><div class="prose"><p>En la red de un operador, la reja es la OLT: deja pasar a las ONT autorizadas, pero no sabe quién vive detrás de cada una. La caseta es el BNG. La lista de la administración es el servidor <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios por marcación), que guarda quién es cliente, qué plan tiene y si está al día. El pase con el número de la casa es la <b>dirección IP</b> (<i>Internet Protocol address</i>, dirección del protocolo de Internet), el número con el que el cliente se identifica en la red. Las calles y la velocidad son la <b>política</b> (<i>policy</i>): el plan contratado. La oficina de la administración es el <b>portal cautivo</b> (<i>captive portal</i>), la página de pago a la que va el cliente suspendido.</p><p>La analogía tiene un límite que conviene decir: el guardia mira cada auto una vez, al entrar. El BNG, en cambio, está en el medio de <b>todo</b> el tráfico del cliente, todo el tiempo. Cada paquete que Lucía manda o recibe pasa por él. Por eso un BNG es a la vez un portero y una autopista, y por eso es uno de los equipos más grandes y caros de la red.</p></div></section>
+<section><h2>Las cuatro tareas del BNG</h2><div class="prose"><p>Todo lo que hace un BNG cabe en cuatro verbos, siempre en el mismo orden. El conjunto de los cuatro, desde que el cliente se conecta hasta que se desconecta, se llama <b>sesión</b> (<i>session</i>): cuando alguien de soporte dice «la sesión está arriba» o «la sesión no levanta», habla de esto.</p><p><b>1. Abrir la sesión.</b> La ONT de la casa, o el router que está detrás, toca la puerta del BNG. Hay dos formas de hacerlo. Con <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet, la norma IEEE 802.3 de las redes locales cableadas), la ONT se presenta con un usuario y una clave, como en los tiempos del módem telefónico; así siguen los barrios antiguos de la ciudad, con usuarios como <code>jgomez@fibraejemplo</code>. Con <b>IPoE</b> (<i>IP over Ethernet</i>, IP sobre Ethernet), la ONT pide una dirección con <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos) y el BNG la reconoce por la línea de la que viene, sin clave: la OLT le agrega al pedido la <b>opción 82</b> (<i>Relay Agent Information</i>, información del agente de retransmisión) con el puerto, <code>OLT-NORTE-1 xpon 0/5/3:1</code>, y el número de serie de la ONT, <code>EJMP0001A2B3</code>. Así entra Las Acacias. Los capítulos 3 y 4 cuentan cada una mensaje por mensaje.</p><p><b>2. Preguntar a RADIUS.</b> El BNG no guarda la lista de clientes. Con el usuario o con la identificación de la línea, le pregunta al servidor RADIUS (en la central Norte hay dos, <code>radius-1</code> y <code>radius-2</code>, por si uno falla): «¿esto es un cliente?, ¿está al día?, ¿qué plan tiene?». RADIUS responde en milésimas de segundo con un sí o un no y, si es un sí, con los datos del plan escritos en <b>atributos</b> (<i>attributes</i>), pares de nombre y valor como <code>Perfil-Plan = "PLAN-200"</code>, el atributo de perfil de su marca de BNG. Ese es el <b>AAA</b> (<i>Authentication, Authorization and Accounting</i>, autenticación, autorización y contabilidad), que el capítulo 5 recorre desde el BNG; el protocolo byte por byte está en el curso <a href="https://aaramirez.github.io/radius-y-aaa/temario.html" target="_blank" rel="noopener">RADIUS y AAA</a>.</p><p><b>3. Dar la dirección.</b> Un cliente sin dirección IP no puede hablar con nadie. El BNG le asigna una, tomada de un <b>pool</b> (conjunto) de direcciones que administra, o la que RADIUS le indique. Le da también la dirección de los servidores <b>DNS</b> (<i>Domain Name System</i>, sistema de nombres de dominio), los que traducen nombres como <code>www.example.com</code> a direcciones. Si no alcanzan las direcciones públicas, la dirección es del rango compartido de operador (<code>100.64.0.0/10</code>, <a href="https://www.rfc-editor.org/rfc/rfc6598" target="_blank" rel="noopener">RFC 6598</a>) y se traduce a una pública que se comparte a la salida con <b>CGNAT</b> (<i>Carrier-Grade NAT</i>, traducción de direcciones de nivel de operador). Los capítulos 7 y 9 tratan las dos cosas.</p><p><b>4. Aplicar la política.</b> Con el plan que mandó RADIUS, el BNG crea para ese cliente sus límites de velocidad (los 200 Mbps de la política <code>PLAN-200</code>, por ejemplo), sus prioridades, sus filtros y, si está suspendido, la redirección al portal de pago (la política <code>SUSPENDIDO</code>). Desde ese momento, cada paquete de Lucía pasa por esas reglas. El capítulo 8 muestra cómo se convierte un plan en una cola por cliente.</p><p>Hay una quinta tarea que corre en paralelo y que nadie ve hasta que hace falta: <b>llevar la cuenta</b>. Al abrir la sesión, el BNG le avisa a RADIUS «empezó», cada cierto tiempo le manda cuántos datos se movieron y al cerrar le avisa «terminó». Con esos registros se sabe cuánto usó cada cliente y, cuando hay un reclamo, desde cuándo estaba conectado.</p></div><figure class="fig fig-flujo" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 520" style="min-width:760px" role="img" aria-label="Flujo de las cuatro tareas del BNG: la ONT pide sesión con usuario y clave o desde su línea; el BNG pregunta a RADIUS con un Access-Request y recibe un Access-Accept con el plan; el BNG le da a la ONT su dirección IP y sus DNS; el BNG crea internamente las reglas del plan; avisa a RADIUS con un Accounting-Start; y el tráfico de la clienta pasa por sus reglas">
+  <defs>
+    <marker id="b12-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b12-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b12-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+  </defs>
+
+  <rect x="60" y="14" width="180" height="52" rx="10" class="caja"/>
+  <text x="150" y="38" text-anchor="middle" class="t t-b">ONT de la casa</text><text x="150" y="56" text-anchor="middle" class="t t-s t-m">casa 14</text>
+  <rect x="330" y="14" width="180" height="52" rx="10" class="c-red"/>
+  <text x="420" y="38" text-anchor="middle" class="t t-b">BNG</text><text x="420" y="56" text-anchor="middle" class="t t-s">la caseta</text>
+  <rect x="600" y="14" width="180" height="52" rx="10" class="c-apl"/>
+  <text x="690" y="38" text-anchor="middle" class="t t-b">RADIUS</text><text x="690" y="56" text-anchor="middle" class="t t-s">la lista</text>
+  <line x1="150" y1="66" x2="150" y2="490" class="vida"/>
+  <line x1="420" y1="66" x2="420" y2="490" class="vida"/>
+  <line x1="690" y1="66" x2="690" y2="490" class="vida"/>
+
+  
+  <line x1="150" y1="118" x2="418" y2="118" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b12-fl-enl)"/>
+  <text x="160" y="108" class="t t-s">① pido sesión</text>
+  <text x="160" y="136" class="t t-s t-m">usuario y clave, o mi línea</text>
+  
+  <line x1="420" y1="178" x2="688" y2="178" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b12-fl-apl)"/>
+  <text x="430" y="168" class="t t-s">② <tspan class="t-mono t-b">Access-Request</tspan> · ¿quién es?</text>
+  <line x1="690" y1="232" x2="422" y2="232" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b12-fl-apl)"/>
+  <text x="430" y="222" class="t t-s">③ <tspan class="t-mono t-b">Access-Accept</tspan> · sí, 200 Mbps</text>
+  
+  <line x1="420" y1="292" x2="152" y2="292" class="ln s-enl" style="stroke-width:2.4" marker-end="url(#b12-fl-enl)"/>
+  <text x="160" y="282" class="t t-s">④ tu dirección y tus DNS</text>
+  <text x="160" y="310" class="t t-s t-mono t-m">100.64.12.37</text>
+  
+  <rect x="404" y="330" width="32" height="40" rx="4" class="c-red"/>
+  <text x="446" y="348" class="t t-s">⑤ crea las reglas del plan</text>
+  <text x="446" y="364" class="t t-s t-m">(trabajo interno, sin mensajes)</text>
+  
+  <line x1="420" y1="404" x2="688" y2="404" class="ln s-apl ln-d" style="stroke-width:2" marker-end="url(#b12-fl-apl)"/>
+  <text x="430" y="396" class="t t-s">⑥ <tspan class="t-mono t-b">Accounting-Start</tspan> · empezó</text>
+  
+  <line x1="150" y1="456" x2="418" y2="456" class="ln s-red" style="stroke-width:4" marker-end="url(#b12-fl-red)" marker-start="url(#b12-fl-red)"/>
+  <text x="160" y="446" class="t t-s k-red">⑦ el tráfico pasa por sus reglas</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M820 104v30" class="ln s-enl" style="stroke-width:3"/><text x="832" y="116" class="k-enl">1 · ABRIR</text><text x="832" y="130" class="t-m">la casa toca</text>
+    <path d="M820 164v80" class="ln s-apl" style="stroke-width:3"/><text x="832" y="198" class="k-apl">2 · PREGUNTAR</text><text x="832" y="212" class="t-m">1 ida y vuelta</text>
+    <path d="M820 276v30" class="ln s-enl" style="stroke-width:3"/><text x="832" y="288" class="k-enl">3 · DAR LA</text><text x="832" y="302" class="k-enl">DIRECCIÓN</text>
+    <path d="M820 330v40" class="ln s-red" style="stroke-width:3"/><text x="832" y="348" class="k-red">4 · APLICAR</text><text x="832" y="362" class="t-m">la política</text>
+    <path d="M820 390v24" class="ln s-apl" style="stroke-width:3"/><text x="832" y="400" class="k-apl">Y CONTAR</text><text x="832" y="414" class="t-m">contabilidad</text>
+  </g>
+  <text x="480" y="510" text-anchor="middle" class="t t-s t-m">Verde: la casa y el BNG. Rosado: la consulta a RADIUS. Todo cabe en menos de un segundo.</text>
+</svg></div><figcaption><b>Las cuatro tareas, en orden.</b> Tres participantes: la ONT de la casa, el BNG y el servidor RADIUS; el tiempo corre hacia abajo. En «abrir» (①) la ONT pide sesión, con usuario y clave o desde su línea. En «preguntar» (② y ③) el BNG consulta a RADIUS y recibe un sí con el plan. En «dar la dirección» (④) el BNG le entrega a la ONT su dirección IP y sus DNS. En «aplicar» (⑤) el BNG crea las reglas del plan sin mandar ningún mensaje: es trabajo interno. Al final (⑥) avisa a RADIUS que la sesión empezó, para la contabilidad, y el tráfico de la clienta ya pasa por sus reglas (⑦). Las flechas verdes son la conversación entre la casa y el BNG (capa de enlace); las rosadas, la consulta a RADIUS (capa de aplicación). Todo cabe en menos de un segundo.</figcaption></figure><div class="prose"><p>Mirada desde el negocio, esa secuencia explica por qué el BNG le importa a todas las áreas. <b>Ventas</b> vende un plan de 200 o de 500 Mbps; el BNG es quien lo hace cierto. <b>Cobranza</b> decide suspender a un cliente moroso; el BNG es quien lo manda al portal de pago. <b>Atención</b> recibe la llamada de «no tengo Internet»; la sesión en el BNG dice en segundos si el cliente está conectado, desde cuándo y con qué dirección. <b>Finanzas</b> necesita saber cuántos clientes navegan de verdad; el BNG los cuenta, sesión por sesión.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>¿De quién es tu dirección?</h3></div><p>La dirección pública con la que sales a Internet viene de un bloque que tu operador le pidió a un registro regional y que su BNG reparte, o que su CGNAT comparte. Vas a ver de qué bloque es. Necesitas solo el navegador.</p><ol class="steps"><li><span>Abre <a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a>: la página muestra tu dirección pública y nada más.</span></li><li><span>Abre <a href="https://bgp.he.net" target="_blank" rel="noopener">bgp.he.net</a>, un buscador público y gratuito de direcciones, y escribe esa dirección en la caja de búsqueda.</span></li><li><span>Mira el <b>prefijo</b> (<i>prefix</i>) que la contiene, por ejemplo algo terminado en <code>/16</code> o <code>/22</code>, y el nombre de la organización dueña.</span></li></ol><p><b>Qué observar:</b> el dueño del prefijo es tu operador, o la empresa de la que compra salida a Internet. El número después de la barra dice el tamaño del bloque: un <code>/22</code> son 1.024 direcciones, un <code>/16</code> son 65.536. Si estás detrás de CGNAT, cientos de clientes comparten tu misma dirección pública; si tu dirección cambia al reiniciar el router, sale de un pool dinámico que el BNG reparte. Si usas una VPN, verás la dirección de la VPN.</p></div></section>
+<section><h2>BRAS y BNG: el nombre viejo y el nuevo</h2><div class="prose"><p>En muchos operadores el equipo todavía se llama <b>BRAS</b> (<i>Broadband Remote Access Server</i>, servidor de acceso remoto de banda ancha). No es un error: es el nombre de su generación anterior, y la historia explica por qué cambió.</p><p>En los años noventa, los clientes se conectaban a Internet con un <b>módem</b> (modulador-demodulador) que marcaba un número de teléfono. Del otro lado atendía un <b>servidor de acceso remoto</b> (<i>Remote Access Server</i>), que pedía usuario y clave con <b>PPP</b> (<i>Point-to-Point Protocol</i>, protocolo punto a punto) y le preguntaba a RADIUS. De ahí viene el <i>dial-in</i> («marcación») del nombre de RADIUS.</p><p>Con la llegada del <b>DSL</b> (<i>Digital Subscriber Line</i>, línea digital de abonado), la banda ancha sobre el par de cobre del teléfono, ese servidor creció y se volvió de «banda ancha»: el BRAS. En las primeras normas de la industria, las del entonces DSL Forum (hoy <b>Broadband Forum</b>, el consorcio de fabricantes y operadores que escribe las normas de banda ancha), el BRAS recibía el tráfico de las centrales DSL por una red <b>ATM</b> (<i>Asynchronous Transfer Mode</i>, modo de transferencia asíncrono), terminaba las sesiones PPP y poco más.</p><p>En 2006 el entonces DSL Forum publicó <b>TR-101</b> (<i>Technical Report 101</i>, informe técnico 101), que cambió la red de agregación de ATM a Ethernet. Para no confundir el equipo nuevo con el viejo, el documento adoptó un nombre nuevo: <b>Broadband Network Gateway</b>. El BNG hace lo mismo que el BRAS, y mucho más: recibe tramas Ethernet con VLAN, acepta sesiones PPPoE e IPoE, aplica colas por cliente, sirve a varios servicios a la vez y, más tarde, trabaja con <b>IPv6</b> (<i>Internet Protocol version 6</i>, la versión nueva del protocolo de Internet, con direcciones mucho más largas) y CGNAT. Normas posteriores, como <b>TR-178</b> (2014, con una segunda edición en 2017), lo describen como un <b>BNG multiservicio</b> (<i>Multi-Service BNG</i>).</p></div><figure class="fig fig-esquema" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 380" style="min-width:760px" role="img" aria-label="Línea de tiempo del servidor de acceso al BNG: con el módem telefónico, un servidor de acceso remoto con PPP y usuario y clave; con DSL sobre ATM, el BRAS, que termina PPP; desde TR-101 en 2006, con agregación Ethernet y fibra, el BNG, con VLAN, PPPoE e IPoE, colas por cliente, IPv6 y CGNAT; desde TR-459 en 2020, el BNG separado en control y datos. Las tareas se acumulan de una etapa a la siguiente">
+  <defs>
+    <marker id="b13-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  <line x1="40" y1="44" x2="930" y2="44" class="ln" style="stroke-width:2" marker-end="url(#b13-fl)"/>
+  <g>
+    <circle cx="125" cy="44" r="7" class="caja"/><circle cx="355" cy="44" r="7" class="caja"/>
+    <circle cx="585" cy="44" r="7" class="c-red"/><circle cx="815" cy="44" r="7" class="c-red"/>
+    <text x="125" y="28" text-anchor="middle" class="t t-xs t-b t-m">AÑOS NOVENTA</text>
+    <text x="355" y="28" text-anchor="middle" class="t t-xs t-b t-m">DSL SOBRE ATM</text>
+    <text x="585" y="28" text-anchor="middle" class="t t-xs t-b k-red">TR-101 · 2006</text>
+    <text x="815" y="28" text-anchor="middle" class="t t-xs t-b k-red">TR-459 · 2020</text>
+  </g>
+
+  <rect x="20" y="66" width="210" height="250" rx="12" class="caja"/>
+  <text x="34" y="92" class="t t-xs t-b t-m">EL CLIENTE LLEGA POR</text>
+  <text x="34" y="112" class="t t-s">módem telefónico</text>
+  <text x="34" y="144" class="t t-xs t-b t-m">EL EQUIPO</text>
+  <text x="34" y="166" class="t t-b">Servidor de</text><text x="34" y="184" class="t t-b">acceso remoto</text>
+  <text x="34" y="216" class="t t-xs t-b t-m">QUÉ HACE</text>
+  <text x="34" y="236" class="t t-s">atiende la llamada</text>
+  <text x="34" y="254" class="t t-s">pide usuario y clave (PPP)</text>
+  <text x="34" y="272" class="t t-s">pregunta a RADIUS</text>
+
+  <rect x="250" y="66" width="210" height="250" rx="12" class="caja"/>
+  <text x="264" y="92" class="t t-xs t-b t-m">EL CLIENTE LLEGA POR</text>
+  <text x="264" y="112" class="t t-s">DSL, red ATM</text>
+  <text x="264" y="144" class="t t-xs t-b t-m">EL EQUIPO</text>
+  <text x="264" y="166" class="t t-b">BRAS</text>
+  <text x="264" y="184" class="t t-s t-m">TR-025 y TR-059</text>
+  <text x="264" y="216" class="t t-xs t-b t-m">QUÉ HACE</text>
+  <text x="264" y="236" class="t t-s">lo anterior, y además:</text>
+  <text x="264" y="254" class="t t-s">termina PPP de miles</text>
+  <text x="264" y="272" class="t t-s">de líneas de cobre</text>
+  <text x="264" y="290" class="t t-s">da la dirección IP</text>
+
+  <rect x="480" y="66" width="210" height="250" rx="12" class="c-red"/>
+  <text x="494" y="92" class="t t-xs t-b k-red">EL CLIENTE LLEGA POR</text>
+  <text x="494" y="112" class="t t-s">Ethernet: DSL, fibra</text>
+  <text x="494" y="144" class="t t-xs t-b k-red">EL EQUIPO</text>
+  <text x="494" y="166" class="t t-b">BNG</text>
+  <text x="494" y="184" class="t t-s">multiservicio (TR-178)</text>
+  <text x="494" y="216" class="t t-xs t-b k-red">QUÉ HACE</text>
+  <text x="494" y="236" class="t t-s">lo anterior, y además:</text>
+  <text x="494" y="254" class="t t-s">VLAN, PPPoE e IPoE</text>
+  <text x="494" y="272" class="t t-s">colas por cliente</text>
+  <text x="494" y="290" class="t t-s">IPv6 y CGNAT</text>
+
+  <rect x="710" y="66" width="220" height="250" rx="12" class="c-red"/>
+  <text x="724" y="92" class="t t-xs t-b k-red">EL CLIENTE LLEGA POR</text>
+  <text x="724" y="112" class="t t-s">fibra, cobre o radio</text>
+  <text x="724" y="144" class="t t-xs t-b k-red">EL EQUIPO</text>
+  <text x="724" y="166" class="t t-b">BNG separado</text>
+  <text x="724" y="184" class="t t-s">control y datos (cap. 2)</text>
+  <text x="724" y="216" class="t t-xs t-b k-red">QUÉ HACE</text>
+  <text x="724" y="236" class="t t-s">lo mismo, pero el control</text>
+  <text x="724" y="254" class="t t-s">puede vivir en servidores</text>
+  <text x="724" y="272" class="t t-s">y los datos, cerca</text>
+  <text x="724" y="290" class="t t-s">de los clientes</text>
+
+  <line x1="40" y1="340" x2="920" y2="340" class="ln" style="stroke-width:2" marker-end="url(#b13-fl)"/>
+  <text x="480" y="366" text-anchor="middle" class="t t-s t-m">Las tareas se acumulan: lo que hacía cada etapa lo sigue haciendo la siguiente.</text>
+</svg></div><figcaption><b>Del servidor de acceso al BNG.</b> Una línea de tiempo con cuatro etapas, de izquierda a derecha. Debajo de cada una, cómo llegaba el cliente, cómo se llamaba el equipo y qué hacía. Con el módem telefónico, un servidor de acceso remoto con PPP. Con el DSL sobre ATM, el BRAS. Desde TR-101 (2006), con agregación Ethernet y luego con fibra, el BNG. Desde TR-459 (2020), el BNG separado en partes, que el capítulo 2 explica. Las tareas se acumulan de izquierda a derecha: lo que hacía cada etapa lo sigue haciendo la siguiente.</figcaption></figure><div class="prose"><p>En la práctica, BRAS y BNG se usan como sinónimos. Si en un correo interno o en una pantalla aparece «BRAS», casi siempre se refiere al mismo equipo que este curso llama BNG. Lo que sí cambió, y vale la pena saberlo, es el tipo de red que lo rodea: un BNG moderno vive en una red Ethernet o <b>MPLS</b> (<i>Multiprotocol Label Switching</i>, conmutación de etiquetas multiprotocolo), atiende fibra, cobre y a veces radio, y puede estar partido en dos piezas que viven en lugares distintos.</p></div></section>
+<section><h2>Dónde se ubica: centralizado o cerca de los clientes</h2><div class="prose"><p>El BNG tiene que estar en el camino de todo el tráfico de sus clientes. La pregunta es <b>en qué punto</b> de ese camino. Hay dos respuestas clásicas, y cada operador elige una o mezcla las dos.</p><p><b>Centralizado.</b> Pocos BNG grandes, en uno o dos sitios de la ciudad o del país, normalmente junto al core. Todo el tráfico de las OLT viaja por la agregación hasta ahí. Es más barato de operar: menos equipos, menos sitios con energía y aire acondicionado, menos configuraciones que mantener iguales. El costo es que la agregación tiene que llevar todo el tráfico hasta el centro, incluso el que va a un servidor que está en el mismo barrio, y que una falla en ese sitio afecta a muchísimos clientes.</p><p><b>Distribuido</b> (<i>distributed</i>), o cerca de los clientes. Muchos BNG más chicos, en cada central regional o junto a las OLT. El tráfico sale a Internet, o a una <b>caché</b> (<i>cache</i>, servidor que guarda copias de contenido popular, como el video), más cerca de donde se origina, y una falla afecta a menos gente. El costo es tener más equipos, en más lugares, que se configuran, actualizan y vigilan uno por uno. La norma TR-178 contempla los dos casos, y hasta un caso extremo en el que la función del BNG va dentro del mismo equipo de acceso.</p></div><figure class="fig fig-arquitectura" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 470" style="min-width:760px" role="img" aria-label="Dos formas de ubicar el BNG. Arriba, centralizado: cuatro OLT suben por la agregación hasta un BNG central y de ahí al core e Internet; todo el tráfico recorre el camino largo; pocos equipos y sitios, pero mucha carga en la agregación y muchos clientes afectados si falla. Abajo, distribuido: cada zona tiene su BNG chico junto a la OLT, que saca el tráfico cerca; más equipos y sitios, menos tráfico por la agregación y menos clientes afectados por una falla">
+  <defs>
+    <marker id="b14-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+    <marker id="b14-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+  </defs>
+
+  
+  <rect x="10" y="10" width="940" height="215" rx="12" class="d-oper" style="fill-opacity:.25"/>
+  <text x="24" y="32" class="t t-xs t-b k-oper">1 · CENTRALIZADO: UN BNG GRANDE JUNTO AL CORE</text>
+  <g class="t t-s">
+    <rect x="30" y="48" width="90" height="32" rx="7" class="caja"/><text x="75" y="69" text-anchor="middle">OLT zona A</text>
+    <rect x="30" y="88" width="90" height="32" rx="7" class="caja"/><text x="75" y="109" text-anchor="middle">OLT zona B</text>
+    <rect x="30" y="128" width="90" height="32" rx="7" class="caja"/><text x="75" y="149" text-anchor="middle">OLT zona C</text>
+    <rect x="30" y="168" width="90" height="32" rx="7" class="caja"/><text x="75" y="189" text-anchor="middle">OLT zona D</text>
+  </g>
+  <path d="M120 64H200M120 104H200M120 144H200M120 184H200" class="ln s-red" style="stroke-width:3;stroke-opacity:.7"/>
+  <rect x="200" y="48" width="110" height="152" rx="10" class="caja"/>
+  <text x="255" y="120" text-anchor="middle" class="t t-b">Agregación</text><text x="255" y="138" text-anchor="middle" class="t t-s t-m">lleva todo</text>
+  <line x1="310" y1="124" x2="388" y2="124" class="ln s-red" style="stroke-width:7;stroke-opacity:.7" marker-end="url(#b14-fl-red)"/>
+  <rect x="390" y="94" width="110" height="60" rx="10" class="c-red" style="stroke-width:2.4"/>
+  <text x="445" y="120" text-anchor="middle" class="t t-b">BNG central</text><text x="445" y="138" text-anchor="middle" class="t t-s">todos los clientes</text>
+  <line x1="500" y1="124" x2="538" y2="124" class="ln" style="stroke-width:3" marker-end="url(#b14-fl)"/>
+  <rect x="540" y="94" width="80" height="60" rx="10" class="caja"/><text x="580" y="128" text-anchor="middle" class="t t-b">Core</text>
+  <line x1="620" y1="124" x2="648" y2="124" class="ln" style="stroke-width:3" marker-end="url(#b14-fl)"/>
+  <rect x="650" y="94" width="90" height="60" rx="10" class="caja"/><text x="695" y="128" text-anchor="middle" class="t t-b">Internet</text>
+  <g class="t t-s">
+    <text x="770" y="66" class="t-b">Se gana</text>
+    <text x="770" y="84">pocos equipos y sitios</text>
+    <text x="770" y="102">una sola configuración</text>
+    <text x="770" y="136" class="t-b">Se paga</text>
+    <text x="770" y="154">agregación muy cargada</text>
+    <text x="770" y="172">si falla, caen todos</text>
+  </g>
+
+  
+  <rect x="10" y="240" width="940" height="215" rx="12" class="d-casa" style="fill-opacity:.25"/>
+  <text x="24" y="262" class="t t-xs t-b k-casa">2 · DISTRIBUIDO: UN BNG CHICO CERCA DE CADA ZONA</text>
+  <g class="t t-s">
+    <rect x="30" y="278" width="90" height="32" rx="7" class="caja"/><text x="75" y="299" text-anchor="middle">OLT zona A</text>
+    <rect x="30" y="318" width="90" height="32" rx="7" class="caja"/><text x="75" y="339" text-anchor="middle">OLT zona B</text>
+    <rect x="30" y="358" width="90" height="32" rx="7" class="caja"/><text x="75" y="379" text-anchor="middle">OLT zona C</text>
+    <rect x="30" y="398" width="90" height="32" rx="7" class="caja"/><text x="75" y="419" text-anchor="middle">OLT zona D</text>
+    <rect x="150" y="278" width="80" height="32" rx="7" class="c-red"/><text x="190" y="299" text-anchor="middle">BNG A</text>
+    <rect x="150" y="318" width="80" height="32" rx="7" class="c-red"/><text x="190" y="339" text-anchor="middle">BNG B</text>
+    <rect x="150" y="358" width="80" height="32" rx="7" class="c-red"/><text x="190" y="379" text-anchor="middle">BNG C</text>
+    <rect x="150" y="398" width="80" height="32" rx="7" class="c-red"/><text x="190" y="419" text-anchor="middle">BNG D</text>
+  </g>
+  <path d="M120 294H150M120 334H150M120 374H150M120 414H150" class="ln s-red" style="stroke-width:3;stroke-opacity:.7"/>
+  <path d="M230 294H300V340M230 334H300M230 374H300M230 414H300V360" class="ln" style="stroke-width:1.6"/>
+  <rect x="300" y="324" width="110" height="52" rx="10" class="caja"/>
+  <text x="355" y="346" text-anchor="middle" class="t t-b">Agregación</text><text x="355" y="364" text-anchor="middle" class="t t-s t-m">ya con IP</text>
+  <line x1="410" y1="350" x2="538" y2="350" class="ln" style="stroke-width:2" marker-end="url(#b14-fl)"/>
+  <text x="474" y="340" text-anchor="middle" class="t t-s t-m">solo lo lejano</text>
+  <rect x="540" y="320" width="80" height="60" rx="10" class="caja"/><text x="580" y="354" text-anchor="middle" class="t t-b">Core</text>
+  <line x1="620" y1="350" x2="648" y2="350" class="ln" style="stroke-width:2" marker-end="url(#b14-fl)"/>
+  <rect x="650" y="320" width="90" height="60" rx="10" class="caja"/><text x="695" y="354" text-anchor="middle" class="t t-b">Internet</text>
+  <g class="t t-s">
+    <text x="770" y="296" class="t-b">Se gana</text>
+    <text x="770" y="314">tráfico sale cerca</text>
+    <text x="770" y="332">una falla afecta a una zona</text>
+    <text x="770" y="366" class="t-b">Se paga</text>
+    <text x="770" y="384">más equipos y sitios</text>
+    <text x="770" y="402">más configuraciones</text>
+    <text x="770" y="420">que mantener iguales</text>
+  </g>
+</svg></div><figcaption><b>Centralizado o distribuido.</b> Dos filas con la misma red: cuatro zonas con sus OLT a la izquierda e Internet a la derecha. Arriba, un BNG central: todas las OLT suben por la agregación hasta él, y las flechas gruesas muestran que todo el tráfico recorre el camino largo. Abajo, un BNG chico por zona: cada uno saca su tráfico cerca, y el core solo lleva lo que va lejos. A la derecha de cada fila, lo que se gana y lo que se paga: equipos, sitios, tráfico por la agregación y clientes afectados si falla un BNG.</figcaption></figure><div class="prose"><p>Lo que inclina la balanza suele ser el tráfico. Cuando casi todo era navegación y correo, mandar todo al centro tenía sentido. Hoy el video de las plataformas de series y películas por Internet (<i>streaming</i>) es la mayor parte del tráfico de un hogar, y esas plataformas ponen cachés dentro de las redes de los operadores. Si el BNG está lejos de la caché, el video viaja de más. Por eso muchos operadores grandes acercan sus BNG a los clientes, y los chicos prefieren uno o dos BNG centrales bien duplicados.</p><p>Hay una tercera respuesta, más reciente, que no obliga a elegir: separar el BNG en dos piezas, la que piensa y la que despacha, y poner cada una donde le conviene. Es el tema del capítulo 2.</p></div><div class="caso"><b>Un caso real</b><p>Un operador <b>FTTH</b> (<i>Fiber To The Home</i>, fibra hasta el hogar) de la región empezó con un solo BNG en su central principal, que atendía a todas sus ciudades. Funcionó mientras era chico. Cuando creció, la agregación hacia la central se llenaba cada noche con el tráfico de video, y un corte de energía en esa central dejó a todas las ciudades sin Internet al mismo tiempo, aunque la fibra de cada una estaba intacta. La solución fue gradual: primero un segundo BNG en otra central, con los clientes repartidos entre los dos; después, un BNG en cada ciudad grande, con las cachés de video al lado. La lección que repiten: el BNG concentra a los clientes, y dónde se lo pone decide cuánto tráfico viaja y cuántos clientes caen juntos.</p></div></section>
+<section><h2>Lo que no hace el BNG</h2><div class="prose"><p>Saber qué no le toca al BNG ahorra horas de buscar un problema en el lugar equivocado.</p><p><b>La luz no es del BNG.</b> Que la luz llegue a la casa, con la potencia correcta, depende de la fibra, los <b>splitters</b> (divisores ópticos) y la OLT. El BNG no sabe si una ONT tiene buena señal ni si la fibra está doblada. Si la ONT no está en línea en la OLT, el BNG ni siquiera la ve: no hay sesión que mirar. Esa parte está en el curso de <a href="https://aaramirez.github.io/gpon/temario.html" target="_blank" rel="noopener">GPON</a>.</p><p><b>La activación de la ONT y la VLAN de acceso son de la OLT.</b> Antes de que exista una sesión, la OLT tiene que reconocer la ONT por su número de serie, asignarle sus perfiles y unir cada servicio a su VLAN. Si la OLT pone el Internet de Lucía en la VLAN equivocada, los pedidos de sesión no llegan al BNG o llegan por donde el BNG no los espera. El BNG solo recibe lo que la OLT le entrega. Todo eso está en el curso de <a href="https://aaramirez.github.io/olt/temario.html" target="_blank" rel="noopener">OLT</a>.</p><p><b>El Wi-Fi y la configuración del equipo de la casa no son del BNG.</b> El <b>Wi-Fi</b>, nombre comercial de las redes inalámbricas IEEE 802.11, es la red sin cables de la casa. El nombre de la red, su clave, el canal o el usuario PPPoE cargado en la ONT se configuran desde la OLT o desde el <b>ACS</b> (<i>Auto Configuration Server</i>, servidor de autoconfiguración), en el curso de <a href="https://aaramirez.github.io/gestion-remota-de-equipos/temario.html" target="_blank" rel="noopener">Gestión remota de equipos</a>. El equipo de la casa está en el curso de <a href="https://aaramirez.github.io/ont/temario.html" target="_blank" rel="noopener">ONT</a>.</p><p><b>La lista de clientes no vive en el BNG.</b> Quién es cliente, qué plan compró y si pagó lo deciden los sistemas del negocio, en el curso de <a href="https://aaramirez.github.io/bss/temario.html" target="_blank" rel="noopener">BSS</a>, y lo publica RADIUS. Si un cliente que pagó sigue suspendido, el BNG casi nunca es el culpable: hizo lo que RADIUS le dijo.</p></div><figure class="fig fig-comparacion" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 430" style="min-width:740px" role="img" aria-label="Tabla de quién sabe qué. Si le llega luz: lo saben la ONT y la OLT. Si la ONT está autorizada: la OLT. En qué VLAN viaja: la OLT, la agregación y el BNG, y a veces la ONT. Quién es el cliente, qué plan le aplica y si está suspendido: solo el BNG. Qué dirección tiene: el BNG, y la ONT conoce solo la suya">
+  <rect x="10" y="10" width="940" height="410" rx="12" class="caja"/>
+  <g class="t t-xs t-b t-m">
+    <text x="30" y="44">LA PREGUNTA DE SOPORTE</text>
+    <text x="490" y="44" text-anchor="middle">ONT</text>
+    <text x="610" y="44" text-anchor="middle">OLT</text>
+    <text x="730" y="44" text-anchor="middle">AGREGACIÓN</text>
+  </g>
+  <rect x="800" y="20" width="120" height="390" rx="10" class="c-red" style="fill-opacity:.5"/>
+  <text x="860" y="44" text-anchor="middle" class="t t-xs t-b k-red">BNG</text>
+  <line x1="24" y1="58" x2="936" y2="58" class="ln"/>
+
+  <g class="t">
+    <text x="30" y="92">¿Le llega luz a la casa?</text>
+    <text x="30" y="142">¿Está autorizada la ONT?</text>
+    <text x="30" y="192">¿En qué VLAN viaja su Internet?</text>
+    <text x="30" y="242" class="t-b">¿Quién es el cliente?</text>
+    <text x="30" y="292" class="t-b">¿Qué dirección IP tiene?</text>
+    <text x="30" y="342" class="t-b">¿Qué plan le aplica?</text>
+    <text x="30" y="392" class="t-b">¿Está suspendido por mora?</text>
+  </g>
+  <g class="ln" style="stroke-width:.8;stroke-dasharray:2 4">
+    <line x1="24" y1="112" x2="936" y2="112"/><line x1="24" y1="162" x2="936" y2="162"/><line x1="24" y1="212" x2="936" y2="212"/>
+    <line x1="24" y1="262" x2="936" y2="262"/><line x1="24" y1="312" x2="936" y2="312"/><line x1="24" y1="362" x2="936" y2="362"/>
+  </g>
+  
+  <g class="c-enl">
+    <circle cx="490" cy="88" r="9"/><circle cx="610" cy="88" r="9"/>
+    <circle cx="610" cy="138" r="9"/>
+    <circle cx="610" cy="188" r="9"/><circle cx="730" cy="188" r="9"/><circle cx="860" cy="188" r="9"/>
+  </g>
+  <g class="c-red">
+    <circle cx="860" cy="238" r="9"/><circle cx="860" cy="288" r="9"/><circle cx="860" cy="338" r="9"/><circle cx="860" cy="388" r="9"/>
+  </g>
+  <text x="490" y="292" text-anchor="middle" class="t t-s t-m">solo la suya</text>
+  <g class="t t-s t-m">
+    <text x="730" y="242" text-anchor="middle">—</text><text x="610" y="242" text-anchor="middle">—</text><text x="490" y="242" text-anchor="middle">—</text>
+    <text x="610" y="292" text-anchor="middle">—</text><text x="730" y="292" text-anchor="middle">—</text>
+    <text x="490" y="342" text-anchor="middle">—</text><text x="610" y="342" text-anchor="middle">—</text><text x="730" y="342" text-anchor="middle">—</text>
+    <text x="490" y="392" text-anchor="middle">—</text><text x="610" y="392" text-anchor="middle">—</text><text x="730" y="392" text-anchor="middle">—</text>
+    <text x="490" y="142" text-anchor="middle">—</text><text x="730" y="142" text-anchor="middle">—</text><text x="860" y="142" text-anchor="middle">—</text>
+    <text x="730" y="92" text-anchor="middle">—</text><text x="860" y="92" text-anchor="middle">—</text>
+    <text x="490" y="192" text-anchor="middle">a veces</text>
+  </g>
+</svg></div><figcaption><b>Quién sabe qué.</b> Una tabla con cuatro columnas, una por equipo: la ONT, la OLT, la agregación y el BNG. Cada fila es una pregunta que alguien de soporte se hace ante un reclamo: ¿le llega luz?, ¿está autorizada la ONT?, ¿en qué VLAN viaja?, ¿quién es el cliente?, ¿qué dirección tiene?, ¿qué plan le aplica?, ¿está suspendido? Las celdas marcadas dicen qué equipo conoce la respuesta. La frontera es nítida: hasta la agregación se responden las preguntas de la luz y las etiquetas; las del cliente, solo en el BNG.</figcaption></figure><div class="ml"><b>En la práctica</b><p>Ante un «no tengo Internet», la primera pregunta divide el problema en dos. ¿La OLT ve la ONT en línea? Si no, el problema es óptico o de activación, y lo atiende quien cuida la fibra y la OLT. Si sí, la segunda pregunta es para el BNG: ¿hay sesión para ese cliente? Si no hay sesión, el problema está en la clave, en la VLAN o en RADIUS. Si hay sesión pero el cliente no navega, el problema está en la dirección, en los DNS o en la política, por ejemplo un cliente que quedó en el portal de pago. En la casa 14, la OLT veía la ONT y el BNG no tenía sesión: RADIUS no reconocía la línea <code>0/5/3:1</code> porque faltaba asociarla al contrato, y se resolvió sin mover a nadie.</p></div><div class="prose"><p>Si las ideas de este capítulo (dirección IP, VLAN, Ethernet) son nuevas para ti, el curso de <a href="https://aaramirez.github.io/redes-de-computadoras/temario.html" target="_blank" rel="noopener">Redes de computadoras</a> las explica desde cero, y el capítulo 20 de <a href="https://aaramirez.github.io/telco/20-aaa-y-radius.html" target="_blank" rel="noopener">Cómo funciona un telco</a> presenta RADIUS en una página.</p><p>La regla con la que Fibra Ejemplo arma su red, y con la que cierra este capítulo, es esta: <b>el BNG es el primer equipo que sabe quién es el cliente; antes de él solo hay puertos y etiquetas.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Cuáles son las cuatro tareas del BNG, en orden?</summary><p>Abrir la sesión, preguntar a RADIUS, dar la dirección IP y aplicar la política del plan. En paralelo, lleva la cuenta: avisa a RADIUS cuándo empieza y termina cada sesión y cuántos datos se movieron.</p></details><details><summary>En la analogía de la urbanización, ¿qué es la reja, qué es la caseta y qué es la lista de la administración?</summary><p>La reja es la OLT, que deja pasar a las ONT autorizadas; la caseta es el BNG, que reconoce a cada cliente; la lista es el servidor RADIUS, alimentado por los sistemas del negocio.</p></details><details><summary>¿Por qué el equipo cambió de nombre de BRAS a BNG?</summary><p>Porque en 2006 la norma TR-101 pasó la red de agregación de ATM a Ethernet y adoptó un nombre nuevo para no confundir el equipo nuevo, que hace más cosas, con el BRAS de la era DSL sobre ATM. En la práctica se usan como sinónimos.</p></details><details><summary>¿Qué se gana y qué se paga con un BNG centralizado?</summary><p>Se gana en simplicidad y costo de operación: pocos equipos y pocos sitios. Se paga con más tráfico por la agregación, que lleva todo hasta el centro, y con más clientes afectados si ese sitio falla.</p></details><details><summary>La OLT ve la ONT de un cliente en línea, pero el BNG no tiene sesión para él. ¿Dónde conviene buscar el problema?</summary><p>En la apertura de la sesión: la clave o el usuario cargados en la ONT (con PPPoE), la línea que RADIUS no reconoce (con IPoE), la VLAN por la que llega el pedido o la respuesta de RADIUS. No es un problema de luz.</p></details><details><summary>¿Por qué el BNG es uno de los equipos más grandes y caros de la red?</summary><p>Porque además de reconocer a cada cliente al conectarse, está en el medio de todo su tráfico, todo el tiempo: cada paquete pasa por él y por las reglas de su plan.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué era ATM, por qué usaba celdas de 53 bytes y por qué las redes de agregación lo abandonaron por Ethernet?<small>Pista: busca «ATM celdas 53 bytes historia» y «TR-101 migration to Ethernet».</small></li><li>¿Qué es un número de sistema autónomo (ASN) como los que muestra bgp.he.net, y quién los reparte en tu región?<small>Pista: busca «ASN LACNIC» o el registro regional de tu continente.</small></li><li>¿Cómo funcionan las cachés que las plataformas de video instalan dentro de las redes de los operadores, y quién las paga?<small>Pista: busca «Netflix Open Connect» o «Google Global Cache».</small></li><li>¿Qué es MPLS y por qué muchas redes de agregación modernas lo usan en lugar de solo VLAN?<small>Pista: el capítulo 21 de Cómo funciona un telco lo presenta; busca también «MPLS en la agregación de banda ancha».</small></li><li>Además de la fibra, ¿qué otras tecnologías de acceso (cable coaxial, redes móviles) tienen un equipo que cumple el papel del BNG, y cómo se llama en cada una?<small>Pista: busca «CMTS cable» y «PGW UPF red móvil».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://aaramirez.github.io/telco/19-de-la-casa-al-core.html" target="_blank" rel="noopener">De la casa al core, capítulo 19 de Cómo funciona un telco <small>lectura</small></a><a class="vid" href="https://www.broadband-forum.org/pdfs/tr-101-2-0-0.pdf" target="_blank" rel="noopener">TR-101: Migration to Ethernet-Based Broadband Aggregation (Broadband Forum, inglés) <small>norma</small></a><a class="vid" href="https://www.broadband-forum.org/pdfs/tr-178-2-0-0.pdf" target="_blank" rel="noopener">TR-178: Multi-service Broadband Network Architecture and Nodal Requirements (Broadband Forum, inglés) <small>norma</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Broadband_network_gateway" target="_blank" rel="noopener">Broadband network gateway (Wikipedia, inglés) <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  const NODOS=['Casa','ONT','Fibra','OLT','Agregación','BNG','Core'];
+  const XS=[50,140,230,320,410,500,590];
+  let paso=0;
+  const S=(id,n,b,c,d)=>({id:id,n:n,b:b,c:c,d:d||''});
+  function pasos(){
+    const p=$('#b1a-ses').value==='pppoe', q=$('#b1a-vlan').value==='qinq';
+    const eth=d=>S('eth','Ethernet',18,'enl',d), dat=S('dat','datos',0,'apl','tu página');
+    const ip=(o,d)=>S('ip','IP',20,'red',o+'|→ '+d);
+    const ppp=p?[S('pppoe','PPPoE',6,'enl','0x1a2b'),S('ppp','PPP',2,'enl','')]:[];
+    const tags1=[S('v','VLAN',4,'enl','100')];
+    const SV=p?'1820':'2010';
+    const tagsQ=q?[S('vz','S-VLAN',4,'enl','zona '+SV),S('vc','C-VLAN',4,'enl','casa 1301')]:[S('v','VLAN',4,'enl','100')];
+    const ipOnt=ip('100.64.12.37','192.0.2.80');
+    const pila2=[eth('ONT')].concat(tags1,ppp,[ipOnt,dat]);
+    const pila4=[eth('OLT')].concat(tagsQ,ppp,[ipOnt,dat]);
+    const quien=p?'por el número de sesión PPPoE, que se abrió con usuario y clave (así sería si Lucía viviera en un barrio antiguo, con un usuario como lparedes@fibraejemplo)':(q?'por las dos etiquetas: la S-VLAN 2010 dice Las Acacias y la C-VLAN 1301, la casa; la opción 82 del primer pedido DHCP (OLT-NORTE-1 xpon 0/5/3:1) lo confirma':'por la dirección MAC de la ONT y la opción 82 que la OLT agregó al primer pedido DHCP: OLT-NORTE-1 xpon 0/5/3:1');
+    const casa=p?'Lucía Paredes (si viviera en un barrio antiguo)':'Lucía Paredes, casa 14 de Las Acacias';
+    return [
+      {pila:[eth('casa'),ip('192.168.1.20','192.0.2.80'),dat],nuevo:['eth','ip'],quit:[],e:'Tu computadora arma el paquete: una dirección IP de origen privada de la casa y la de destino del sitio. Lo envuelve en una trama Ethernet (o Wi-Fi) hacia la ONT, que hace de router (la HGU).',s:'El router de la casa sabe que el paquete es de tu computadora. Del operador no sabe nada.'},
+      {pila:pila2,nuevo:['eth','ip','v'].concat(p?['pppoe','ppp']:[]),quit:['Ethernet de la casa','192.168.1.20'],e:'La ONT, en su papel de router, cambia la dirección de origen por la que le dio el BNG (100.64.12.37)'+(p?', mete el paquete en el sobre PPPoE de su sesión':'')+' y le pone la etiqueta de Internet, la VLAN 100, igual en todas las casas. Es la frontera entre tu casa y el operador.',s:p?'La ONT conoce el usuario y la clave PPPoE y el número de su sesión.':'La ONT conoce su dirección, pero no tiene usuario ni clave: la reconocerán por su línea.'},
+      {pila:[S('gem','GEM',5,'fis','1')].concat(pila2),nuevo:['gem'],quit:[],e:'En la fibra, la trama viaja dentro de un sobre GEM (<i>GPON Encapsulation Method</i>, método de encapsulado de GPON), el formato de la PON (<i>Passive Optical Network</i>, red óptica pasiva), la fibra compartida que une la OLT con las ONT de la zona. El número de puerto GEM (el 1, el de Internet) dice qué servicio de esta ONT lleva. Este sobre solo existe entre la ONT y la OLT.',s:'En la fibra solo hay luz y sobres GEM. Ningún equipo sabe aquí quién es la clienta.'},
+      {pila:pila4,nuevo:q?['vz','vc']:[],quit:q?['GEM','VLAN 100']:['GEM'],e:'La OLT quita el sobre GEM y entrega la trama a la red con su VLAN. '+(q?'Con dos etiquetas, cambia la 100 por la C-VLAN de la casa (1301: mil, más cien por el puerto 3, más la ONT 1) y pone afuera la S-VLAN de su zona ('+(p?'1820, la del barrio antiguo':'2010, la de Las Acacias')+'): cada cliente tiene su par de números.':'Con el modelo N:1 deja una sola VLAN para todo el barrio: todas las casas comparten la misma etiqueta y se distinguen por su dirección MAC, la dirección física de cada equipo de red.')+(p?'':' Si este fuera el primer pedido DHCP, la OLT le agregaría la identificación de la línea (capítulo 4).'),s:'La OLT sabe el puerto PON, el número de ONT y la VLAN. No sabe quién es Lucía ni qué plan tiene.'},
+      {pila:pila4,nuevo:[],quit:[],e:'Los switches de la agregación no abren nada: miran la VLAN y la dirección MAC de destino (la dirección física del equipo al que va la trama) y empujan la trama hacia el BNG.',s:'La agregación solo ve etiquetas y direcciones MAC. Para ella, mil clientes son mil tramas iguales.'},
+      {pila:[eth('BNG'),ipOnt,dat],nuevo:['eth'],quit:(q?['S-VLAN '+SV,'C-VLAN 1301']:['VLAN 100']).concat(p?['PPPoE','PPP']:[]),e:'El BNG quita las etiquetas de VLAN'+(p?' y los sobres PPPoE y PPP':'')+' y encuentra la sesión de la clienta '+quien+'. Le aplica sus reglas, la política PLAN-200: 200 Mbps, sin bloqueo. Ahora es un paquete IP más.',s:'BNG-NORTE-1 sabe quién es: '+casa+', plan de 200 Mbps, al día. Es el primer equipo del camino que lo sabe.',bng:true},
+      {pila:[eth('core'),ip('203.0.113.45','192.0.2.80'),dat],nuevo:['ip'],quit:['100.64.12.37'],e:'Al salir, el CGNAT cambia la dirección compartida por una pública (203.0.113.45), que Lucía comparte con otros clientes, cada uno con su bloque de puertos. El core lleva el paquete hacia Internet mirando solo direcciones IP.',s:'El core ya no ve clientes: ve paquetes con direcciones. Si alguien pregunta de quién era este paquete, la respuesta está en los registros del BNG.'}
+    ];
+  }
+  function dibujar(P){
+    const A=P[paso];
+    let h='';
+    for(let i=0;i<XS.length-1;i++)h+='<line x1="'+XS[i]+'" y1="40" x2="'+XS[i+1]+'" y2="40" class="b1a-via'+(i===1?' fibra':'')+'"/>';
+    NODOS.forEach((n,i)=>{const c='b1a-nodo'+(i<paso?' hecho':'')+(i===paso?' act':'')+(i===5?' bng':'');
+      h+='<rect x="'+(XS[i]-40)+'" y="22" width="80" height="36" rx="8" class="'+c+'"/><text x="'+XS[i]+'" y="45" text-anchor="middle" class="b1a-nn">'+n+'</text>';});
+    h+='<text x="20" y="90" class="b1a-tx">Sobres del paquete en este tramo, de afuera hacia adentro:</text>';
+    const peso=sg=>sg.id==='ip'?2:sg.id==='eth'?1.25:1;
+    const tot=A.pila.reduce((s,x)=>s+peso(x),0), U=600/tot;
+    let x=20;
+    A.pila.forEach(sg=>{const w=U*peso(sg), nu=A.nuevo.indexOf(sg.id)>=0;
+      h+='<rect x="'+x+'" y="102" width="'+(w-4)+'" height="86" rx="6" class="b1a-sg '+sg.c+(nu?' nuevo':'')+'"/>'+
+        '<text x="'+(x+7)+'" y="122" class="b1a-sl">'+sg.n+'</text>'+
+        '<text x="'+(x+7)+'" y="140" class="b1a-sb">'+(sg.b?sg.b+' B':'')+'</text>';
+      sg.d.split('|').forEach((t,k)=>{h+='<text x="'+(x+7)+'" y="'+(160+k*16)+'" class="b1a-sb">'+t+'</text>';});
+      x+=w;});
+    if(A.quit.length){h+='<text x="20" y="226" class="b1a-tx">Se quitó:</text>';let qx=82;
+      A.quit.forEach(q=>{const w=q.length*7+18;h+='<rect x="'+qx+'" y="210" width="'+w+'" height="24" rx="5" class="b1a-quitado"/><text x="'+(qx+9)+'" y="226" class="b1a-ql">'+q+'</text>';qx+=w+8;});}
+    h+='<text x="20" y="268" class="b1a-tx">'+(A.nuevo.length?'Borde naranja: lo que se agregó o cambió aquí.':'Aquí no se agrega ni se quita ningún sobre.')+'</text>';
+    $('#b1a-svg').innerHTML=h;
+  }
+  function mostrar(){
+    const P=pasos(); paso=Math.max(0,Math.min(paso,P.length-1));
+    dibujar(P);
+    const A=P[paso];
+    const enc=A.pila.reduce((s,x)=>s+x.b,0);
+    $('#b1a-out').innerHTML='<span class="big">'+(paso+1)+' de '+P.length+' · '+NODOS[paso]+'</span><span>'+A.e+'</span><span>Cabeceras en este tramo: '+enc+' bytes alrededor de tus datos.</span><span class="'+(A.bng?'ok':'')+'"><b>Qué sabe de la clienta:</b> '+A.s+'</span>';
+    $('#b1a-ant').disabled=paso===0;$('#b1a-sig').disabled=paso===P.length-1;
+  }
+  $('#b1a-sig').addEventListener('click',()=>{paso++;mostrar();});
+  $('#b1a-ant').addEventListener('click',()=>{paso--;mostrar();});
+  $('#b1a-ini').addEventListener('click',()=>{paso=0;mostrar();});
+  $('#b1a-ses').addEventListener('change',mostrar);
+  $('#b1a-vlan').addEventListener('change',mostrar);
+  mostrar();
+})();
+</script>
+</body>
+</html>

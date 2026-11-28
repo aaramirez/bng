@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Por dentro · BNG: la puerta de banda ancha · BNG: la puerta de banda ancha</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="el-bng-por-dentro">
+<header class="topbar"><a class="brand" href="index.html"><b>BNG</b>: la puerta de banda ancha</a><span class="eyebrow">Curso visual e interactivo · Telco</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 11</span><h1>El BNG por dentro: control, datos y BNG virtual</h1><p class="lede">Un BNG hace dos trabajos muy distintos: pensar, una vez por cliente, y despachar, millones de veces por segundo. Este capítulo abre el equipo, muestra cada parte en un router de chasis y en software, y explica por qué separarlas cambia la forma de crecer.</p></header>
+<section><div class="prose"><p>Es martes por la tarde en la central Norte de Fibra Ejemplo, el operador ficticio de este curso. En una sala de reuniones están la gerente de finanzas, el jefe de red y una analista de planificación. Hay un problema bueno: Las Acacias se llena más rápido de lo previsto, se vende otro barrio al otro lado de la ciudad, y <code>BNG-NORTE-1</code> y <code>BNG-NORTE-2</code>, con unos cincuenta mil clientes cada uno, se acercan a la mitad de su capacidad, el límite que les permite tomar los clientes del otro si uno cae.</p><p>La gerente pregunta lo obvio: «¿Compramos un tercer equipo igual?». El jefe de red contesta con otra pregunta: «Depende de qué se nos está acabando. Si es la capacidad de abrir sesiones, una cosa; si es el tráfico, otra». La analista agrega una tercera opción que la gerente no conocía: «O separamos el BNG en dos: dejamos aquí la parte que mueve el tráfico y llevamos la que piensa a un centro de datos».</p><p>Para entender esa conversación hay que abrir el BNG: por dentro son dos trabajos distintos que se pueden comprar, ubicar y hacer crecer por separado.</p></div><figure class="fig fig-esquema" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 440" style="min-width:760px" role="img" aria-label="Los dos pisos del BNG. Arriba, el plano de control: tabla de sesiones, PPPoE y DHCP, cliente RADIUS y enrutamiento con BGP. Abajo, el plano de datos: tabla de reenvío, colas por plan, filtros, contadores y CGNAT. Al costado, el plano de gestión con configuración y monitoreo. Una flecha sube con los pedidos de sesión, unos pocos por cliente; otra baja con las reglas que escribe el control. Una flecha gruesa cruza el piso de abajo con el tráfico de los clientes, que es más del 99,9 por ciento de los paquetes y nunca sube.">
+  <defs>
+    <marker id="b21-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b21-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b21-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+
+  
+  <rect x="150" y="20" width="620" height="370" rx="14" class="caja" style="fill-opacity:.25"/>
+  <text x="166" y="42" class="t t-xs t-b t-m">EL BNG</text>
+
+  
+  <rect x="170" y="54" width="580" height="130" rx="12" class="c-apl"/>
+  <text x="186" y="78" class="t t-b">Plano de control · la recepción</text>
+  <text x="186" y="96" class="t t-s">piensa una vez por cliente</text>
+  <rect x="186" y="110" width="128" height="56" rx="8" class="caja"/><text x="250" y="134" text-anchor="middle" class="t t-s t-b">Tabla de</text><text x="250" y="152" text-anchor="middle" class="t t-s t-b">sesiones</text>
+  <rect x="326" y="110" width="128" height="56" rx="8" class="caja"/><text x="390" y="134" text-anchor="middle" class="t t-s t-b">PPPoE y DHCP</text><text x="390" y="152" text-anchor="middle" class="t t-s t-m">abrir la sesión</text>
+  <rect x="466" y="110" width="128" height="56" rx="8" class="caja"/><text x="530" y="134" text-anchor="middle" class="t t-s t-b">Cliente RADIUS</text><text x="530" y="152" text-anchor="middle" class="t t-s t-m">¿quién es?</text>
+  <rect x="606" y="110" width="128" height="56" rx="8" class="caja"/><text x="670" y="134" text-anchor="middle" class="t t-s t-b">Enrutamiento</text><text x="670" y="152" text-anchor="middle" class="t t-s t-m">BGP: «llegan por mí»</text>
+
+  
+  <line x1="300" y1="244" x2="300" y2="188" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b21-fl-apl)"/>
+  <text x="190" y="214" class="t t-s k-apl">sube: pedidos</text><text x="190" y="230" class="t t-s k-apl">de sesión (punt)</text>
+  <line x1="620" y1="188" x2="620" y2="244" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b21-fl-apl)"/>
+  <text x="632" y="214" class="t t-s k-apl">baja: las reglas</text><text x="632" y="230" class="t t-s k-apl">de cada sesión</text>
+
+  
+  <rect x="170" y="248" width="580" height="126" rx="12" class="c-red"/>
+  <text x="186" y="272" class="t t-b">Plano de datos · los ascensores</text>
+  <text x="186" y="290" class="t t-s">despacha cada paquete, millones por segundo</text>
+  <rect x="186" y="302" width="104" height="52" rx="8" class="caja"/><text x="238" y="324" text-anchor="middle" class="t t-s t-b">Reenvío</text><text x="238" y="342" text-anchor="middle" class="t t-s t-m">¿a dónde va?</text>
+  <rect x="300" y="302" width="104" height="52" rx="8" class="caja"/><text x="352" y="324" text-anchor="middle" class="t t-s t-b">Colas</text><text x="352" y="342" text-anchor="middle" class="t t-s t-m">PLAN-200</text>
+  <rect x="414" y="302" width="104" height="52" rx="8" class="caja"/><text x="466" y="324" text-anchor="middle" class="t t-s t-b">Filtros</text><text x="466" y="342" text-anchor="middle" class="t t-s t-m">qué se permite</text>
+  <rect x="528" y="302" width="104" height="52" rx="8" class="caja"/><text x="580" y="324" text-anchor="middle" class="t t-s t-b">Contadores</text><text x="580" y="342" text-anchor="middle" class="t t-s t-m">cuánto usó</text>
+  <rect x="642" y="302" width="92" height="52" rx="8" class="caja"/><text x="688" y="324" text-anchor="middle" class="t t-s t-b">CGNAT</text><text x="688" y="342" text-anchor="middle" class="t t-s t-m">compartir</text>
+
+  
+  <line x1="20" y1="404" x2="938" y2="404" class="ln s-red" style="stroke-width:6" marker-end="url(#b21-fl-red)" marker-start="url(#b21-fl-red)"/>
+  <text x="20" y="430" class="t t-s k-red">casas</text>
+  <text x="480" y="430" text-anchor="middle" class="t t-s t-b k-red">tráfico de los clientes: más del 99,9 % de los paquetes, nunca sube al control</text>
+  <text x="938" y="430" text-anchor="end" class="t t-s k-red">Internet</text>
+
+  
+  <rect x="790" y="54" width="150" height="130" rx="12" class="caja"/>
+  <text x="865" y="80" text-anchor="middle" class="t t-b">Plano de</text><text x="865" y="98" text-anchor="middle" class="t t-b">gestión</text>
+  <text x="865" y="124" text-anchor="middle" class="t t-s t-m">configuración,</text><text x="865" y="142" text-anchor="middle" class="t t-s t-m">contadores</text><text x="865" y="160" text-anchor="middle" class="t t-s t-m">y alarmas</text>
+  <line x1="790" y1="120" x2="754" y2="120" class="ln" marker-end="url(#b21-fl)"/>
+
+  
+  <text x="20" y="80" class="t t-xs t-b t-m">CONTROL</text><text x="20" y="96" class="t t-s t-m">sesiones</text><text x="20" y="112" class="t t-s t-m">por segundo</text>
+  <text x="20" y="276" class="t t-xs t-b t-m">DATOS</text><text x="20" y="292" class="t t-s t-m">Gbps y</text><text x="20" y="308" class="t t-s t-m">paquetes</text><text x="20" y="324" class="t t-s t-m">por segundo</text>
+</svg></div><figcaption><b>Los dos pisos del BNG.</b> El equipo dibujado como un edificio de dos pisos. Arriba, el plano de control (rosado): la tabla de sesiones, los protocolos que abren la sesión (PPPoE y DHCP), el cliente RADIUS que pregunta por cada cliente y los protocolos de enrutamiento que le cuentan al resto de la red dónde están las direcciones. Abajo, el plano de datos (azul): la tabla de reenvío, las colas de cada plan, los filtros, los contadores y el CGNAT. Al costado, el plano de gestión (gris), por donde entran la configuración y el monitoreo. La flecha que sube lleva solo los paquetes de control, unos pocos por cliente; la que baja lleva las reglas que el control escribe. La flecha gruesa que cruza el piso de abajo es el tráfico de los clientes: más del 99,9 % de los paquetes nunca sube.</figcaption></figure></section>
+<section><h2>Plano de control y plano de datos: la recepción y los ascensores</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en un hotel grande. En la recepción, una persona atiende a cada huésped que llega: busca su reserva, llama a la agencia si hay dudas, le entrega una tarjeta que abre su habitación y ciertos pisos, y anota la hora de llegada. Lo hace una vez por huésped, con calma, y cada caso puede ser distinto. Los ascensores, en cambio, no preguntan nada: leen la tarjeta y llevan a la persona al piso que la tarjeta permite, cientos de veces por hora, todo el día, siempre igual y muy rápido. Si la recepción se cae diez minutos, los huéspedes que ya tienen tarjeta siguen subiendo y bajando; solo los que llegan tienen que esperar.</p></div><div class="prose"><p>Un <b>BNG</b> (<i>Broadband Network Gateway</i>, pasarela de red de banda ancha), el equipo que reconoce a cada cliente y le abre su conexión, tiene esos mismos dos trabajos, y la industria les da nombre.</p><p>El <b>plano de control</b> (<i>control plane</i>) es la recepción. Atiende los mensajes con los que una casa pide conexión: los de <b>PPPoE</b> (<i>Point-to-Point Protocol over Ethernet</i>, protocolo punto a punto sobre Ethernet, la norma de las redes locales cableadas), con usuario y clave, o los de <b>DHCP</b> (<i>Dynamic Host Configuration Protocol</i>, protocolo de configuración dinámica de equipos), con los que la casa pide una dirección en una sesión <b>IPoE</b> (<i>IP over Ethernet</i>, IP, el protocolo de Internet, sobre Ethernet), como en Las Acacias. Pregunta al servidor <b>RADIUS</b> (<i>Remote Authentication Dial-In User Service</i>, servicio de autenticación remota de usuarios por marcación) si el cliente existe y qué plan tiene, elige su dirección y guarda todo en la <b>tabla de sesiones</b> (<i>session table</i>). También habla con el resto de la red por <b>protocolos de enrutamiento</b> (<i>routing protocols</i>), como <b>BGP</b> (<i>Border Gateway Protocol</i>, protocolo de pasarela de frontera), para avisar «las direcciones de estos clientes se alcanzan por mí».</p><p>El <b>plano de datos</b> (<i>data plane</i>), también llamado <b>plano de usuario</b> (<i>user plane</i>) o <b>de reenvío</b> (<i>forwarding plane</i>), son los ascensores. Recibe cada paquete de cada cliente, mira a qué sesión pertenece, lo pasa por las reglas de su plan (la cola de 200 Mbps, los filtros y, si corresponde, el <b>CGNAT</b>, <i>Carrier-Grade NAT</i>, la traducción que comparte direcciones públicas entre clientes) y lo despacha hacia Internet o hacia la casa. No decide nada nuevo: obedece las reglas que el control escribió. Pero lo hace millones de veces por segundo.</p><p>Hay un tercer plano, el <b>plano de gestión</b> (<i>management plane</i>), por donde el personal y los sistemas configuran el equipo y leen sus contadores: la gerencia del hotel.</p><p>La diferencia de escala entre los dos primeros es enorme. Lucía Paredes, la clienta de la casa 14 de Las Acacias, abre su sesión una vez y la mantiene días o semanas: unos pocos mensajes de control. Una sola noche de series de su casa, en cambio, son millones de paquetes. Por eso los dos planos se miden con unidades distintas: el control, en <b>sesiones por segundo</b> que puede abrir y en sesiones totales que puede recordar; los datos, en <b>Gbps</b> (gigabits por segundo) y en <b>Mpps</b> (millones de paquetes por segundo).</p><h3>Cómo se reparten el trabajo en una sesión</h3><p>El plano de datos es el que recibe todo, porque está conectado a los puertos. Cuando la <b>ONT</b> (<i>Optical Network Terminal</i>, terminal de red óptica) de la casa 14 pide conexión, su pedido llega con la opción 82 que le agregó la <b>OLT</b> (<i>Optical Line Terminal</i>, terminal de línea óptica): el puerto de la casa. El plano de datos ve que no es tráfico común, sino un pedido de conexión y lo <b>sube</b> al plano de control. En la jerga a eso se le llama <b><i>punt</b></i> (patear hacia arriba). El control lo procesa, conversa con RADIUS y, cuando decide, <b>programa</b> el plano de datos: le instala la sesión de Lucía con su dirección, su cola y sus filtros. Desde ese momento, el tráfico de la casa 14 ya no sube: se resuelve abajo.</p></div><figure class="fig fig-flujo" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 960 560" style="min-width:760px" role="img" aria-label="Flujo de una sesión IPoE por dentro del BNG. Participantes: la ONT de la casa 14, el plano de datos y el plano de control del BNG, y RADIUS. Uno: la ONT manda su pedido DHCP con la opción 82. Dos: el plano de datos lo reconoce como control y lo sube. Tres y cuatro: el control pregunta a RADIUS por la línea OLT-NORTE-1 xpon 0/5/3:1 y recibe la política PLAN-200. Cinco: el control responde a la ONT con la dirección 100.64.12.37 pasando por el plano de datos. Seis: el control programa el plano de datos con la sesión, la cola de 200 Mbps y los filtros. Siete: el tráfico de la clienta va y viene solo por el plano de datos.">
+  <defs>
+    <marker id="b22-fl-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-enl)"/></marker>
+    <marker id="b22-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b22-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+  </defs>
+
+  <rect x="20" y="14" width="160" height="52" rx="10" class="caja"/>
+  <text x="100" y="38" text-anchor="middle" class="t t-b">ONT</text><text x="100" y="56" text-anchor="middle" class="t t-s t-m">casa 14</text>
+  <rect x="230" y="14" width="170" height="52" rx="10" class="c-red"/>
+  <text x="315" y="38" text-anchor="middle" class="t t-b">Plano de datos</text><text x="315" y="56" text-anchor="middle" class="t t-s">BNG-NORTE-1</text>
+  <rect x="450" y="14" width="170" height="52" rx="10" class="c-apl"/>
+  <text x="535" y="38" text-anchor="middle" class="t t-b">Plano de control</text><text x="535" y="56" text-anchor="middle" class="t t-s">BNG-NORTE-1</text>
+  <rect x="660" y="14" width="120" height="52" rx="10" class="c-apl"/>
+  <text x="720" y="38" text-anchor="middle" class="t t-b">RADIUS</text><text x="720" y="56" text-anchor="middle" class="t t-s">radius-1</text>
+  <line x1="100" y1="66" x2="100" y2="530" class="vida"/>
+  <line x1="315" y1="66" x2="315" y2="530" class="vida"/>
+  <line x1="535" y1="66" x2="535" y2="530" class="vida"/>
+  <line x1="720" y1="66" x2="720" y2="530" class="vida"/>
+
+  
+  <line x1="100" y1="112" x2="313" y2="112" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b22-fl-apl)"/>
+  <text x="108" y="102" class="t t-s">① pedido <tspan class="t-mono t-b">DHCP</tspan></text>
+  <text x="108" y="130" class="t t-s t-m">con opción 82</text>
+  
+  <line x1="315" y1="160" x2="533" y2="160" class="ln s-apl ln-d" style="stroke-width:2.4" marker-end="url(#b22-fl-apl)"/>
+  <text x="323" y="150" class="t t-s">② «esto es control»: sube</text>
+  
+  <line x1="535" y1="208" x2="718" y2="208" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b22-fl-apl)"/>
+  <text x="543" y="198" class="t t-s">③ <tspan class="t-mono t-b">Access-Request</tspan></text>
+  <text x="543" y="226" class="t t-s t-mono t-m">xpon 0/5/3:1</text>
+  <line x1="720" y1="256" x2="537" y2="256" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b22-fl-apl)"/>
+  <text x="543" y="246" class="t t-s">④ <tspan class="t-mono t-b">Access-Accept</tspan></text>
+  <text x="543" y="274" class="t t-s t-mono t-m">PLAN-200</text>
+  
+  <path d="M535 318H102" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b22-fl-apl)"/>
+  <text x="108" y="308" class="t t-s">⑤ respuesta <tspan class="t-mono t-b">DHCP</tspan>: tu dirección</text>
+  <text x="108" y="336" class="t t-s t-mono t-m">100.64.12.37</text>
+  
+  <line x1="535" y1="378" x2="317" y2="378" class="ln s-apl" style="stroke-width:3" marker-end="url(#b22-fl-apl)"/>
+  <text x="325" y="368" class="t t-s">⑥ programa: sesión, cola</text>
+  <text x="325" y="396" class="t t-s t-m">de 200 Mbps y filtros</text>
+  
+  <line x1="100" y1="450" x2="313" y2="450" class="ln s-red" style="stroke-width:5" marker-end="url(#b22-fl-red)" marker-start="url(#b22-fl-red)"/>
+  <line x1="315" y1="450" x2="440" y2="450" class="ln s-red" style="stroke-width:5" marker-end="url(#b22-fl-red)"/>
+  <text x="108" y="440" class="t t-s k-red">⑦ tráfico de Lucía</text>
+  <text x="330" y="440" class="t t-s k-red">a Internet</text>
+  <text x="108" y="474" class="t t-s t-m">no sube al control: se resuelve abajo</text>
+
+  
+  <g class="t t-xs t-b">
+    <path d="M810 96v70" class="ln s-apl" style="stroke-width:3"/><text x="822" y="124" class="k-apl">PEDIDO</text><text x="822" y="138" class="t-m">datos sube</text><text x="822" y="152" class="t-m">al control</text>
+    <path d="M810 190v80" class="ln s-apl" style="stroke-width:3"/><text x="822" y="224" class="k-apl">DECISIÓN</text><text x="822" y="238" class="t-m">control y RADIUS</text>
+    <path d="M810 296v104" class="ln s-apl" style="stroke-width:3"/><text x="822" y="340" class="k-apl">PROGRAMAR</text><text x="822" y="354" class="t-m">control escribe</text><text x="822" y="368" class="t-m">las reglas</text>
+    <path d="M810 430v50" class="ln s-red" style="stroke-width:3"/><text x="822" y="452" class="k-red">TRÁFICO</text><text x="822" y="466" class="t-m">solo datos</text>
+  </g>
+  <text x="480" y="550" text-anchor="middle" class="t t-s t-m">Rosado: mensajes de control (DHCP, RADIUS y las reglas). Azul: tráfico de la clienta. Punteado: el paso hacia arriba, dentro del equipo.</text>
+</svg></div><figcaption><b>Una sesión IPoE vista por dentro del BNG.</b> Cuatro participantes: la ONT de la casa 14, el plano de datos y el plano de control del BNG, y el servidor RADIUS; el tiempo corre hacia abajo. ① La ONT manda su pedido DHCP con la opción 82 de la OLT. ② El plano de datos lo reconoce como control y lo sube. ③ y ④ El control pregunta a RADIUS por la línea <code>OLT-NORTE-1 xpon 0/5/3:1</code> y recibe la política <code>PLAN-200</code>. ⑤ El control responde a la ONT con la dirección <code>100.64.12.37</code>, pasando por el plano de datos. ⑥ El control programa el plano de datos: sesión, cola de 200 Mbps y filtros. ⑦ El tráfico de Lucía va y viene solo por el plano de datos. A la derecha, qué plano trabaja en cada fase. En la práctica DHCP son cuatro mensajes (capítulo 4); aquí se juntan en dos flechas.</figcaption></figure><div class="prose"><p>Esta separación decide qué pasa cuando algo falla. Si el plano de control se satura, por ejemplo cuando vuelve la luz en una zona y miles de casas piden sesión a la vez, los clientes que ya estaban conectados siguen navegando, porque sus reglas están abajo. Si se satura el plano de datos, todos lo sienten, aunque nadie esté pidiendo sesión.</p></div></section>
+<section><h2>El BNG en un router de chasis</h2><div class="prose"><p>La forma clásica del BNG, y la de Fibra Ejemplo en la central Norte, es un <b>router de chasis</b> (<i>chassis router</i>): un armario metálico con ranuras donde se insertan tarjetas, como libros en una biblioteca. Cada pieza tiene su plano.</p><ul><li><b>Las tarjetas procesadoras de ruta</b> (<i>route processor</i>, RP; algunos fabricantes las llaman <i>routing engine</i> o tarjeta supervisora) son el cerebro: corren el sistema operativo, el plano de control y el de gestión. Siempre van de a dos: una trabaja y la otra espera, lista para tomar el control en segundos si la primera falla.</li><li><b>Las tarjetas de línea</b> (<i>line cards</i>) tienen los puertos, de 10, 100 o 400 Gbps, y el plano de datos. Cada una lleva uno o varios <b>procesadores de red</b> (<i>network processors</i>, NPU), chips diseñados para hacer una sola cosa muy rápido: leer un paquete, buscar su regla y despacharlo.</li><li><b>La fábrica de conmutación</b> (<i>switch fabric</i>) une todas las tarjetas de línea entre sí, para que un paquete que entra por una tarjeta salga por otra.</li><li><b>Las fuentes de energía y los ventiladores</b>, también duplicados: un chasis lleno consume varios kilovatios.</li></ul></div><figure class="fig fig-esquema" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 960 480" style="min-width:760px" role="img" aria-label="Un BNG de chasis abierto. El frente de un chasis con diez ranuras: en el centro dos tarjetas procesadoras de ruta, RP 0 activa y RP 1 en espera, con el plano de control; a los lados ocho tarjetas de línea con puertos y procesadores de red, el plano de datos, cada una con las sesiones que tiene ancladas. Detrás, la fábrica de conmutación que une las tarjetas. Abajo, fuentes y ventiladores duplicados. Una flecha muestra un pedido de sesión que sube de una tarjeta de línea a la RP; otra, un paquete de video que entra por una tarjeta, cruza la fábrica y sale por otra sin tocar la RP.">
+  <defs>
+    <marker id="b23-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+    <marker id="b23-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+  </defs>
+
+  
+  <rect x="40" y="20" width="700" height="450" rx="10" class="caja" style="fill-opacity:.3"/>
+  <text x="56" y="42" class="t t-xs t-b t-m">CHASIS · FRENTE</text>
+
+  
+  <rect x="60" y="54" width="660" height="30" rx="6" class="c-enl"/>
+  <text x="390" y="74" text-anchor="middle" class="t t-s t-b">Fábrica de conmutación: une todas las tarjetas</text>
+
+  
+  <g>
+    <rect x="60" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="126" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="192" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="258" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="462" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="528" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="594" y="96" width="60" height="270" rx="6" class="c-red"/>
+    <rect x="660" y="96" width="60" height="270" rx="6" class="c-red"/>
+  </g>
+  <g class="t t-s t-b" text-anchor="middle">
+    <text x="90" y="116">LC 0</text><text x="156" y="116">LC 1</text><text x="222" y="116">LC 2</text><text x="288" y="116">LC 3</text>
+    <text x="492" y="116">LC 4</text><text x="558" y="116">LC 5</text><text x="624" y="116">LC 6</text><text x="690" y="116">LC 7</text>
+  </g>
+  
+  <g class="caja">
+    <rect x="72" y="130" width="36" height="14" rx="3"/><rect x="72" y="150" width="36" height="14" rx="3"/>
+    <rect x="138" y="130" width="36" height="14" rx="3"/><rect x="138" y="150" width="36" height="14" rx="3"/>
+    <rect x="204" y="130" width="36" height="14" rx="3"/><rect x="204" y="150" width="36" height="14" rx="3"/>
+    <rect x="270" y="130" width="36" height="14" rx="3"/><rect x="270" y="150" width="36" height="14" rx="3"/>
+    <rect x="474" y="130" width="36" height="14" rx="3"/><rect x="474" y="150" width="36" height="14" rx="3"/>
+    <rect x="540" y="130" width="36" height="14" rx="3"/><rect x="540" y="150" width="36" height="14" rx="3"/>
+    <rect x="606" y="130" width="36" height="14" rx="3"/><rect x="606" y="150" width="36" height="14" rx="3"/>
+    <rect x="672" y="130" width="36" height="14" rx="3"/><rect x="672" y="150" width="36" height="14" rx="3"/>
+  </g>
+  <g class="t t-xs" text-anchor="middle">
+    <text x="90" y="186">NPU</text><text x="156" y="186">NPU</text><text x="222" y="186">NPU</text><text x="288" y="186">NPU</text>
+    <text x="492" y="186">NPU</text><text x="558" y="186">NPU</text><text x="624" y="186">NPU</text><text x="690" y="186">NPU</text>
+  </g>
+  <g class="t t-xs t-m" text-anchor="middle">
+    <text x="90" y="350">8 mil</text><text x="156" y="350">8 mil</text><text x="222" y="350">9 mil</text><text x="288" y="350">9 mil</text>
+    <text x="492" y="350">8 mil</text><text x="558" y="350">8 mil</text><text x="624" y="350">—</text><text x="690" y="350">—</text>
+  </g>
+
+  
+  <rect x="330" y="96" width="120" height="130" rx="8" class="c-apl"/>
+  <text x="390" y="122" text-anchor="middle" class="t t-b">RP 0</text><text x="390" y="140" text-anchor="middle" class="t t-s">activa</text>
+  <text x="390" y="172" text-anchor="middle" class="t t-s">control</text><text x="390" y="190" text-anchor="middle" class="t t-s">y gestión</text>
+  <rect x="330" y="236" width="120" height="130" rx="8" class="c-apl" style="fill-opacity:.4"/>
+  <text x="390" y="262" text-anchor="middle" class="t t-b">RP 1</text><text x="390" y="280" text-anchor="middle" class="t t-s">en espera</text>
+  <text x="390" y="312" text-anchor="middle" class="t t-s t-m">copia de la</text><text x="390" y="330" text-anchor="middle" class="t t-s t-m">tabla de sesiones</text>
+
+  
+  <rect x="60" y="380" width="320" height="30" rx="6" class="caja"/><text x="220" y="400" text-anchor="middle" class="t t-s">Fuentes de energía A y B</text>
+  <rect x="400" y="380" width="320" height="30" rx="6" class="caja"/><text x="560" y="400" text-anchor="middle" class="t t-s">Ventiladores duplicados</text>
+  <text x="390" y="436" text-anchor="middle" class="t t-s t-m">Azul: tarjetas de línea (plano de datos). Rosado: procesadoras de ruta (plano de control).</text>
+  <text x="390" y="454" text-anchor="middle" class="t t-xs t-m">abajo de cada tarjeta, las sesiones ancladas en ella (ejemplo: 50 mil en total)</text>
+
+  
+  <text x="760" y="110" class="t t-xs t-b t-m">DOS CAMINOS</text>
+  <line x1="760" y1="140" x2="820" y2="140" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b23-fl-apl)"/>
+  <text x="760" y="164" class="t t-s">pedido de sesión:</text><text x="760" y="180" class="t t-s">la tarjeta de línea</text><text x="760" y="196" class="t t-s">lo sube a la RP</text>
+  <line x1="760" y1="236" x2="820" y2="236" class="ln s-red" style="stroke-width:4" marker-end="url(#b23-fl-red)"/>
+  <text x="760" y="260" class="t t-s">paquete de video:</text><text x="760" y="276" class="t t-s">entra por una tarjeta,</text><text x="760" y="292" class="t t-s">cruza la fábrica y</text><text x="760" y="308" class="t t-s">sale por otra</text>
+
+  
+  <path d="M252 210 H326" class="ln s-apl" style="stroke-width:2.4" marker-end="url(#b23-fl-apl)"/>
+  <path d="M114 300 V90 H666 V300" class="ln s-red" style="stroke-width:3.5;fill:none" marker-end="url(#b23-fl-red)"/>
+</svg></div><figcaption><b>Un BNG de chasis, abierto.</b> El frente de un chasis con diez ranuras. En el centro, dos tarjetas procesadoras de ruta (RP 0, activa, y RP 1, en espera), con el plano de control. A los lados, ocho tarjetas de línea con sus puertos y sus procesadores de red, que son el plano de datos; abajo de cada una, cuántas sesiones tiene ancladas, unas cincuenta mil en total. Detrás, la fábrica de conmutación que une las tarjetas. Abajo, fuentes y ventiladores duplicados. Las flechas muestran el camino de un pedido de sesión (sube de la tarjeta de línea a la RP) y el de un paquete de video (entra por una tarjeta de línea, cruza la fábrica y sale por otra, sin tocar la RP).</figcaption></figure><div class="prose"><p>Un detalle importa al diagnosticar: cada sesión queda <b>anclada</b> en una tarjeta de línea, la que tiene sus colas y sus contadores. Si esa tarjeta se reinicia, sus sesiones se caen, aunque el resto del chasis siga funcionando.</p><p>¿Cuánto aguanta un chasis? Depende del fabricante, del modelo y de las tarjetas, pero los grandes atienden del orden de cientos de miles de sesiones y varios terabits por segundo. Los de Fibra Ejemplo admiten 128 000 sesiones y 600 Gbps, con varios puertos de 100 Gbps, y trabajan cerca de la mitad. Con planes de 500 Mbps se agota antes el tráfico; con muchos clientes de planes chicos, la memoria de sesiones.</p><p>La ventaja del chasis es que todo viene probado de fábrica, con el reenvío en chips especializados, y es muy estable. La desventaja es que crece <b>en bloques</b>: si se llena el control, hay que comprar otro chasis entero, aunque sobre capacidad de tráfico, y al revés. Y todo lo del chasis, las tarjetas, el software y el soporte, viene de un solo fabricante.</p></div></section>
+<section><h2>El BNG virtual: software en servidores comunes</h2><div class="prose"><p>La otra forma es un <b>BNG virtual</b> (<i>virtual BNG</i>, vBNG): el mismo trabajo hecho por un programa que corre en <b>servidores</b> (<i>servers</i>) comunes, los mismos que se usan en cualquier <b>centro de datos</b> (<i>data center</i>). Aplica la <b>NFV</b> (<i>Network Functions Virtualization</i>, virtualización de funciones de red), la idea de convertir equipos dedicados en software, que el organismo europeo de normas <b>ETSI</b> (<i>European Telecommunications Standards Institute</i>, Instituto Europeo de Normas de Telecomunicaciones) impulsó desde 2012. El capítulo 49 de <a href="https://aaramirez.github.io/telco/49-hacia-donde-va.html" target="_blank" rel="noopener">Cómo funciona un telco</a> presenta la idea en general; aquí, lo que significa para el BNG.</p><p>El software del BNG puede correr como <b>máquina virtual</b> (<i>virtual machine</i>), un computador simulado dentro de otro, o como <b>contenedores</b> (<i>containers</i>), paquetes más livianos que comparten el sistema operativo, administrados con herramientas como <b>Kubernetes</b>, la plataforma de código abierto que arranca, reparte y repara contenedores. A los diseñados así desde el principio se les llama <b><i>cloud-native</b></i> (nativos de la nube).</p><p>Para el plano de control, el software es una gran noticia: abrir sesiones, hablar con RADIUS y guardar tablas es trabajo de procesador común. Crecer es agregar servidores, sin esperar que llegue una caja.</p><p>Para el plano de datos, el software tiene que esforzarse. Un procesador común no fue diseñado para despachar millones de paquetes por segundo. Los vBNG usan técnicas para acercarse: <b>DPDK</b> (<i>Data Plane Development Kit</i>, kit de desarrollo del plano de datos), un conjunto de bibliotecas de código abierto que deja que el programa lea los paquetes directo de la tarjeta de red, sin pasar por el sistema operativo, dedicando núcleos del procesador solo a eso; y <b>SR-IOV</b> (<i>Single Root I/O Virtualization</i>, virtualización de entrada y salida de raíz única), que permite que una tarjeta de red física se presente como varias, una para cada máquina virtual. Con eso, un servidor bien configurado mueve decenas de Gbps, o más de cien con tarjetas modernas, pero gasta muchos núcleos y energía por cada gigabit, y su rendimiento depende del tamaño de los paquetes, de las colas y del CGNAT.</p><p>La conclusión práctica la resume una frase que repiten los operadores: <b>el control se lleva bien con el software; los datos, no siempre.</b> Para pocos clientes o planes chicos, un vBNG entero en un par de servidores es una solución barata y flexible. Para cien mil clientes con planes de 500 Mbps, mover todo ese tráfico en servidores comunes puede salir más caro que en chips especializados.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Cómo se prueba un BNG sin clientes de verdad</h3></div><p>Antes de poner un BNG en servicio, los operadores lo prueban con un simulador que se hace pasar por miles de casas. Vas a mirar la configuración de uno de código abierto y gratuito, BNG Blaster, sin instalar nada.</p><ol class="steps"><li><span>Abre la página de <a href="https://rtbrick.github.io/bngblaster/configuration/sessions.html" target="_blank" rel="noopener">configuración de sesiones de BNG Blaster</a>.</span></li><li><span>Busca el parámetro <code>count</code> (cuántas casas simula) y el parámetro <code>start-rate</code>, con su valor por defecto.</span></li><li><span>Busca <code>max-outstanding</code> y <code>iterate-vlan-outer</code>, y lee qué hace cada uno.</span></li><li><span>Abre después la página de <a href="https://rtbrick.github.io/bngblaster/streams.html" target="_blank" rel="noopener">flujos de tráfico</a> (<i>traffic streams</i>) y mira qué mide para cada flujo.</span></li></ol><p><b>Qué observar:</b> el simulador prueba los dos planos por separado. <code>start-rate</code> son <b>sesiones por segundo</b>, el número que mide al plano de control (por defecto, 400), y <code>max-outstanding</code> cuántas sesiones pueden estar a medio abrir a la vez. Los flujos de tráfico, en cambio, miden velocidad, pérdida y demora: el plano de datos. <code>iterate-vlan-outer</code> dice en qué orden recorre las dos etiquetas de VLAN de cada casa, como la pareja 2010/1301 de Lucía. Es una herramienta de laboratorio: nunca se apunta a la red de otro.</p></div></section>
+<section><h2>Separar control y datos: CUPS y TR-459</h2><div class="prose"><p>Si el control se lleva bien con el software y los datos prefieren chips especializados, ¿por qué tienen que estar en la misma caja? Esa pregunta dio origen a la <b>separación de control y datos</b>, conocida por su sigla en inglés: <b>CUPS</b> (<i>Control and User Plane Separation</i>, separación de los planos de control y de usuario).</p><p>Nació en las redes móviles. El <b>3GPP</b> (<i>3rd Generation Partnership Project</i>, proyecto de asociación de tercera generación), el consorcio que escribe las normas de la telefonía celular, la incorporó en 2017 (<i>Release</i> 14) a los equipos que hacen en la red móvil un trabajo parecido al del BNG. Para eso creó un protocolo con el que el control le dicta las reglas a los equipos de datos: el <b>PFCP</b> (<i>Packet Forwarding Control Protocol</i>, protocolo de control del reenvío de paquetes), definido en la especificación TS 29.244.</p><p>En 2020, el <b>Broadband Forum</b>, el consorcio de fabricantes y operadores que escribe las normas de banda ancha, publicó <b>TR-459</b> (<i>Technical Report 459</i>, informe técnico 459), que aplica la misma idea a la banda ancha fija y la llama <b>BNG desagregado</b> (<i>Disaggregated BNG</i>, DBNG). Hay una pieza de control, el <b>BNG-CP</b> (<i>Control Plane</i>), y una o varias piezas de datos, los <b>BNG-UP</b> (<i>User Plane</i>). Entre ellas, TR-459 define tres interfaces:</p><ul><li><b>SCi</b> (<i>State Control Interface</i>, interfaz de control de estado): por ella el control instala, cambia y borra las reglas de cada sesión en el plano de datos. Usa PFCP, al que el Broadband Forum le agregó los datos propios de la banda ancha fija, como las etiquetas de <b>VLAN</b> (<i>Virtual Local Area Network</i>, red de área local virtual) o la información de línea.</li><li><b>CPRi</b> (<i>Control Packet Redirection Interface</i>, interfaz de redirección de paquetes de control): por ella el plano de datos le reenvía al control los pedidos de las casas (el <b>PADI</b>, <i>PPPoE Active Discovery Initiation</i>, el primer mensaje de PPPoE, o el pedido DHCP de IPoE), metidos en túneles <b>GTP-U</b> (<i>GPRS Tunnelling Protocol – User plane</i>, protocolo de túneles de GPRS, el servicio de datos de la telefonía celular, para el plano de usuario), el mismo tipo de túnel que usan las redes móviles. Es el <i>punt</i>, pero a distancia.</li><li><b>Mi</b> (<i>Management Interface</i>, interfaz de gestión): para la configuración que no es de una sesión, como puertos o direcciones de la propia pieza. La norma la nombra pero deja su detalle a cada implementación.</li></ul></div><figure class="fig fig-arquitectura" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 960 500" style="min-width:760px" role="img" aria-label="El BNG desagregado de TR-459. A la derecha, un centro de datos regional con el BNG-CP. A la izquierda, tres centrales, cada una con sus OLT y un BNG-UP; la central Norte tiene Las Acacias y los servidores radius-1 y radius-2. Del BNG-CP salen hacia cada BNG-UP las interfaces SCi con PFCP para las reglas de cada sesión, CPRi con túneles GTP-U para los pedidos de las casas, y Mi para la gestión; además, el control consulta a RADIUS a distancia. El tráfico de los clientes sale de cada BNG-UP directo al core y a Internet, sin pasar por el centro de datos. Un control para muchos planos de datos.">
+  <defs>
+    <marker id="b24-fl-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-red)"/></marker>
+    <marker id="b24-fl-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--c-apl)"/></marker>
+  </defs>
+
+  <rect x="10" y="14" width="940" height="476" rx="12" class="d-oper" style="fill-opacity:.3"/>
+  <text x="24" y="36" class="t t-xs t-b k-oper">RED DEL OPERADOR</text>
+
+  
+  <rect x="30" y="48" width="226" height="134" rx="10" class="caja"/>
+  <text x="44" y="68" class="t t-xs t-b t-m">CENTRAL NORTE · LAS ACACIAS</text>
+  <rect x="44" y="80" width="60" height="54" rx="8" class="caja"/><text x="74" y="112" text-anchor="middle" class="t t-s t-b">OLT</text>
+  <rect x="118" y="80" width="118" height="54" rx="8" class="c-red"/><text x="177" y="104" text-anchor="middle" class="t t-b">BNG-UP</text><text x="177" y="122" text-anchor="middle" class="t t-s">datos</text>
+  <line x1="104" y1="107" x2="118" y2="107" class="ln" style="stroke-width:2"/>
+  <rect x="118" y="142" width="118" height="30" rx="7" class="c-apl" style="fill-opacity:.5"/><text x="177" y="162" text-anchor="middle" class="t t-s t-b">radius-1 · radius-2</text>
+
+  
+  <rect x="30" y="196" width="226" height="94" rx="10" class="caja"/>
+  <text x="44" y="216" class="t t-xs t-b t-m">CENTRAL SUR</text>
+  <rect x="44" y="226" width="60" height="54" rx="8" class="caja"/><text x="74" y="258" text-anchor="middle" class="t t-s t-b">OLT</text>
+  <rect x="118" y="226" width="118" height="54" rx="8" class="c-red"/><text x="177" y="250" text-anchor="middle" class="t t-b">BNG-UP</text><text x="177" y="268" text-anchor="middle" class="t t-s">datos</text>
+  <line x1="104" y1="253" x2="118" y2="253" class="ln" style="stroke-width:2"/>
+
+  
+  <rect x="30" y="304" width="226" height="94" rx="10" class="caja"/>
+  <text x="44" y="324" class="t t-xs t-b t-m">CENTRAL ESTE</text>
+  <rect x="44" y="334" width="60" height="54" rx="8" class="caja"/><text x="74" y="366" text-anchor="middle" class="t t-s t-b">OLT</text>
+  <rect x="118" y="334" width="118" height="54" rx="8" class="c-red"/><text x="177" y="358" text-anchor="middle" class="t t-b">BNG-UP</text><text x="177" y="376" text-anchor="middle" class="t t-s">datos</text>
+  <line x1="104" y1="361" x2="118" y2="361" class="ln" style="stroke-width:2"/>
+
+  
+  <g class="ln s-red" style="stroke-width:5;fill:none;stroke-linecap:round">
+    <path d="M236 116 H290"/><path d="M236 262 H290"/><path d="M236 370 H290"/>
+    <path d="M290 116 V440 H316"/>
+  </g>
+  <rect x="320" y="416" width="110" height="48" rx="10" class="caja"/><text x="375" y="445" text-anchor="middle" class="t t-b">Core</text>
+  <line x1="430" y1="440" x2="502" y2="440" class="ln s-red" style="stroke-width:5" marker-end="url(#b24-fl-red)"/>
+  <rect x="506" y="416" width="130" height="48" rx="10" class="d-inet"/><text x="571" y="445" text-anchor="middle" class="t t-b k-inet">Internet</text>
+  <text x="320" y="482" class="t t-s t-b k-red">tráfico de los clientes: del BNG-UP al core, sin pasar por el centro de datos</text>
+
+  
+  <rect x="676" y="60" width="260" height="190" rx="12" class="caja"/>
+  <text x="690" y="82" class="t t-xs t-b t-m">CENTRO DE DATOS REGIONAL</text>
+  <rect x="700" y="96" width="212" height="134" rx="10" class="c-apl"/>
+  <text x="806" y="126" text-anchor="middle" class="t t-b">BNG-CP</text>
+  <text x="806" y="148" text-anchor="middle" class="t t-s">control en servidores</text>
+  <text x="806" y="166" text-anchor="middle" class="t t-s">o contenedores</text>
+  <text x="806" y="194" text-anchor="middle" class="t t-s">sesiones, planes,</text>
+  <text x="806" y="212" text-anchor="middle" class="t t-s">pools y políticas</text>
+
+  
+  <g class="ln s-apl" style="stroke-width:2.2;fill:none">
+    <path d="M700 130 C520 130 380 92 238 92"/>
+    <path d="M700 165 C520 165 380 238 238 238"/>
+    <path d="M700 200 C520 210 380 346 238 346"/>
+  </g>
+  <path d="M700 222 C560 260 380 170 240 160" class="ln s-apl ln-d" style="stroke-width:1.8;fill:none" marker-end="url(#b24-fl-apl)"/>
+  <text x="430" y="104" class="t t-s k-apl">SCi · CPRi · Mi</text>
+
+  
+  <rect x="676" y="270" width="260" height="122" rx="10" class="caja"/>
+  <text x="690" y="292" class="t t-xs t-b t-m">LAS TRES INTERFACES (TR-459)</text>
+  <text x="690" y="318" class="t t-s"><tspan class="t-b t-mono">SCi</tspan> · PFCP: reglas de cada sesión</text>
+  <text x="690" y="342" class="t t-s"><tspan class="t-b t-mono">CPRi</tspan> · GTP-U: pedidos de las casas</text>
+  <text x="690" y="366" class="t t-s"><tspan class="t-b t-mono">Mi</tspan> · gestión de cada pieza</text>
+  <text x="690" y="384" class="t t-xs t-m">cada línea lleva las tres · punteado: RADIUS</text>
+
+  <text x="806" y="430" text-anchor="middle" class="t t-s t-b">Un control para</text>
+  <text x="806" y="448" text-anchor="middle" class="t t-s t-b">muchos planos de datos</text>
+</svg></div><figcaption><b>El BNG desagregado de TR-459.</b> A la derecha, un centro de datos regional con el BNG-CP. A la izquierda, tres centrales, cada una con sus OLT y un BNG-UP; una de ellas es la central Norte, con Las Acacias y los servidores <code>radius-1</code> y <code>radius-2</code>, a los que el control consulta a distancia. Del BNG-CP salen tres líneas hacia cada BNG-UP: SCi (PFCP, las reglas de cada sesión), CPRi (túneles GTP-U con los pedidos de las casas) y Mi (gestión). La línea gruesa del tráfico de los clientes sale de cada BNG-UP directo al <b>core</b> (núcleo de la red) y a Internet, sin pasar por el centro de datos. Abajo a la derecha, la regla de la norma: un control para muchos planos de datos.</figcaption></figure><div class="prose"><p>Separar trae tres beneficios. <b>Crecer por partes</b>: si faltan sesiones por segundo, se agregan servidores al control; si falta tráfico, un plano de datos en la central que lo necesita. <b>Un solo cerebro para muchas centrales</b>: un BNG-CP maneja varios BNG-UP, así que planes, <b>pools</b> (conjuntos de direcciones) y políticas se configuran en un lugar. Y <b>elegir cada pieza por su trabajo</b>: el control en servidores, los datos en chips especializados cerca de los clientes.</p><p>Tiene también un costo, y conviene verlo antes de decidir: <b>la distancia entre las dos piezas se suma a cada pedido de control</b>. Cada mensaje de la casa que tiene que subir al control cruza ahora una red hasta el centro de datos, ida y vuelta. Una sesión IPoE tiene pocos cruces; una PPPoE, con su descubrimiento, su negociación, su autenticación y la entrega de dirección, tiene varios más. Con el control a 2 milisegundos no se nota; con el control en una nube a 80 milisegundos, abrir una sesión PPPoE puede tardar casi un segundo. El tráfico de los clientes, en cambio, no se entera, porque nunca sube.</p><p>Y una falla nueva: <b>el enlace entre las piezas</b>. Si se corta, en la mayoría de las implementaciones las sesiones que ya estaban abiertas siguen navegando, porque sus reglas están en el plano de datos, pero no se pueden abrir sesiones nuevas ni cambiar las existentes: ni un cambio de plan, ni un corte por mora, ni una reconexión. Es la recepción del hotel caída: los huéspedes con tarjeta suben y bajan; los que llegan esperan en el lobby.</p><p>Pruébalo: mueve el control lejos de los clientes y mira qué cambia y qué no.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Separa las piezas</h3></div><p class="hint">Elige cómo está armado el BNG: todo junto en la central, separado con el control en un centro de datos, o entero en un centro de datos. Mueve la distancia hasta el centro de datos y el número de clientes, cambia entre IPoE y PPPoE, y corta el enlace entre la central y el centro de datos. Mira cuánto tarda en abrirse una sesión, cuánto se demora cada paquete de una videollamada, cuántos equipos hay que operar y qué les pasa a los clientes cuando se corta el enlace.</p><style>
+[id="02-lab-1"] svg{min-width:520px;width:100%;height:auto;display:block;background:var(--card);border-radius:8px;font-family:var(--f-display)}
+[id="02-lab-1"] svg .b2a-zona{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+[id="02-lab-1"] svg .b2a-zona.off{opacity:.35}
+[id="02-lab-1"] svg .b2a-eq{fill:var(--paper);stroke:var(--muted);stroke-width:1.5}
+[id="02-lab-1"] svg .b2a-cp{fill:var(--c-apl-s);stroke:var(--c-apl);stroke-width:2}
+[id="02-lab-1"] svg .b2a-up{fill:var(--c-red-s);stroke:var(--c-red);stroke-width:2}
+[id="02-lab-1"] svg .b2a-off{opacity:.18}
+[id="02-lab-1"] svg .b2a-t{fill:var(--ink);font-size:12px;font-weight:700}
+[id="02-lab-1"] svg .b2a-s{fill:var(--muted);font-size:11px}
+[id="02-lab-1"] svg .b2a-link{stroke:var(--line);stroke-width:3}
+[id="02-lab-1"] svg .b2a-link.cut{stroke:var(--warm);stroke-dasharray:6 5}
+[id="02-lab-1"] svg .b2a-ctl{stroke:var(--c-apl);stroke-width:2;stroke-dasharray:5 4;fill:none}
+[id="02-lab-1"] svg .b2a-dat{stroke:var(--c-red);stroke-width:5;fill:none;stroke-linecap:round;opacity:.8}
+[id="02-lab-1"] svg .b2a-x{stroke:var(--warm);stroke-width:4;stroke-linecap:round}
+[id="02-lab-1"] svg .b2a-bar0{fill:var(--line)}
+[id="02-lab-1"] svg .b2a-bar1{fill:var(--c-apl)}
+[id="02-lab-1"] svg .b2a-rule{stroke:var(--muted);stroke-width:1}
+</style>
+<div class="opciones">
+  <label>Cómo está armado el BNG
+    <select id="b2a-arq">
+      <option value="junto">Todo junto en la central</option>
+      <option value="cups">Separado (CUPS)</option>
+      <option value="nube">BNG virtual entero, lejos</option>
+    </select></label>
+  <label>Cómo abre la sesión la casa
+    <select id="b2a-ses">
+      <option value="ipoe">IPoE (Las Acacias)</option>
+      <option value="pppoe">PPPoE (barrios antiguos)</option>
+    </select></label>
+</div>
+<div class="ctls">
+  <label class="ctl">Distancia al centro de datos (ida y vuelta) <output id="b2a-rttv">20 ms</output><input type="range" id="b2a-rtt" min="1" max="120" step="1" value="20" aria-label="Milisegundos de ida y vuelta entre la central y el centro de datos"></label>
+  <label class="ctl">Clientes <output id="b2a-cliv">100 000</output><input type="range" id="b2a-cli" min="50000" max="400000" step="50000" value="100000" aria-label="Número de clientes que atiende el BNG"></label>
+</div>
+<div class="btns"><button type="button" id="b2a-corte" aria-pressed="false">Cortar el enlace al centro de datos</button></div>
+<div class="lab-desliza" style="overflow-x:auto"><svg id="b2a-svg" viewBox="0 0 640 310" role="img" aria-label="La central con las casas, la OLT y el BNG o su plano de datos; el centro de datos con el plano de control o el BNG virtual; el enlace entre los dos con su demora; los caminos del control y del tráfico; y una barra con el tiempo que tarda en abrirse una sesión"></svg></div>
+<div class="readout texto" id="b2a-out" aria-live="polite"></div>
+<p class="hint">Valores de ejemplo: cada plano de datos o chasis atiende 50 000 clientes; en la hora pico cada cliente usa en promedio 3 Mbps; un servidor de vBNG mueve 80 Gbps. Una sesión IPoE cruza 4 veces entre las piezas separadas y una PPPoE, 10. Con el BNG virtual entero lejos, control y datos están juntos en el centro de datos: no hay que programar un plano de datos remoto por SCi, así que cada sesión cruza una vez menos (3 y 9), pero por el enlace pasa todo el tráfico.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>¿A cuántos milisegundos está la nube?</h3></div><p>Si el control de un BNG se fuera a una nube pública, cada pedido de sesión tendría que ir y volver hasta allá. Vas a medir esa distancia desde tu casa con <code>curl</code>, que en Windows 10 y 11 ya viene instalado. El comando solo abre una conexión cifrada a un punto de acceso público de una nube y la cierra: no descarga nada ni necesita cuenta.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>curl.exe -s -o NUL -w "%{time_connect}\n" https://dynamodb.sa-east-1.amazonaws.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s -o NUL -w "%{time_connect}\n" https://dynamodb.us-east-1.amazonaws.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s -o NUL -w "%{time_connect}\n" https://dynamodb.eu-west-1.amazonaws.com</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -s -o /dev/null -w "%{time_connect}\n" https://dynamodb.sa-east-1.amazonaws.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s -o /dev/null -w "%{time_connect}\n" https://dynamodb.us-east-1.amazonaws.com</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s -o /dev/null -w "%{time_connect}\n" https://dynamodb.eu-west-1.amazonaws.com</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Cada línea imprime un número en segundos: lo que tardó en abrirse la conexión, que es aproximadamente una ida y vuelta. Las tres regiones son São Paulo, el norte de Virginia en Estados Unidos e Irlanda.</span></li><li><span>Repite cada comando tres veces y quédate con el menor valor de cada región.</span></li><li><span>Multiplica ese valor por 10, unas diez idas y vueltas entre las dos piezas para abrir una sesión PPPoE, y por 4 para una IPoE.</span></li></ol><p><b>Qué observar:</b> el número depende de dónde vives y de tu operador; desde muchas ciudades de Latinoamérica va de unos 20 a más de 150 milisegundos. Si el control de un BNG estuviera ahí, abrir una sesión PPPoE sumaría ese valor diez veces, mientras que un control en la misma ciudad suma uno o dos milisegundos por cruce. Por eso los operadores ponen el BNG-CP en sus propios centros de datos regionales, no al otro lado del continente. La medida incluye el tramo de tu casa a tu operador: tómala como una cota alta.</p></div></section>
+<section><h2>Fabricantes del mercado, como ejemplos</h2><div class="prose"><p>Los grandes fabricantes de equipos de red venden BNG en las tres formas. Como <b>ejemplos públicos del mercado</b>, no como recomendación ni como lo que usa un operador en particular:</p><ul><li><b>De chasis</b>: Cisco con la familia ASR 9000, Juniper con la serie MX, Nokia con la familia 7750 SR, Huawei con las familias NetEngine 8000 y ME60, y ZTE con la familia ZXR10 M6000-S.</li><li><b>Virtuales y desagregados</b>: Cisco ofrece cnBNG, con el control en contenedores; Juniper, su BNG con CUPS; Nokia, un control llamado MAG-c; y hay empresas que nacieron con el software, como RtBrick, que corre el BNG sobre switches de marca blanca (<i>white box</i>), equipos de hardware genérico, o 6WIND, con un vBNG para servidores.</li><li><b>Para operadores chicos</b>: equipos como los de MikroTik, cuyo sistema RouterOS trae servidor PPPoE, o programas de código abierto para Linux como accel-ppp, que atienden de cientos a algunos miles de clientes en un servidor.</li></ul><p>Dos cosas cambian de una marca a otra. La primera, la <b>forma de configurar</b>: cada fabricante tiene su propia línea de comandos y su propio modelo de datos, aunque cada vez más ofrecen <b>NETCONF</b> (<i>Network Configuration Protocol</i>, protocolo de configuración de red) con modelos <b>YANG</b> (<i>Yet Another Next Generation</i>, el lenguaje con que se describen esos modelos), que permiten configurarlos desde programas; el curso <a href="https://aaramirez.github.io/automatizacion-del-bng/temario.html" target="_blank" rel="noopener">Automatizar el BNG</a> lo trata a fondo. La segunda, los <b>atributos propios</b> que cada marca espera recibir de RADIUS para aplicar un plan, que el capítulo 5 explica.</p><p>TR-459 permite, en teoría, mezclar un control de una marca con planos de datos de otra; en la práctica, casi todos los despliegues usan las dos piezas del mismo fabricante.</p></div></section>
+<section><h2>Qué elegir según el tamaño del operador</h2><div class="prose"><p>No hay una respuesta única: deciden los clientes, el tráfico, las centrales y cuánto sabe el operador manejar software.</p></div><figure class="fig fig-comparacion" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 960 500" style="min-width:760px" role="img" aria-label="Tres formas de tener un BNG, en una tabla. Columnas: router de chasis, BNG virtual entero y BNG desagregado con CUPS. Filas: para cuántos clientes suele convenir, cómo crece, dónde corre el reenvío, qué pasa si se corta el enlace con el centro de datos, cuántas cajas se configuran y qué hay que saber para operarlo. Las celdas resaltadas marcan la fortaleza de cada forma. Abajo, una flecha de tamaño de operador, de unos miles a cientos de miles de clientes, con la forma que más se ve en cada tramo.">
+  <defs>
+    <marker id="b25-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" style="fill:var(--muted)"/></marker>
+  </defs>
+  
+  <rect x="230" y="14" width="236" height="44" rx="8" class="c-red"/><text x="348" y="42" text-anchor="middle" class="t t-b">Router de chasis</text>
+  <rect x="474" y="14" width="236" height="44" rx="8" class="c-apl"/><text x="592" y="42" text-anchor="middle" class="t t-b">BNG virtual entero</text>
+  <rect x="718" y="14" width="236" height="44" rx="8" class="c-enl"/><text x="836" y="42" text-anchor="middle" class="t t-b">Desagregado (CUPS)</text>
+
+  <g class="t t-s t-b">
+    <text x="10" y="92">Suele convenir con</text>
+    <text x="10" y="146">Cómo crece</text>
+    <text x="10" y="200">Dónde se reenvía</text>
+    <text x="10" y="246">Si se corta el enlace</text><text x="10" y="262">al centro de datos</text>
+    <text x="10" y="308">Cajas que configurar</text>
+    <text x="10" y="362">Qué hay que saber</text>
+  </g>
+  <g class="ln" style="stroke-width:1">
+    <line x1="10" y1="114" x2="954" y2="114"/><line x1="10" y1="168" x2="954" y2="168"/><line x1="10" y1="222" x2="954" y2="222"/>
+    <line x1="10" y1="276" x2="954" y2="276"/><line x1="10" y1="330" x2="954" y2="330"/><line x1="10" y1="384" x2="954" y2="384"/>
+  </g>
+  
+  <rect x="232" y="174" width="232" height="44" rx="6" class="c-red" style="fill-opacity:.5"/>
+  <rect x="232" y="282" width="232" height="44" rx="6" class="c-red" style="fill-opacity:.5"/>
+  <rect x="476" y="66" width="232" height="44" rx="6" class="c-apl" style="fill-opacity:.5"/>
+  <rect x="720" y="120" width="232" height="44" rx="6" class="c-enl" style="fill-opacity:.5"/>
+  <rect x="720" y="282" width="232" height="44" rx="6" class="c-enl" style="fill-opacity:.5"/>
+
+  <g class="t t-s">
+    <text x="240" y="86">decenas de miles a unos</text><text x="240" y="102">200 000 clientes</text>
+    <text x="484" y="86">unos pocos miles, o</text><text x="484" y="102">planes de poca velocidad</text>
+    <text x="728" y="86">cientos de miles o más,</text><text x="728" y="102">en muchas centrales</text>
+
+    <text x="240" y="140">en bloques: otro chasis</text><text x="240" y="156">o más tarjetas</text>
+    <text x="484" y="140">agregando servidores</text><text x="484" y="156">(caro para mucho tráfico)</text>
+    <text x="728" y="140">por partes: control y</text><text x="728" y="156">datos, cada uno por su lado</text>
+
+    <text x="240" y="194">chips especializados</text><text x="240" y="210">en la central</text>
+    <text x="484" y="194">procesadores comunes,</text><text x="484" y="210">con DPDK</text>
+    <text x="728" y="194">chips en la central;</text><text x="728" y="210">control en servidores</text>
+
+    <text x="240" y="248">no aplica: todo está</text><text x="240" y="264">en la central</text>
+    <text x="484" y="248">si está lejos de los</text><text x="484" y="264">clientes: nadie navega</text>
+    <text x="728" y="248">los conectados siguen;</text><text x="728" y="264">nadie nuevo entra</text>
+
+    <text x="240" y="302">uno por par de equipos,</text><text x="240" y="318">cada uno completo</text>
+    <text x="484" y="302">uno por instancia</text><text x="484" y="318">de software</text>
+    <text x="728" y="302">un control para</text><text x="728" y="318">muchos planos de datos</text>
+
+    <text x="240" y="356">el equipo y su</text><text x="240" y="372">línea de comandos</text>
+    <text x="484" y="356">servidores, redes virtuales</text><text x="484" y="372">y contenedores</text>
+    <text x="728" y="356">las dos cosas, y la red</text><text x="728" y="372">que une las piezas</text>
+  </g>
+
+  
+  <line x1="40" y1="430" x2="920" y2="430" class="ln" style="stroke-width:2" marker-end="url(#b25-fl)"/>
+  <text x="40" y="420" class="t t-xs t-b t-m">TAMAÑO DEL OPERADOR</text>
+  <g class="t t-s">
+    <text x="120" y="456" text-anchor="middle">unos miles</text><text x="120" y="474" text-anchor="middle" class="t-m">router mediano o vBNG</text>
+    <text x="470" y="456" text-anchor="middle">decenas de miles a 200 000</text><text x="470" y="474" text-anchor="middle" class="t-m">pares de chasis · Fibra Ejemplo</text>
+    <text x="820" y="456" text-anchor="middle">cientos de miles o más</text><text x="820" y="474" text-anchor="middle" class="t-m">CUPS</text>
+  </g>
+  <text x="480" y="496" text-anchor="middle" class="t t-xs t-m">Resaltado: donde cada forma es más fuerte. Los límites son orientativos y cambian con cada fabricante.</text>
+</svg></div><figcaption><b>Tres formas de tener un BNG.</b> Una tabla con tres columnas: router de chasis, BNG virtual entero y BNG desagregado (CUPS). Cada fila es un criterio: para cuántos clientes suele convenir, cómo crece, dónde corre el reenvío, qué pasa si se corta el enlace con el centro de datos, cuántas cajas se configuran y qué hay que saber para operarlo. Las celdas resaltadas marcan dónde es más fuerte cada forma. Abajo, una flecha de tamaño de operador, de unos pocos miles a varios cientos de miles de clientes, con la forma que más se ve en cada tramo.</figcaption></figure><div class="prose"><p><b>Un operador chico</b>, con unos pocos miles de clientes en una ciudad, suele empezar con un BNG integrado en un router mediano o con un BNG en software sobre un par de servidores. Lo importante es tener dos, para que uno tome los clientes del otro; un control separado aporta poco con una sola central.</p><p><b>Un operador mediano</b>, de decenas de miles a unos doscientos mil clientes en pocas centrales, como Fibra Ejemplo, suele tener pares de chasis por central: estables, conocidos y con el reenvío en chips especializados. Su desafío es la repetición: un plan nuevo hay que cargarlo en cada par.</p><p><b>Un operador grande</b>, con cientos de miles o millones de clientes en muchas centrales, es el que más gana con CUPS: un control central, en sus centros de datos, y planos de datos en cada central, cerca de los clientes y de las <b>cachés</b> (<i>caches</i>), los servidores con copias del video más visto. A cambio, opera la red que une las piezas y maneja software como un centro de datos.</p><p>Volvamos a la sala de reuniones de la central Norte. Con los números en la mano, el jefe de red explica que en <code>BNG-NORTE-1</code> y <code>BNG-NORTE-2</code> se está acabando el tráfico, por los planes de 500 Mbps, y no la capacidad de abrir sesiones. Para el otro barrio, en otra central, la analista propone un tercer camino: un plano de datos allá y, cuando se renueven los chasis, un control común en un centro de datos regional para las dos centrales. La gerente lo resume: «Compramos tráfico donde falta tráfico, y cerebro una sola vez». Cómo encaja ese control con RADIUS, los sistemas del negocio y el resto de las plataformas es tema del curso <a href="https://aaramirez.github.io/arquitectura-de-sistemas-telco/temario.html" target="_blank" rel="noopener">Arquitectura de los sistemas de un telco</a>.</p></div><div class="caso"><b>Un caso real</b><p>Un operador <b>FTTH</b> (<i>Fiber To The Home</i>, fibra hasta el hogar) de la región virtualizó su BNG en servidores para un piloto. El control funcionó desde el primer día. El tráfico no: en la hora pico, con los primeros clientes de planes altos, los servidores llegaban al límite de sus núcleos y la velocidad medida quedaba por debajo de lo contratado. La salida fue separar: el control quedó en los servidores y el reenvío pasó a un equipo con chips especializados. La lección: medir por separado sesiones por segundo y gigabits, porque no se resuelven con lo mismo.</p></div><div class="ml"><b>En la práctica</b><p>Cuando el <b>NOC</b> (<i>Network Operations Center</i>, centro de operaciones de red) lee «el BNG está con carga alta», la primera pregunta es en qué plano. Si es el control, los conectados navegan bien, pero los que reinician el router tardan en volver: hay que mirar las sesiones por segundo y la respuesta de RADIUS. Si es el plano de datos, todos sienten lentitud a la vez, sobre todo en la hora pico: hay que mirar el tráfico de los puertos y de las tarjetas de línea. Con un BNG desagregado hay una tercera pregunta: ¿está bien el enlace entre control y datos?</p></div><div class="prose"><p>La regla que Fibra Ejemplo usa para decidir, y con la que cierra este capítulo: <b>pensar y despachar son trabajos distintos; separarlos permite crecer en cada uno por su lado.</b></p></div><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué hace el plano de control de un BNG y qué hace el plano de datos?</summary><p>El control abre las sesiones, pregunta a RADIUS, elige la dirección, guarda la tabla de sesiones y habla con el resto de la red; los datos reciben cada paquete, le aplican las reglas de su sesión (cola, filtros, CGNAT) y lo despachan.</p></details><details><summary>En la analogía del hotel, ¿qué pasa con los huéspedes si la recepción se cae diez minutos, y qué equivale en el BNG?</summary><p>Los que ya tienen tarjeta siguen usando los ascensores; los que llegan esperan. En el BNG, los clientes con sesión abierta siguen navegando y los que piden sesión nueva no la consiguen.</p></details><details><summary>¿Con qué unidades se mide cada plano?</summary><p>El control, en sesiones por segundo y sesiones totales; los datos, en Gbps y en millones de paquetes por segundo.</p></details><details><summary>¿Qué significa que una sesión está «anclada» en una tarjeta de línea?</summary><p>Que sus colas y contadores viven en esa tarjeta; si la tarjeta se reinicia, esas sesiones se caen aunque el resto del chasis siga funcionando.</p></details><details><summary>¿Qué son SCi y CPRi en TR-459?</summary><p>SCi es la interfaz por la que el control instala las reglas de cada sesión en el plano de datos, con PFCP; CPRi es la que lleva los pedidos de las casas del plano de datos al control, en túneles GTP-U.</p></details><details><summary>¿Por qué alejar el control de los clientes alarga la apertura de una sesión pero no la videollamada?</summary><p>Porque cada mensaje de control cruza la distancia entre las piezas, y una sesión tiene varios; el tráfico del cliente se resuelve en el plano de datos, cerca de la casa, y nunca sube al control.</p></details></div><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una TCAM y por qué los routers la usan para buscar reglas en un solo paso?<small>Pista: busca «TCAM memoria direccionable por contenido router».</small></li><li>¿Qué hace la técnica de <i>polling</i> de DPDK y por qué un núcleo dedicado a ella aparece siempre al 100 % de uso?<small>Pista: busca «DPDK poll mode driver».</small></li><li>¿Qué es un switch de marca blanca y qué papel juegan sistemas operativos abiertos como SONiC?<small>Pista: busca «white box switch SONiC».</small></li><li>¿Cómo funciona el túnel GTP-U en una red móvil y qué es un TEID?<small>Pista: busca «GTP-U TEID 3GPP TS 29.281».</small></li><li>¿En qué se diferencia anunciar los pools del BNG por iBGP de redistribuirlos en el protocolo interno de la red, y por qué conviene resumirlos en pocos prefijos?<small>Pista: busca «iBGP vs IGP redistribution subscriber pools» y «route summarization».</small></li></ol></div><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.broadband-forum.org/pdfs/tr-459-1-0-0.pdf" target="_blank" rel="noopener">TR-459: Control and User Plane Separation for a disaggregated BNG (Broadband Forum, inglés) <small>norma</small></a><a class="vid" href="https://www.3gpp.org/technologies/cups" target="_blank" rel="noopener">CUPS en las redes móviles (3GPP, inglés) <small>lectura</small></a><a class="vid" href="https://www.etsi.org/technologies/nfv" target="_blank" rel="noopener">Virtualización de funciones de red (ETSI, inglés) <small>lectura</small></a><a class="vid" href="https://www.rfc-editor.org/rfc/rfc7426" target="_blank" rel="noopener">RFC 7426: los planos de una red definida por software (inglés) <small>norma</small></a><a class="vid" href="https://aaramirez.github.io/telco/49-hacia-donde-va.html" target="_blank" rel="noopener">Hacia dónde va, capítulo 49 de Cómo funciona un telco <small>lectura</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {$}=window.Lab;
+  let corte=false;
+  const fmt=n=>Math.round(n).toLocaleString('es');
+  function caja(x,y,w,h,cls,t1,t2){
+    return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" class="'+cls+'"/>'+
+      '<text x="'+(x+w/2)+'" y="'+(y+h/2-(t2?3:-4))+'" text-anchor="middle" class="b2a-t">'+t1+'</text>'+
+      (t2?'<text x="'+(x+w/2)+'" y="'+(y+h/2+13)+'" text-anchor="middle" class="b2a-s">'+t2+'</text>':'');
+  }
+  function calc(){
+    const arq=$('#b2a-arq').value, ppp=$('#b2a-ses').value==='pppoe';
+    const rtt=+$('#b2a-rtt').value, cli=+$('#b2a-cli').value;
+    const base=ppp?60:30;
+    const cruces=arq==='junto'?0:(arq==='cups'?(ppp?10:4):(ppp?9:3));
+    const t=base+cruces*rtt;
+    const gbps=cli*3/1000;
+    const nUP=Math.ceil(cli/50000);
+    const nSrv=Math.ceil(gbps/80);
+    return {arq,ppp,rtt,cli,base,cruces,t,gbps,nUP,nSrv,extra:arq==='nube'?rtt:0};
+  }
+  function dibujar(c){
+    const enDC=c.arq!=='junto';
+    let h='';
+    h+='<rect x="10" y="14" width="300" height="190" rx="12" class="b2a-zona"/><text x="24" y="34" class="b2a-s">CENTRAL NORTE</text>';
+    h+='<rect x="380" y="14" width="250" height="190" rx="12" class="b2a-zona'+(enDC?'':' off')+'"/><text x="394" y="34" class="b2a-s">CENTRO DE DATOS</text>';
+    h+=caja(18,80,82,50,'b2a-eq','Casas','Las Acacias');
+    h+=caja(112,80,52,50,'b2a-eq','OLT','');
+    if(c.arq==='junto'){
+      h+='<rect x="180" y="56" width="116" height="104" rx="10" class="b2a-eq"/><text x="238" y="72" text-anchor="middle" class="b2a-s">BNG-NORTE-1</text>';
+      h+=caja(190,78,96,34,'b2a-cp','control','');
+      h+=caja(190,118,96,34,'b2a-up','datos','');
+    }else if(c.arq==='cups'){
+      h+=caja(186,90,104,44,'b2a-up','BNG-UP','datos');
+    }else{
+      h+=caja(186,90,104,44,'b2a-eq b2a-off','(sin BNG)','');
+    }
+    if(c.arq==='cups')h+=caja(440,84,140,56,'b2a-cp','BNG-CP','control');
+    else if(c.arq==='nube'){h+='<rect x="430" y="64" width="160" height="104" rx="10" class="b2a-eq"/><text x="510" y="80" text-anchor="middle" class="b2a-s">vBNG ('+c.nSrv+' servidores)</text>';h+=caja(440,88,140,32,'b2a-cp','control','');h+=caja(440,126,140,32,'b2a-up','datos','');}
+    else h+=caja(440,84,140,56,'b2a-eq b2a-off','—','');
+    // enlace
+    h+='<line x1="310" y1="112" x2="380" y2="112" class="b2a-link'+(corte&&enDC?' cut':'')+'"/>';
+    if(enDC)h+='<text x="345" y="94" text-anchor="middle" class="b2a-s">'+c.rtt+' ms</text>';
+    if(corte&&enDC)h+='<line x1="336" y1="102" x2="354" y2="122" class="b2a-x"/><line x1="354" y1="102" x2="336" y2="122" class="b2a-x"/>';
+    // Internet
+    h+=caja(250,222,140,36,'b2a-eq','Internet','');
+    // tráfico
+    const datOk=!(corte&&c.arq==='nube');
+    if(c.arq==='nube'){
+      if(datOk)h+='<path d="M100 150 H164 V178 H500 V200 L390 236" class="b2a-dat"/>';
+    }else{
+      h+='<path d="M100 150 H164 V172 H238 V200 L300 222" class="b2a-dat"/>';
+    }
+    // control
+    if(c.arq==='cups'&&!corte)h+='<path d="M238 90 V60 H510 V84" class="b2a-ctl"/>';
+    if(c.arq==='junto')h+='<path d="M100 96 H112 M164 96 H190" class="b2a-ctl"/>';
+    if(c.arq==='nube'&&!corte)h+='<path d="M164 96 H174 V50 H420 V104 H440" class="b2a-ctl"/>';
+    // leyenda pequeña
+    h+='<line x1="420" y1="232" x2="446" y2="232" class="b2a-ctl"/><text x="452" y="236" class="b2a-s">control (pedidos de sesión)</text>';
+    h+='<line x1="420" y1="250" x2="446" y2="250" class="b2a-dat" style="stroke-width:4"/><text x="452" y="254" class="b2a-s">tráfico de los clientes</text>';
+    // barra de tiempo
+    const MAX=1400, W=600, sx=v=>Math.min(W,v/MAX*W);
+    h+='<text x="20" y="278" class="b2a-s">Abrir una sesión: '+fmt(c.t)+' ms'+(corte&&c.arq!=='junto'?' (con el enlace sano)':'')+'</text>';
+    h+='<rect x="20" y="284" width="'+sx(c.base)+'" height="14" class="b2a-bar0"/>';
+    if(c.cruces)h+='<rect x="'+(20+sx(c.base))+'" y="284" width="'+Math.max(0,sx(c.t)-sx(c.base))+'" height="14" class="b2a-bar1"/>';
+    [0,500,1000].forEach(v=>{h+='<line x1="'+(20+sx(v))+'" y1="300" x2="'+(20+sx(v))+'" y2="306" class="b2a-rule"/><text x="'+(24+sx(v))+'" y="308" class="b2a-s" style="font-size:10px">'+v+' ms</text>';});
+    $('#b2a-svg').innerHTML=h;
+  }
+  function mostrar(){
+    const c=calc();
+    $('#b2a-rttv').textContent=c.arq==='junto'?'no aplica':c.rtt+' ms';
+    $('#b2a-rtt').disabled=c.arq==='junto';
+    $('#b2a-cliv').textContent=fmt(c.cli);
+    $('#b2a-corte').setAttribute('aria-pressed',corte?'true':'false');
+    dibujar(c);
+    const ses=c.ppp?'PPPoE':'IPoE';
+    let L=[];
+    L.push('<span class="big">'+(corte&&c.arq!=='junto'?'Abrir una sesión '+ses+': imposible mientras el enlace esté cortado':'Abrir una sesión '+ses+': '+fmt(c.t)+' ms')+'</span>');
+    if(c.arq==='junto')L.push('<span>Todo ocurre dentro de la central: '+c.base+' ms de trabajo propio, sin cruces a otro sitio. La distancia al centro de datos no importa.</span>');
+    else L.push('<span>'+c.base+' ms de trabajo propio más '+c.cruces+' cruces de '+c.rtt+' ms hasta el centro de datos ('+fmt(c.cruces*c.rtt)+' ms).'+(c.t>500?' <b>Se nota:</b> cuando vuelve la luz y miles de casas piden sesión, cada una tarda más y se acumulan.':'')+'</span>');
+    L.push('<span>Cada paquete de una videollamada: '+(corte&&c.arq==='nube'?'<b>no hay videollamada</b>: con el enlace cortado, el tráfico no llega al centro de datos.':c.extra?'<b>+'+c.rtt+' ms</b>, porque todo el tráfico va hasta el centro de datos y vuelve.':'sin demora extra: el tráfico se resuelve en la central.')+'</span>');
+    if(c.arq==='junto')L.push('<span>Equipos: '+c.nUP+' BNG completos, cada uno con su control: '+c.nUP+' configuraciones que mantener iguales.</span>');
+    else if(c.arq==='cups')L.push('<span>Equipos: '+c.nUP+' planos de datos en la central y un control (duplicado) en el centro de datos: los planes se cargan una vez. Por el enlace solo viaja control, unos pocos Mbps.</span>');
+    else L.push('<span>Equipos: '+c.nSrv+' servidores de vBNG. Por el enlace viaja todo el tráfico de la hora pico: '+fmt(c.gbps)+' Gbps.</span>');
+    if(corte){
+      if(c.arq==='junto')L.push('<span class="ok">Enlace cortado: no pasa nada, porque nada depende del centro de datos.</span>');
+      else if(c.arq==='cups')L.push('<span class="warn">Enlace cortado: los '+fmt(c.cli)+' clientes conectados siguen navegando, porque sus reglas están en el plano de datos. Pero nadie nuevo puede entrar, y ningún cambio de plan, corte o reconexión se aplica hasta que vuelva el enlace.</span>');
+      else L.push('<span class="warn">Enlace cortado: los '+fmt(c.cli)+' clientes quedan sin Internet, porque su tráfico pasaba por el centro de datos.</span>');
+    }else if(c.arq!=='junto')L.push('<span>Aprieta «Cortar el enlace al centro de datos» para ver de qué depende cada forma.</span>');
+    $('#b2a-out').innerHTML=L.join('');
+  }
+  $('#b2a-arq').addEventListener('change',mostrar);
+  $('#b2a-ses').addEventListener('change',mostrar);
+  $('#b2a-rtt').addEventListener('input',mostrar);
+  $('#b2a-cli').addEventListener('input',mostrar);
+  $('#b2a-corte').addEventListener('click',()=>{corte=!corte;$('#b2a-corte').textContent=corte?'Reparar el enlace':'Cortar el enlace al centro de datos';mostrar();});
+  mostrar();
+})();
+</script>
+</body>
+</html>
