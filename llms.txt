@@ -1,0 +1,37 @@
+# BNG: la puerta de banda ancha
+
+> El equipo que reconoce a cada cliente, le abre su sesión y le aplica lo que pagó: sesiones PPPoE e IPoE, AAA con RADIUS, asignación de direcciones IPv4 e IPv6, políticas de velocidad, CGNAT, escala y alta disponibilidad.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/bng/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/bng/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/bng/temario.md)
+
+## Parte 1 · La puerta
+
+- [01. Qué es un BNG](https://aaramirez.github.io/bng/01-que-es-un-bng.md)
+- [02. Por dentro](https://aaramirez.github.io/bng/02-el-bng-por-dentro.md)
+
+## Parte 2 · Las sesiones
+
+- [03. PPPoE](https://aaramirez.github.io/bng/03-pppoe.md)
+- [04. IPoE](https://aaramirez.github.io/bng/04-ipoe.md)
+
+## Parte 3 · AAA: quién es, qué puede y cuánto usó
+
+- [05. RADIUS](https://aaramirez.github.io/bng/05-radius.md)
+- [06. Cambiar en caliente](https://aaramirez.github.io/bng/06-cambiar-en-caliente.md)
+
+## Parte 4 · Direcciones y velocidades
+
+- [07. Asignación de IP](https://aaramirez.github.io/bng/07-asignacion-de-ip.md)
+- [08. Políticas de velocidad](https://aaramirez.github.io/bng/08-politicas-de-velocidad.md)
+- [09. CGNAT](https://aaramirez.github.io/bng/09-cgnat.md)
+
+## Parte 5 · Escala y continuidad
+
+- [10. Escala y redundancia](https://aaramirez.github.io/bng/10-escala-y-alta-disponibilidad.md)
+- [11. Operar el BNG](https://aaramirez.github.io/bng/11-operar-el-bng.md)
